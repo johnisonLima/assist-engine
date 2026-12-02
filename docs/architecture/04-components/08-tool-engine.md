@@ -17,6 +17,8 @@
 | Depende de    | Contratos de Tools |
 | Utilizado por | Orchestrator       |
 
+Os contratos de `Result` e `ToolResult` têm como fontes principais [Core Execution Contracts](../09-core-execution-contracts.md) e [Tool Result Contract](../10-tool-result-contract.md).
+
 ---
 
 # 1. Objetivo
@@ -27,7 +29,7 @@ Seu objetivo é permitir que a arquitetura execute ações no ambiente externo s
 
 Cada Tool representa uma capacidade disponível ao sistema.
 
-O Tool Engine é responsável por localizar, executar e devolver o resultado da Tool selecionada.
+Quando selecionado como estratégia pelo Decision Engine, o Tool Engine seleciona deterministicamente uma Tool ou um ToolFlow, executa as capacidades e consolida o resultado da estratégia em `Result`.
 
 ---
 
@@ -38,17 +40,17 @@ O Tool Engine é um dos executores disponíveis ao Decision Engine.
 ```mermaid
 flowchart LR
 
-DecisionEngine
-    --> ToolEngine
-
-ToolEngine
-    --> Tool
-
-Tool
-    --> Orchestrator
+DecisionEngine --> ToolEngine
+ToolEngine --> Selection["Seleção determinística de Tool ou ToolFlow"]
+Selection --> Tool
+Tool --> ToolResult
+ToolResult --> ToolEngine
+ToolEngine --> Result
+Result --> Orchestrator
+Orchestrator --> ResponseBuilder
 ```
 
-Após a execução da Tool, o resultado retorna ao Orchestrator para continuidade do fluxo arquitetural.
+O Decision Engine seleciona a estratégia de execução. A seleção da Tool ou do ToolFlow ocorre dentro do Tool Engine; o Orchestrator não seleciona nem fornece previamente uma Tool. O Tool Engine interpreta os `ToolResult` e devolve o `Result` consolidado ao Orchestrator.
 
 ---
 
@@ -56,15 +58,13 @@ Após a execução da Tool, o resultado retorna ao Orchestrator para continuidad
 
 Compete exclusivamente ao Tool Engine:
 
-* localizar a Tool apropriada;
+* selecionar deterministicamente a Tool ou o ToolFlow apropriado para a estratégia;
 * executar a Tool selecionada;
-* padronizar o resultado da execução;
+* interpretar `ToolResult` e consolidar a execução em `Result`;
 * tratar falhas relacionadas à execução da Tool;
-* devolver o resultado ao Orchestrator.
+* devolver `Result` ao Orchestrator.
 
-O Tool Engine nunca decide quando uma Tool deve ser utilizada.
-
-Essa decisão pertence exclusivamente ao Decision Engine.
+O Tool Engine não seleciona a estratégia de execução; essa decisão pertence ao Decision Engine. Sua seleção interna de Tool ou ToolFlow é determinística.
 
 ---
 
@@ -85,21 +85,15 @@ Sua responsabilidade limita-se à execução das capacidades disponibilizadas pe
 
 # 5. Entradas
 
-O Tool Engine recebe do Orchestrator:
+O Tool Engine recebe `Request` e `Context` como argumentos separados do contrato geral de Executor. O Orchestrator encaminha a execução da estratégia selecionada, sem escolher uma Tool individual.
 
-* a requisição;
-* a Tool selecionada;
-* os parâmetros necessários para sua execução.
-
-O formato desses parâmetros pertence exclusivamente ao contrato definido pela própria Tool.
+Os parâmetros de cada execução seguem o contrato declarado pela Tool selecionada.
 
 ---
 
 # 6. Saídas
 
-Após executar a Tool, o Tool Engine devolve ao Orchestrator um resultado padronizado.
-
-Esse resultado poderá ser utilizado diretamente pelo Response Builder ou processado pelo executor correspondente, conforme definido pela estratégia de execução.
+Uma Tool produz `ToolResult`, que é independente de `Result` e permanece no subsistema de Tools. O Tool Engine interpreta os resultados técnicos e devolve ao Orchestrator um `Result` correspondente à estratégia. `ToolResult` não é encaminhado diretamente ao Orchestrator ou ao Response Builder.
 
 ---
 
@@ -147,6 +141,10 @@ ToolEngine
 Novas capacidades podem ser adicionadas registrando novas Tools, sem necessidade de alterar o funcionamento do Tool Engine.
 
 Esse princípio favorece extensibilidade e reutilização.
+
+## ToolFlows
+
+Um ToolFlow compõe Tools em sequência linear e sequencial. Cada etapa referencia explicitamente uma Tool; mapeamentos de parâmetros e dependências entre etapas são declarados explicitamente. A consolidação dos resultados é estrutural e determinística. Na versão inicial, não há ramificações, condições ou ToolFlows aninhados. Se uma etapa falhar, as etapas seguintes não são executadas.
 
 ---
 
@@ -197,9 +195,11 @@ Orchestrator->>ToolEngine: Executa estratégia
 
 ToolEngine->>Tool: Executa capacidade
 
-Tool-->>ToolEngine: Resultado
+Tool-->>ToolEngine: ToolResult
 
-ToolEngine-->>Orchestrator: Resultado padronizado
+ToolEngine->>ToolEngine: Interpreta ToolResult e consolida Result
+
+ToolEngine-->>Orchestrator: Result
 ```
 
 Após devolver o resultado, sua participação é encerrada.
@@ -211,11 +211,12 @@ Após devolver o resultado, sua participação é encerrada.
 O Tool Engine deve obedecer às seguintes regras:
 
 * executar exclusivamente Tools registradas;
-* nunca decidir qual Tool utilizar;
+* selecionar Tool ou ToolFlow deterministicamente dentro da estratégia;
+* não selecionar a estratégia de execução;
 * nunca implementar regras de negócio;
 * nunca conhecer canais de comunicação;
 * nunca comunicar-se diretamente com modelos de IA;
-* devolver resultados padronizados ao Orchestrator.
+* devolver `Result` ao Orchestrator, sem encaminhar `ToolResult` diretamente.
 
 Essas regras preservam a responsabilidade única do componente.
 
@@ -253,7 +254,7 @@ Essas evoluções não alteram a responsabilidade principal do componente.
 
 ---
 
-# 15. Relação com os Demais Executores
+# 15. Relação com as Demais Estratégias
 
 O Tool Engine representa a estratégia utilizada quando a requisição exige a execução de uma capacidade do sistema.
 
@@ -270,3 +271,10 @@ O Tool Engine estabelece um mecanismo padronizado para execução de capacidades
 Ao tratar cada Tool como uma unidade independente e reutilizável, a arquitetura preserva baixo acoplamento, alta coesão e facilidade de evolução.
 
 Essa abordagem permite integrar novos serviços, APIs e recursos externos ao sistema sem alterar o Core, mantendo o Assist Engine modular e alinhado aos princípios definidos na Architecture v1.0.
+
+## Referências
+
+- [ADR-010 — Tools como capacidades](../../adr/ADR-010-tools-as-capabilities.md)
+- [ADR-013 — Porta de invocação técnica de Tools](../../adr/ADR-013-tool-invocation-port.md)
+- [Core Execution Contracts](../09-core-execution-contracts.md)
+- [Tool Result Contract](../10-tool-result-contract.md)

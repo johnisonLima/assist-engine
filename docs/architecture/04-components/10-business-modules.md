@@ -11,11 +11,11 @@
 | Item          | Valor                       |
 | ------------- | --------------------------- |
 | Categoria     | Extensão                    |
-| Tipo          | Executor                    |
+| Tipo          | Módulo de domínio           |
 | Estado        | Estável                     |
 | Introduzido   | Architecture v1.0           |
-| Depende de    | Contrato de Business Module |
-| Utilizado por | Orchestrator                |
+| Depende de    | Contratos do Core           |
+| Utilizado por | Integração ao fluxo pendente |
 
 ---
 
@@ -31,19 +31,16 @@ Cada módulo representa um domínio funcional e pode evoluir de forma independen
 
 # 2. Papel na Arquitetura
 
-Os Business Modules são executores especializados em domínios de negócio.
+Os Business Modules encapsulam regras e processos dos domínios de negócio. Sua relação com o contrato geral de `Executor` e sua integração ao fluxo de execução do Core permanecem pendentes de formalização.
 
 ```mermaid
 flowchart LR
 
-DecisionEngine
-    --> BusinessModule
-
-BusinessModule
-    --> Orchestrator
+BusinessModule --> DomainRules["Regras de domínio"]
+BusinessModule --> Result["Result próprio"]
 ```
 
-Quando selecionado pelo Decision Engine, o módulo executa a lógica correspondente ao seu domínio e devolve um resultado padronizado ao Orchestrator.
+O módulo produz seu próprio `Result` conforme suas regras de domínio. Este documento não estabelece como esse resultado se integra ao fluxo do Core.
 
 ---
 
@@ -55,7 +52,7 @@ Compete exclusivamente aos Business Modules:
 * executar casos de uso da aplicação;
 * coordenar serviços pertencentes ao domínio;
 * aplicar políticas de negócio;
-* produzir resultados padronizados para o Core.
+* produzir seu próprio `Result` conforme suas regras de domínio.
 
 Toda regra de negócio deve permanecer encapsulada dentro do módulo correspondente.
 
@@ -78,21 +75,15 @@ Seu foco exclusivo é o domínio de negócio.
 
 # 5. Entradas
 
-Os Business Modules recebem do Orchestrator:
+As entradas para um caso de uso são definidas pela aplicação conforme o domínio. Este documento não estabelece um contrato geral de entrada ou afirma que o módulo recebe diretamente `Request` e `Context` do Orchestrator.
 
-* a requisição;
-* o contexto preparado pelo Pipeline;
-* as informações necessárias para execução do caso de uso.
-
-O formato da requisição é independente do domínio da aplicação.
+Quando uma Tool individual for necessária, o módulo pode invocá-la pelo `ToolInvocationPort`, sem depender do Tool Engine ou de uma implementação concreta. A porta retorna `ToolResult`, não `Result` nem ToolFlow. O Business Module interpreta esse resultado técnico conforme suas regras de domínio e produz seu próprio `Result`.
 
 ---
 
 # 6. Saídas
 
-Após executar o caso de uso, o módulo devolve ao Orchestrator um resultado padronizado.
-
-Esse resultado será posteriormente transformado em uma resposta pelo Response Builder.
+Após aplicar suas regras de domínio, o módulo produz seu próprio `Result`. A integração desse resultado ao fluxo geral do Core permanece pendente de formalização.
 
 ---
 
@@ -110,9 +101,7 @@ Exemplos:
 * Atendimento;
 * Catálogo de Produtos.
 
-Cada módulo possui autonomia para organizar sua estrutura interna.
-
-Para o Assist Engine, entretanto, todos são vistos apenas como implementações do mesmo contrato arquitetural.
+Cada módulo possui autonomia para organizar sua estrutura interna. A existência de um contrato geral comum ou de um contrato específico para esses módulos permanece pendente; este documento não estabelece nenhum deles.
 
 ---
 
@@ -143,30 +132,10 @@ O Assist Engine nunca possui conhecimento sobre os domínios de negócio.
 ```mermaid
 flowchart LR
 
-Core
-
---> IBusinessModule
-
-IBusinessModule
-
---> Agenda
-
-IBusinessModule
-
---> CRM
-
-IBusinessModule
-
---> Financeiro
-
-IBusinessModule
-
---> Pedidos
+BusinessModule --> DomainRules["Regras e serviços do domínio"]
 ```
 
-O Core conhece apenas o contrato arquitetural.
-
-As implementações concretas pertencem à aplicação.
+As implementações dos domínios pertencem à aplicação. A relação contratual entre esses módulos e o Core permanece pendente de formalização.
 
 Essa separação garante que o Assist Engine permaneça reutilizável em qualquer domínio.
 
@@ -176,9 +145,7 @@ Essa separação garante que o Assist Engine permaneça reutilizável em qualque
 
 Os Business Modules podem conhecer:
 
-* contratos do Core;
-* modelos internos da requisição;
-* modelos internos do resultado;
+* contratos do Core necessários às capacidades que utilizam, incluindo `ToolInvocationPort` quando aplicável;
 * serviços pertencentes ao domínio;
 * infraestrutura específica da aplicação.
 
@@ -188,7 +155,7 @@ Essas dependências permanecem restritas ao domínio representado pelo módulo.
 
 # 11. Dependências Proibidas
 
-Os Business Modules nunca devem conhecer diretamente:
+Os Business Modules não devem conhecer implementações concretas destes componentes:
 
 * canais de comunicação;
 * Pipeline;
@@ -203,21 +170,19 @@ A comunicação entre módulos deve ocorrer por contratos bem definidos, evitand
 
 # 12. Ciclo de Vida
 
-Os Business Modules participam apenas durante a execução da estratégia selecionada.
+Os Business Modules participam na execução de regras de domínio. A integração dessa participação ao fluxo de execução do Core permanece pendente de formalização.
 
 ```mermaid
 sequenceDiagram
 
-participant Orchestrator
-
 participant BusinessModule
 
-Orchestrator->>BusinessModule: Executa caso de uso
+BusinessModule->>BusinessModule: Aplica regras de domínio
 
-BusinessModule-->>Orchestrator: Resultado
+BusinessModule->>BusinessModule: Produz seu próprio Result
 ```
 
-Após devolver o resultado ao Orchestrator, sua participação é encerrada.
+O destino e o encaminhamento desse `Result` no fluxo do Core não são definidos aqui.
 
 ---
 
@@ -255,17 +220,17 @@ Essas evoluções não alteram a responsabilidade principal do componente.
 
 # 15. Relação com os Demais Executores
 
-Os Business Modules diferenciam-se dos demais executores porque não representam uma capacidade técnica do Assist Engine.
+Os Business Modules representam regras de domínio da aplicação; não são capacidades técnicas do subsistema de Tools.
 
 Enquanto:
 
 * o Rule Engine executa regras determinísticas;
-* o Tool Engine executa capacidades do sistema;
+* o Tool Engine seleciona e coordena capacidades do sistema;
 * o AI Engine executa capacidades de linguagem natural;
 
 os Business Modules executam regras específicas do domínio da aplicação.
 
-Essa separação mantém o Core genérico e reutilizável, permitindo que o mesmo Assist Engine seja utilizado em projetos completamente diferentes.
+Essa distinção de responsabilidades não define se Business Modules implementam `Executor` ou um contrato alternativo. A relação e a integração ao fluxo do Core permanecem pendentes de formalização.
 
 ---
 
@@ -276,3 +241,9 @@ Os Business Modules representam o ponto de extensão do Assist Engine para difer
 Ao isolar toda a lógica específica da aplicação em módulos independentes, a arquitetura preserva um Core pequeno, desacoplado e reutilizável.
 
 Esse princípio estabelece uma clara separação entre o motor de conversação e as regras de negócio das aplicações construídas sobre ele, permitindo que ambos evoluam de forma independente e mantendo o Assist Engine fiel ao seu objetivo de ser uma plataforma genérica para desenvolvimento de assistentes inteligentes.
+
+## Referências
+
+- [ADR-010 — Tools como capacidades](../../adr/ADR-010-tools-as-capabilities.md)
+- [ADR-013 — Porta de invocação técnica de Tools](../../adr/ADR-013-tool-invocation-port.md)
+- [Core Execution Contracts](../09-core-execution-contracts.md)

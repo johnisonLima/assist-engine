@@ -11,7 +11,9 @@ O Interaction Lifecycle gerencia o estado operacional das interações que aguar
 
 Um Executor Decorator envolve Executors selecionáveis pela aplicação, preservando `execute(request: Request, context: Context) -> Result`. Antes de devolver o resultado ao Orchestrator, observa-o sincronamente por um Typed Observer. O Observer reconhece `NeedsInputResult` e resultados terminais e solicita transições ao Lifecycle; não armazena estado, constrói Response ou contém política de negócio.
 
-O Lifecycle persiste estados e aplica transições. Não executa Tools, seleciona Executors, constrói Responses nem recupera memória conversacional. Orchestrator coordena por contratos e não interpreta variantes de `Result` para gerenciar continuidade. ResponseBuilder continua recebendo `Result` e produzindo `Response`. A aplicação usa contrato de saída separado para transportar Response e metadados de continuidade ao Adapter, que os encaminha ao canal. A estrutura concreta desse contrato permanece a definir.
+O Lifecycle mantém os registros das interações que precisam de continuidade: cria e localiza interações pendentes, registra e atualiza estados, realiza claims atômicos para retomada, encerra e expira interações e protege contra concorrência e retomadas duplicadas.
+
+O Lifecycle persiste estados e aplica transições. Não executa Tools, seleciona Executors, constrói Responses nem recupera memória conversacional. Orchestrator coordena por contratos e não interpreta variantes de `Result` para gerenciar continuidade. O `NeedsInputResult` é observado antes da construção da resposta: a persistência de `AwaitingClarification` ocorre antes do envio da pergunta, e uma falha nessa persistência impede o envio. ResponseBuilder continua recebendo `Result` e produzindo `Response`, sem interpretar suas variantes. A aplicação usa contrato de saída separado para transportar Response e metadados de continuidade ao Adapter, que os encaminha ao canal. A estrutura concreta desse contrato permanece a definir.
 
 Memory Provider mantém responsabilidade sobre memória conversacional; Tool Engine não controla a continuidade geral. Reconciliação de operação externa cabe ao componente/Executor responsável pela operação; Lifecycle registra o resultado e aplica a transição.
 
@@ -25,7 +27,9 @@ Memory Provider mantém responsabilidade sobre memória conversacional; Tool Eng
 | `execution_id` | Execução individual do Core; recuperação do mesmo claim cria novo ID. |
 | `continuation_reference` | Referência opaca a uma etapa de continuidade. |
 
-Request contém mensagem e identificadores internos validados necessários (`conversation_id`, `interaction_id`, `execution_id`). Não contém Context, histórico, estado operacional persistido ou referência externa não validada. Context representa apenas o contexto da execução e não carrega contador nem estado persistido.
+`Request` e `Context` são argumentos separados do Executor. `Request` contém a mensagem; seus campos exatos permanecem pendentes de formalização. No contexto de continuidade, somente o `interaction_id` validado pela Application Layer pode entrar em `Request`. `conversation_id`, `execution_id` e `continuation_reference` não são campos requeridos de `Request`; a referência externa de continuidade permanece fora do contrato. `Request` não contém `Context`, histórico conversacional ou estado operacional persistido do Lifecycle.
+
+`Context` é imutável e representa uma única execução. Componentes que precisam alterá-lo produzem uma nova instância; quando não há alteração necessária, podem retornar a mesma instância. Ele não representa histórico conversacional nem estado operacional persistido da interação.
 
 `participant_id` é normalizado pela integração confiável do canal, nunca aceito como confiável apenas por ter sido informado pelo usuário. Antes do claim, a aplicação valida conjuntamente `continuation_reference`, `conversation_id` e `participant_id`.
 
@@ -66,7 +70,7 @@ Transições incompatíveis com o estado ou baseadas em versão desatualizada s�
 2. A execução fica em `InExecution` somente enquanto processa, sem registro persistente.
 3. Se o resultado for terminal, não se cria registro operacional.
 4. Se produzir `NeedsInputResult`, Lifecycle persiste a interação em `AwaitingClarification`, associando uma referência à etapa.
-5. Somente após persistência bem-sucedida a pergunta pode seguir pelo fluxo de resposta e ser enviada ao canal.
+5. Somente após persistência bem-sucedida a pergunta pode seguir pelo fluxo de resposta e ser enviada ao canal. O `NeedsInputResult` já foi observado pelo Typed Observer antes de chegar ao ResponseBuilder; este não interpreta a variante.
 
 Não há garantia de deduplicação persistente nem de recuperação global para falhas ocorridas durante essa primeira execução. Se uma primeira execução for interrompida durante operação externa de resultado desconhecido, não se cria retroativamente registro `RecoveryRequired`; a responsabilidade por idempotência e recuperação permanece com o componente executor.
 
@@ -92,19 +96,18 @@ Referências inválidas são rejeitadas e não são automaticamente associadas a
 
 ## 6. Política de esclarecimentos
 
-`clarification_attempt` conta respostas válidas de esclarecimento consumidas, não tentativas técnicas.
+`clarification_attempt` conta respostas válidas de esclarecimento consumidas, não execuções técnicas. Cada resposta válida consumida incrementa o contador em 1; portanto, a primeira resposta válida resulta em 1, partindo do valor inicial 0.
 
 | Situação | Valor/efeito |
 |---|---|
 | Primeira execução | 0. |
-| Primeira resposta válida consumida | 1. |
-| Segunda resposta válida consumida | 2. |
+| Cada resposta válida de esclarecimento consumida | Incrementa o contador em 1. |
 | Nova interação independente | Reinicia em 0. |
 | Retry técnico, falha de infraestrutura ou recuperação do mesmo claim | Não incrementa. |
 
-Lifecycle é a fonte da verdade operacional. A aplicação fornece `ToolEngineExecutionContext` ao Tool Engine para aplicar sua política; Tool Engine não mantém contador global/compartilhado. Um adapter da Application Layer implementa o Executor geral para Tool Engine, obtém o contexto específico e chama o contrato especializado. O contrato geral de Executor permanece inalterado e Orchestrator não conhece essa particularidade.
+Lifecycle é a fonte da verdade operacional. A Application Layer fornece ao adapter específico do Tool Engine um `ToolEngineExecutionContext` auxiliar com informações próprias da política de execução, incluindo `clarification_attempt`. Esse contexto auxiliar não altera o contrato geral `execute(request: Request, context: Context) -> Result`, não adiciona o contador a `Request` nem a `Context` geral e não utiliza estado mutável compartilhado para transportar essas informações. O adapter da Application Layer implementa o Executor geral, obtém o contexto auxiliar específico da execução e chama o contrato especializado do Tool Engine. Orchestrator não conhece essa particularidade.
 
-Quando o limite é atingido e Tool Engine não solicita novas informações, retorna `NegativeResult`. Nesse contexto, ele significa que a estratégia não continuará solicitando esclarecimentos e é terminal para a interação persistida.
+Se, após uma resposta válida consumida, ainda faltarem informações e o limite da política tiver sido atingido, o Tool Engine não solicita outro esclarecimento e retorna `NegativeResult`. Nesse contexto, significa que a estratégia não continuará solicitando esclarecimentos e é terminal para a interação persistida.
 
 ## 7. Concorrência e deduplicação
 
@@ -202,8 +205,11 @@ Não definidos pela ADR: assinaturas e estruturas de interfaces; tecnologia de a
 ## Referências
 
 - [ADR-014 — Ciclo de Vida das Interações](../adr/ADR-014-interaction-lifecycle.md)
+- [ADR-010 — Tools como capacidades](../adr/ADR-010-tools-as-capabilities.md)
 - [ADR-002 — Arquitetura Hexagonal](../adr/ADR-002-hexagonal-architecture.md)
 - [ADR-005 — Abstração de Provedores de Memória](../adr/ADR-005-memory-abstraction.md)
 - [ADR-011 — Orquestração baseada em contratos](../adr/ADR-011-contract-based-orchestration.md)
 - [ADR-012 — Contexto como Contexto de Execução](../adr/ADR-012-context-as-execution-context.md)
 - [ADR-013 — Porta de invocação técnica de Tools](../adr/ADR-013-tool-invocation-port.md)
+- [Core Execution Contracts](09-core-execution-contracts.md)
+- [Tool Result Contract](10-tool-result-contract.md)

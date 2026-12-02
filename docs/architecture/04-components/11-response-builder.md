@@ -14,7 +14,7 @@
 | Tipo          | Componente                               |
 | Estado        | Estável                                  |
 | Introduzido   | Architecture v1.0                        |
-| Depende de    | Modelos internos de Resultado e Response |
+| Depende de    | `Result` e `Response`                   |
 | Utilizado por | Orchestrator                             |
 
 ---
@@ -36,8 +36,9 @@ O Response Builder encerra o fluxo do Core.
 ```mermaid
 flowchart LR
 
-Executor
-    --> ResponseBuilder
+Executor --> Result
+Result --> Orchestrator
+Orchestrator --> ResponseBuilder
 
 ResponseBuilder
     --> AdapterLayer
@@ -49,14 +50,14 @@ Independentemente do executor responsável pelo processamento da requisição, t
 
 # 3. Responsabilidades
 
-Compete exclusivamente ao Response Builder:
+Seu contrato é `build(result: Result[T]) -> Response`. Compete exclusivamente ao Response Builder:
 
-* receber o resultado produzido pelo executor;
-* transformar esse resultado em uma Response padronizada;
+* receber `Result` produzido pela estratégia de execução;
+* utilizar exclusivamente `Result.content` para construir uma `Response` padronizada;
 * garantir consistência entre todas as respostas produzidas pelo Core;
 * preparar a resposta para retorno ao Adapter Layer.
 
-O Response Builder não interpreta regras de negócio nem altera o resultado produzido pelo executor.
+O Response Builder não interpreta regras de negócio, não inspeciona o tipo concreto de `Result` e não altera os demais dados do resultado.
 
 ---
 
@@ -68,6 +69,8 @@ O Response Builder nunca deve:
 * interpretar linguagem natural;
 * comunicar-se com modelos de IA;
 * executar ferramentas;
+* receber ou interpretar `ToolResult`;
+* acessar ToolFlows ou dados de execução;
 * selecionar estratégias;
 * coordenar o fluxo arquitetural;
 * converter respostas para formatos específicos de canais.
@@ -78,19 +81,9 @@ Essas responsabilidades pertencem a outros componentes da arquitetura.
 
 # 5. Entradas
 
-O Response Builder recebe exclusivamente o resultado produzido por um executor.
+O Response Builder recebe exclusivamente `Result[T]`, não `ToolResult`. A relação do Business Module com o contrato geral de `Executor` e sua integração ao fluxo do Core permanecem pendentes, conforme [Core Execution Contracts](../09-core-execution-contracts.md).
 
-Esse resultado pode ter origem em:
-
-* Rule Engine;
-* Tool Engine;
-* AI Engine;
-* Business Module;
-* Human Handoff.
-
-Para o Response Builder, a origem do resultado é irrelevante.
-
-Seu único compromisso é construir uma Response consistente.
+Seu único compromisso é construir uma `Response` utilizando `Result.content`; ele não interpreta `SuccessResult`, `NegativeResult`, `NeedsInputResult` ou `ControlledFailureResult` nem decide como tratá-los.
 
 ---
 
@@ -117,17 +110,15 @@ ToolEngine
 
 AIEngine
 
-BusinessModule
-
 RuleEngine --> Result
 
 ToolEngine --> Result
 
 AIEngine --> Result
 
-BusinessModule --> Result
+Result --> Orchestrator
 
-Result --> ResponseBuilder
+Orchestrator --> ResponseBuilder
 
 ResponseBuilder --> Response
 ```
@@ -140,11 +131,11 @@ Essa separação garante que todos os executores permaneçam focados exclusivame
 
 O Response Builder não possui conhecimento sobre o funcionamento interno dos executores.
 
-Ele conhece apenas o contrato do resultado produzido.
+Ele conhece apenas `Result` e utiliza exclusivamente seu campo `content`.
 
 Essa característica permite adicionar novos executores sem necessidade de alterar o Response Builder.
 
-A única exigência arquitetural é que o novo executor produza um resultado compatível com o contrato definido pelo Core.
+A única exigência arquitetural é que a estratégia encaminhada pelo Orchestrator produza `Result` conforme o contrato geral definido pelo Core.
 
 ---
 
@@ -190,7 +181,7 @@ participant ResponseBuilder
 
 participant Adapter
 
-Orchestrator->>ResponseBuilder: Resultado
+Orchestrator->>ResponseBuilder: Result
 
 ResponseBuilder-->>Adapter: Response
 ```
@@ -264,3 +255,5 @@ O Response Builder estabelece o contrato oficial de saída do Assist Engine.
 Ao centralizar a construção das respostas em um único componente, a arquitetura elimina duplicações, reduz acoplamentos e garante consistência entre todas as estratégias de execução.
 
 Essa abordagem reforça um dos princípios fundamentais do projeto: os executores existem para produzir resultados; somente o Response Builder é responsável por transformá-los na resposta que será enviada ao usuário.
+
+O contrato principal de `Result` e a assinatura do Response Builder estão definidos em [Core Execution Contracts](../09-core-execution-contracts.md).
