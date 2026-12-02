@@ -1,0 +1,121 @@
+# Core Execution Contracts
+
+**Status:** Contratos arquiteturais aprovados; implementação pendente  
+**Escopo:** contratos de execução e resultados do Core
+
+Este documento é a referência principal para `Executor`, `Request`, `Context` e `Result`. Ele descreve a arquitetura-alvo, não afirma que esses contratos ou seus consumidores já estejam implementados.
+
+## 1. Executor
+
+O Executor representa uma estratégia de execução selecionada pelo Decision Engine. Seu contrato geral é:
+
+```text
+execute(request: Request, context: Context) -> Result
+```
+
+O Executor recebe `Request` e `Context` como argumentos independentes e retorna um resultado controlado da execução por meio de `Result`. Ele implementa a estratégia selecionada; não escolhe a estratégia nem assume a coordenação global da aplicação.
+
+O Decision Engine seleciona a estratégia. O Orchestrator coordena o fluxo por contratos, encaminha a execução selecionada e encaminha o `Result` ao ResponseBuilder. O contrato não atribui ao Executor responsabilidades adicionais de orquestração, construção de `Response` ou gerenciamento geral do Interaction Lifecycle.
+
+### Resultados e exceções
+
+Resultados controlados da execução são representados por uma variante de `Result`. Exceções inesperadas de programação ou infraestrutura não são variantes de `Result`; seguem o mecanismo geral de tratamento de exceções. Este contrato não define uma política nova de conversão de exceções inesperadas em resultados controlados.
+
+## 2. Request
+
+`Request` é a entrada da estratégia selecionada e representa a solicitação preparada para processamento pelo Core. A estrutura e os campos exatos ainda não estão formalizados.
+
+Conforme a ADR-014, `Request` pode conter a mensagem e identificadores internos validados. No contexto de continuidade, somente o `interaction_id` validado pela Application Layer entra em `Request`. A referência externa de continuidade, a identidade do participante e os dados utilizados para validar a conversa não são incorporados ao contrato por essa decisão. A estrutura e os campos exatos de `Request` permanecem pendentes de formalização.
+
+`Request` não contém `Context`, histórico conversacional, estado operacional persistido do Interaction Lifecycle ou `continuation_reference` externa ainda não validada. A referência de continuidade deve ser validada pela aplicação antes de entrar no fluxo de execução.
+
+## 3. Context
+
+`Context` representa o contexto de uma única execução do Core. É fornecido ao Executor como argumento separado de `Request`.
+
+`Context` é imutável. Componentes que precisam alterar o contexto devem produzir uma nova instância, preservando a instância recebida. Quando não houver necessidade de alteração, o componente pode retornar a mesma instância.
+
+`Context` não representa memória conversacional, não armazena estado operacional persistido do Interaction Lifecycle e não contém o contador `clarification_attempt`. A memória conversacional pertence à abstração definida na ADR-005; a continuidade pertence ao Interaction Lifecycle da Application Layer, conforme ADR-014.
+
+A estrutura interna definitiva de `Context` não está definida. A implementação atual é intencionalmente vazia.
+
+## 4. Result[T]
+
+`Result[T]` é o contrato abstrato genérico para o resultado controlado produzido por uma estratégia de execução do Core. Ele possui:
+
+- `content` obrigatório e não vazio;
+- `data: T | None`, para dados tipados opcionais associados ao tipo genérico `T`;
+- metadados de execução obrigatórios.
+
+O contrato é abstrato e é realizado pelas variantes tipadas descritas a seguir. As variantes são tipos distintos; não se define um único modelo concreto com um discriminador comum para representar todos os resultados.
+
+O tipo e a estrutura dos metadados obrigatórios não estão formalizados. Também não estão aprovados campos específicos adicionais das variantes.
+
+`Result` é o resultado da estratégia do Core. Não é o resultado técnico individual de uma Tool; essa distinção é definida em [Tool Result Contract](10-tool-result-contract.md).
+
+## 5. Variantes de Result
+
+| Variante | Semântica aprovada |
+|---|---|
+| `SuccessResult` | Indica que a estratégia concluiu sua execução com sucesso. É um resultado terminal da execução. |
+| `NegativeResult` | Indica um resultado negativo controlado da estratégia. No contexto da política de esclarecimentos do Tool Engine, é terminal quando o limite de esclarecimentos é atingido e não há nova solicitação de informação. |
+| `NeedsInputResult` | Indica que são necessárias informações adicionais. A execução atual termina; a interação pode aguardar uma resposta e continuar por outra execução. Pode iniciar ou continuar um ciclo de interação. |
+| `ControlledFailureResult` | Indica uma falha controlada da execução e possui código estável para observabilidade. Continua sendo um resultado controlado, não uma exceção inesperada. |
+
+ADR-014 classifica `SuccessResult`, `NegativeResult` e `ControlledFailureResult` como resultados terminais para a transição de uma interação persistida. `NeedsInputResult` inicia ou mantém a interação pendente. Um `ControlledFailureResult` produzido pelo Decorator após falha de persistência não confirma que a interação foi concluída; o estado segue as regras de recuperação da ADR-014.
+
+Os campos específicos de cada variante — além das propriedades comuns aprovadas de `Result[T]` — permanecem pendentes. O código estável de `ControlledFailureResult` não implica, por si só, um nome ou posição de campo ainda não definidos.
+
+## 6. Fluxos e responsabilidades
+
+### Execução e construção da resposta
+
+```text
+Executor → Result → Orchestrator → ResponseBuilder
+```
+
+O Orchestrator coordena e encaminha o resultado por contrato; não interpreta variantes de `Result` para administrar o Interaction Lifecycle. O ResponseBuilder recebe `Result`, utiliza somente `Result.content` para construir `Response` e não interpreta a variante do resultado.
+
+Metadados de continuidade não são incorporados a `Response` por esta regra. A Application Layer os transporta separadamente por seu contrato de saída; o Adapter recebe `Response` e os metadados correspondentes, quando existirem, conforme ADR-014.
+
+### Continuidade de interação
+
+```text
+NeedsInputResult → Executor Decorator → Typed Observer → Interaction Lifecycle
+```
+
+O Decorator observa o resultado sincronamente por meio do Typed Observer. O Lifecycle mantém o estado operacional e aplica as transições aprovadas. O Orchestrator não assume essa responsabilidade.
+
+## 7. Arquitetura-alvo e implementação
+
+As definições deste documento formalizam contratos arquiteturais aprovados; não afirmam implementação existente.
+
+| Elemento | Estado observado no repositório |
+|---|---|
+| Executor e contrato geral de execução | Não implementados. |
+| Request | Não implementado como modelo do Core. |
+| Context | Implementado como objeto imutável vazio. |
+| `Result[T]` e suas variantes | Não implementados. |
+| Response | Implementada; valida que `content` não seja vazio. |
+| ResponseBuilder | Implementação placeholder; recebe e retorna `Context`, divergindo do contrato arquitetural que recebe `Result` e produz `Response`. |
+| Executor Decorator, Typed Observer e Interaction Lifecycle | Não implementados. |
+
+## 8. Pontos pendentes de definição
+
+- Campos exatos e estrutura concreta de `Request`.
+- Tipo, campos e estrutura dos metadados obrigatórios de execução.
+- Campos específicos das variantes de `Result` ainda não aprovados.
+- Detalhes de como exceções inesperadas são tratadas em cada fronteira, sem convertê-las automaticamente em `Result`.
+- Qualquer relação entre Business Modules e o contrato geral de Executor que não esteja estabelecida pelas ADRs.
+
+Esses pontos não devem ser preenchidos por inferência durante a implementação documental ou técnica.
+
+## Referências
+
+- [ADR-006 — Sistema de Tools](../adr/ADR-006-tool-system.md)
+- [ADR-010 — Tools como capacidades](../adr/ADR-010-tools-as-capabilities.md)
+- [ADR-011 — Orquestração baseada em contratos](../adr/ADR-011-contract-based-orchestration.md)
+- [ADR-012 — Contexto como Contexto de Execução](../adr/ADR-012-context-as-execution-context.md)
+- [ADR-013 — Porta de invocação técnica de Tools](../adr/ADR-013-tool-invocation-port.md)
+- [ADR-014 — Ciclo de Vida das Interações](../adr/ADR-014-interaction-lifecycle.md)
+- [Tool Result Contract](10-tool-result-contract.md)
