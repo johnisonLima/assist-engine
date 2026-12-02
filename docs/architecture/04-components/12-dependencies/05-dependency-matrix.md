@@ -19,6 +19,7 @@ A matriz utiliza a seguinte convenção.
 | ✅       | Dependência direta permitida.                                            |
 | 🔒      | Dependência permitida exclusivamente por contrato (abstração/interface). |
 | ❌       | Dependência proibida pela arquitetura.                                   |
+| P       | Relação pendente de formalização; não estabelece dependência aprovada.   |
 | —       | Não aplicável (o próprio componente).                                    |
 
 Sempre que existir a possibilidade de utilizar contratos arquiteturais, eles devem ser preferidos em relação às dependências diretas.
@@ -34,13 +35,13 @@ Na matriz abaixo, **as linhas representam o componente consumidor da dependênci
 | **Communication Layer** |       —       |    ✅    |     ❌    |       ❌      |     ❌    |   ❌  |   ❌  |  ❌  |     ❌    |     ❌    |
 | **Adapter Layer**       |       ✅       |    —    |     ✅    |       ❌      |     ❌    |   ❌  |   ❌  |  ❌  |     ❌    |    🔒    |
 | **Pipeline**            |       ❌       |    ✅    |     —    |      🔒      |     ❌    |   ❌  |   ❌  |  ❌  |     ❌    |     ❌    |
-| **Orchestrator**        |       ❌       |    ❌    |    🔒    |       —      |    🔒    |  🔒  |  🔒  |  🔒 |    🔒    |    🔒    |
-| **Decision Engine**     |       ❌       |    ❌    |     ❌    |       ❌      |     —    |  🔒  |  🔒  |  🔒 |    🔒    |     ❌    |
-| **Rule Engine**         |       ❌       |    ❌    |     ❌    |       ❌      |     ❌    |   —  |   ❌  |  ❌  |     ❌    |    🔒    |
-| **Tool Engine**         |       ❌       |    ❌    |     ❌    |       ❌      |     ❌    |   ❌  |   —  |  ❌  |     ❌    |    🔒    |
-| **AI Engine**           |       ❌       |    ❌    |     ❌    |       ❌      |     ❌    |   ❌  |   ❌  |  —  |     ❌    |    🔒    |
-| **Business Modules**    |       ❌       |    ❌    |     ❌    |       ❌      |     ❌    |   ❌  |   ❌  |  ❌  |     —    |    🔒    |
-| **Response Builder**    |       ❌       |    🔒   |     ❌    |       ❌      |     ❌    |   ❌  |   ❌  |  ❌  |     ❌    |     —    |
+| **Orchestrator**        |       ❌       |    ❌    |    🔒    |       —      |    🔒    |  🔒  |  🔒  |  🔒 |     P    |    🔒    |
+| **Decision Engine**     |       ❌       |    ❌    |     ❌    |       ❌      |     —    |  🔒  |  🔒  |  🔒 |     P    |     ❌    |
+| **Rule Engine**         |       ❌       |    ❌    |     ❌    |       ❌      |     ❌    |   —  |   ❌  |  ❌  |     ❌    |     ❌    |
+| **Tool Engine**         |       ❌       |    ❌    |     ❌    |       ❌      |     ❌    |   ❌  |   —  |  ❌  |     ❌    |     ❌    |
+| **AI Engine**           |       ❌       |    ❌    |     ❌    |       ❌      |     ❌    |   ❌  |   ❌  |  —  |     ❌    |     ❌    |
+| **Business Modules**    |       ❌       |    ❌    |     ❌    |       P      |     P    |   ❌  |   ❌  |  ❌  |     —    |     P    |
+| **Response Builder**    |       ❌       |    ❌    |     ❌    |       ❌      |     ❌    |   ❌  |   ❌  |  ❌  |     ❌    |     —    |
 
 ---
 
@@ -64,6 +65,8 @@ Pipeline → Decision Engine = ❌
 
 Indica que essa dependência é proibida pela arquitetura.
 
+`P` indica uma relação ainda não formalizada e não deve ser interpretado como dependência permitida ou proibida. As células `🔒` entre Orchestrator, Decision Engine e estratégias representam somente o contrato geral de `Executor`; não indicam dependência de uma implementação concreta nem transformam seleção em tempo de execução em dependência arquitetural.
+
 Da mesma forma:
 
 ```
@@ -76,26 +79,23 @@ Representa uma dependência direta permitida.
 
 # 5.4 Dependências por Contrato
 
-Os componentes marcados com 🔒 devem comunicar-se exclusivamente por contratos definidos pelo Core.
+As relações a seguir distinguem dependências contratuais dos fluxos de dados; não estabelecem dependências diretas entre componentes quando o contrato ou o fluxo é suficiente.
 
-Exemplos:
+| Relação | Contrato ou regra |
+|---|---|
+| Pipeline → Orchestrator | Contrato de coordenação do Orchestrator. |
+| Orchestrator → Decision Engine | Contrato de seleção da estratégia. |
+| Orchestrator → estratégia selecionada | Contrato geral de `Executor`; a seleção em tempo de execução não cria dependência com implementação concreta. |
+| Executor → Orchestrator | Retorno de `Result` pelo contrato geral de execução. |
+| Orchestrator → Response Builder | Contrato de construção de resposta, recebendo `Result`. |
+| Tool Engine → Tools | Contratos do subsistema de Tools; Tool Engine interpreta `ToolResult` e consolida `Result`. |
+| Tools → Business Modules | Sem dependência; Tools não conhecem regras ou módulos de domínio. |
+| Business Module → ToolInvocationPort | Dependência opcional para invocar Tools individuais; retorna `ToolResult`, não `Result` ou ToolFlow. |
+| Response Builder | Recebe `Result`, nunca `ToolResult`, e utiliza somente `Result.content`. |
+| Adapter | Consome `Response` e converte ao formato do canal; não recebe `Result` ou `ToolResult`. |
+| Interaction Lifecycle | Responsabilidade operacional da Application Layer; não é memória conversacional nem parte de `Context`. |
 
-| Relação                             | Contrato esperado                 |
-| ----------------------------------- | --------------------------------- |
-| Pipeline → Orchestrator             | `IOrchestrator`                   |
-| Orchestrator → Decision Engine      | `IDecisionEngine`                 |
-| Orchestrator → Rule Engine          | `IExecutor`                       |
-| Orchestrator → Tool Engine          | `IExecutor`                       |
-| Orchestrator → AI Engine            | `IExecutor`                       |
-| Orchestrator → Business Modules     | `IExecutor` ou `IBusinessModule`* |
-| Orchestrator → Response Builder     | `IResponseBuilder`                |
-| Rule Engine → Response Builder      | Contrato de `Result`              |
-| Tool Engine → Response Builder      | Contrato de `Result`              |
-| AI Engine → Response Builder        | Contrato de `Result`              |
-| Business Modules → Response Builder | Contrato de `Result`              |
-| Response Builder → Adapter Layer    | Contrato de `Response`            |
-
-> **Observação:** Caso todos os executores compartilhem um contrato comum (`IExecutor`), os Business Modules poderão implementá-lo. Caso exista um contrato específico para módulos de negócio, ambos os contratos poderão coexistir sem alterar a arquitetura.
+**Pendência:** a relação dos Business Modules com o contrato geral de `Executor` e sua integração ao fluxo do Core permanecem não definidas. Não se presume `Executor`, `IBusinessModule` ou outro contrato para esses módulos. Seu `Result` próprio não implica, por si só, encaminhamento ao Orchestrator ou ao Response Builder.
 
 ---
 
@@ -137,3 +137,5 @@ A Matriz Geral de Dependências representa a visão consolidada das relações p
 Ela transforma os princípios arquiteturais definidos nas seções anteriores em uma referência prática para implementação, permitindo validar rapidamente se uma nova dependência está alinhada à arquitetura.
 
 Durante o desenvolvimento, esta matriz deve ser consultada sempre que houver dúvida sobre a relação entre dois componentes. Caso uma dependência pretendida não esteja representada nesta matriz, presume-se que ela **não é permitida** até que uma decisão arquitetural formal estabeleça o contrário.
+
+As definições principais de `Executor`, `Result` e `ToolResult` estão em [Core Execution Contracts](../../09-core-execution-contracts.md) e [Tool Result Contract](../../10-tool-result-contract.md).

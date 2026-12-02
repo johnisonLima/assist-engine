@@ -43,7 +43,11 @@ Tool[Tool Engine]
 
 AI[AI Engine]
 
-Business[Business Modules]
+end
+
+subgraph ApplicationExtensions["Extensões da aplicação"]
+
+Business["Business Modules"]
 
 end
 
@@ -53,21 +57,16 @@ Adapter --> Pipeline
 
 Pipeline --> Orchestrator
 
-Orchestrator --> Decision
-
-Orchestrator --> Response
-
-Decision --> Rule
-Decision --> Tool
-Decision --> AI
-Decision --> Business
+Orchestrator --> IDecisionEngine["Contrato de Decision Engine"]
+Orchestrator --> ExecutorContract["Contrato geral de Executor"]
+Orchestrator --> IResponseBuilder["Contrato de Response Builder"]
+Decision --> ExecutorContract
+Tool --> ToolContracts["Contratos do subsistema de Tools"]
+Business -.-> ToolInvocationPort
+AI --> AIProviderContract["Contrato de AI Provider"]
 ```
 
-As setas representam exclusivamente dependências arquiteturais permitidas.
-
-Elas não indicam necessariamente chamadas diretas entre implementações concretas.
-
-Sempre que possível, essas dependências devem ocorrer por meio de contratos definidos pelo Core.
+As setas representam dependências arquiteturais por contrato, não seleção em tempo de execução nem chamadas obrigatórias entre implementações concretas. Business Modules aparecem como extensões de domínio; sua relação com o contrato geral de `Executor` e sua integração ao fluxo do Core permanecem pendentes. A seta pontilhada representa somente a dependência opcional de `ToolInvocationPort` quando o módulo invoca Tools individuais.
 
 ---
 
@@ -114,24 +113,18 @@ Essa regra elimina dependências circulares e preserva a organização da soluç
 As dependências respeitam também os limites entre as categorias arquiteturais.
 
 ```mermaid
-flowchart TD
+flowchart LR
 
 Infrastructure["Infraestrutura"]
 
 Core["Core"]
 
-Executors["Executores"]
+Executors["Estratégias de execução"]
 
-Extensions["Extensões"]
-
-Infrastructure --> Core
-
-Core --> Executors
-
-Core --> Extensions
+Extensions["Extensões da aplicação"]
 ```
 
-Cada categoria possui responsabilidades específicas e limites claramente definidos.
+Essas categorias possuem responsabilidades e limites próprios. O agrupamento não afirma uma dependência direta entre categorias nem uma integração de Business Modules ao fluxo de execução.
 
 As dependências nunca devem violar esses limites.
 
@@ -139,7 +132,7 @@ As dependências nunca devem violar esses limites.
 
 # 3.4 Independência entre Executores
 
-Os executores representam estratégias independentes de processamento.
+Rule Engine, Tool Engine e AI Engine representam estratégias independentes de processamento.
 
 Por esse motivo, eles não estabelecem dependências entre si.
 
@@ -152,39 +145,35 @@ Tool
 
 AI
 
-Business
 ```
 
 Não existem relações como:
 
 * Rule Engine → Tool Engine
 * Tool Engine → AI Engine
-* AI Engine → Business Modules
-* Business Modules → Rule Engine
 
-Cada executor recebe uma requisição do Orchestrator, executa sua responsabilidade e devolve um resultado padronizado.
+O Decision Engine seleciona uma estratégia por meio do contrato geral de `Executor`; essa seleção em tempo de execução não cria dependência entre estratégias. O Executor selecionado recebe `Request` e `Context`, executa sua responsabilidade e devolve `Result` ao Orchestrator.
+
+Business Modules concentram regras de domínio e podem invocar Tools individuais por `ToolInvocationPort`. Sua relação com `Executor` e integração ao fluxo do Core permanecem pendentes.
 
 Essa independência permite que novas estratégias sejam adicionadas sem impactar as já existentes.
 
 ---
 
-# 3.5 O Core como Centro Arquitetural
+# 3.5 Fluxo de execução e dependências
 
-O Core atua como o ponto de coordenação da arquitetura.
-
-Entretanto, isso não significa que todos os componentes dependam diretamente uns dos outros.
+O fluxo de execução abaixo é distinto do mapa de dependências:
 
 ```mermaid
 flowchart LR
-    Pipeline --> Orchestrator
-    Orchestrator --> DecisionEngine["Decision Engine"]
-    DecisionEngine --> Executor
-    Executor --> ResponseBuilder["Response Builder"]
+    Orchestrator --> DecisionEngine["Decision Engine seleciona estratégia"]
+    DecisionEngine --> Executor["Executor selecionado"]
+    Executor --> Result
+    Result --> Orchestrator
+    Orchestrator --> ResponseBuilder["Response Builder"]
 ```
 
-Cada componente conhece apenas os contratos necessários para cumprir sua responsabilidade.
-
-Essa organização impede a formação de um núcleo excessivamente acoplado.
+As comunicações entre componentes ocorrem pelos contratos necessários. O fluxo não implica dependências entre estratégias. A integração de Business Modules ao fluxo permanece pendente.
 
 ---
 
@@ -214,9 +203,10 @@ O mesmo princípio aplica-se a:
 
 * AI Providers;
 * Tools;
-* Business Modules;
 * PipelineSteps;
 * demais extensões da arquitetura.
+
+Business Modules podem depender de `ToolInvocationPort` para invocar Tools individuais, sem depender diretamente da implementação do Tool Engine.
 
 Essa abordagem reduz o acoplamento e facilita substituições futuras.
 
@@ -248,7 +238,7 @@ Adapter --> Core
 Core --> Executors
 ```
 
-Cada fronteira representa um ponto de isolamento da arquitetura.
+As setas representam fronteiras de agrupamento, não dependência direta de uma implementação ou seleção de estratégia.
 
 Nenhum componente pode ultrapassar essas fronteiras ignorando os contratos definidos pelo sistema.
 
@@ -269,3 +259,5 @@ Entretanto, qualquer evolução deverá preservar os princípios definidos neste
 * responsabilidade única dos componentes.
 
 Esses princípios garantem que a arquitetura possa evoluir continuamente sem comprometer sua organização ou aumentar o acoplamento entre seus componentes.
+
+Os contratos gerais de execução e de resultados de Tools estão detalhados em [Core Execution Contracts](../../09-core-execution-contracts.md) e [Tool Result Contract](../../10-tool-result-contract.md).
