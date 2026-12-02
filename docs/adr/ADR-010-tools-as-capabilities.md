@@ -1,0 +1,217 @@
+# ADR-010 — Tools as Capabilities
+
+- **Status:** Aceita
+- **Data:** 2026-12-02
+
+## Contexto
+
+O Assist Engine precisa oferecer capacidades técnicas que possam ser utilizadas por diferentes estratégias de execução, sem acoplar o Core às implementações concretas ou misturar responsabilidades técnicas com regras de negócio.
+
+O subsistema de Tools deve permitir que o sistema execute capacidades individuais ou combine múltiplas capacidades em uma sequência de operações.
+
+Entretanto, é necessário estabelecer limites claros entre:
+
+- **Tool:** capacidade técnica individual.
+- **ToolFlow:** composição de múltiplas Tools.
+- **Tool Engine:** estratégia responsável pela seleção e coordenação dessas capacidades.
+- **Business Modules:** módulos responsáveis pelas regras e processos de negócio.
+
+Também é necessário preservar a separação entre `ToolResult`, que representa o resultado técnico de uma Tool, e `Result`, que representa o resultado consolidado de uma estratégia de execução.
+
+## Decisão
+
+Adotar Tools como capacidades técnicas independentes, organizadas em um subsistema próprio e coordenadas pelo Tool Engine quando utilizadas como estratégia de execução.
+
+### 1. Tool
+
+Uma Tool representa uma capacidade técnica individual e reutilizável.
+
+Suas responsabilidades são:
+
+- Receber parâmetros estruturados.
+- Executar uma operação técnica específica.
+- Retornar um `ToolResult`.
+- Informar falhas técnicas de maneira estruturada.
+
+Uma Tool não deve:
+
+- Implementar regras de negócio.
+- Coordenar outras Tools.
+- Interpretar resultados de negócio.
+- Produzir diretamente uma `Result` da aplicação.
+
+A Tool deve permanecer independente de quem a utiliza, podendo ser executada pelo Tool Engine ou invocada por um Business Module através do `ToolInvocationPort`.
+
+### 2. ToolFlow
+
+Um ToolFlow representa a composição de múltiplas Tools em uma sequência de execução.
+
+Na primeira versão, os ToolFlows deverão seguir estas restrições:
+
+- Execução linear e sequencial.
+- Cada etapa referencia explicitamente uma Tool.
+- Cada etapa possui um identificador próprio.
+- Os parâmetros de cada etapa podem utilizar entradas iniciais, configurações ou resultados de etapas anteriores.
+- O acesso aos dados de etapas anteriores deve ocorrer por meio de mapeamentos explicitamente declarados.
+- A consolidação dos resultados deve ser estrutural e determinística.
+
+Cada etapa produz um `ToolResult` identificado pelo seu respectivo identificador.
+
+O Tool Engine é responsável por reunir esses resultados e realizar a consolidação estrutural do ToolFlow, sem interpretar regras de negócio.
+
+Na primeira versão, não serão suportados:
+
+- Ramificações condicionais.
+- Execução paralela.
+- ToolFlows aninhados.
+- Controle de fluxo baseado na interpretação de resultados de negócio.
+
+Essas restrições evitam transformar o ToolFlow prematuramente em um mecanismo genérico de workflows.
+
+### 3. Tool Engine
+
+O Tool Engine é um Executor especializado na estratégia de execução baseada em Tools.
+
+Suas responsabilidades são:
+
+- Selecionar deterministicamente uma Tool ou um ToolFlow.
+- Preparar os parâmetros necessários para a execução.
+- Coordenar a execução das capacidades selecionadas.
+- Processar os `ToolResult` produzidos.
+- Consolidar os resultados de ToolFlows.
+- Produzir o `Result` correspondente à execução da estratégia.
+
+O Tool Engine não deve implementar regras de negócio nem assumir a responsabilidade de coordenação global da aplicação.
+
+A seleção da estratégia de execução permanece sob responsabilidade do Decision Engine. Quando a estratégia selecionada for o Tool Engine, cabe a ele selecionar a capacidade específica que deverá executar.
+
+### 4. Business Modules
+
+Os Business Modules são responsáveis pelas regras e pelos processos de negócio.
+
+Quando precisarem utilizar uma capacidade técnica, poderão invocar Tools individuais através do `ToolInvocationPort`, conforme estabelecido na ADR-013.
+
+Os Business Modules não devem depender diretamente do Tool Engine nem utilizar ToolFlows como mecanismo de composição de processos de negócio.
+
+Composições que representam regras ou processos específicos do domínio permanecem sob responsabilidade dos próprios Business Modules.
+
+### 5. Separação entre ToolResult e Result
+
+Os resultados técnicos das Tools devem permanecer independentes dos resultados da aplicação.
+
+**ToolResult**
+
+Representa o resultado da execução de uma Tool individual.
+
+É utilizado internamente pelo subsistema de Tools e pelo Tool Engine para processar os resultados das capacidades executadas.
+
+**Result**
+
+Representa o resultado consolidado de uma estratégia de execução, conforme definido na ADR-011.
+
+O Tool Engine transforma os resultados técnicos em uma das variantes de `Result` apropriadas.
+
+O fluxo de retorno deve respeitar a seguinte sequência:
+
+`Tool → ToolResult → Tool Engine → Result → Orchestrator → ResponseBuilder`
+
+O `ToolResult` não deve ser encaminhado diretamente ao Orchestrator ou ao ResponseBuilder.
+
+### 6. Política de Retry
+
+A política de Retry pertence ao subsistema compartilhado de Tools, conforme estabelecido na ADR-013.
+
+O Tool Engine pode fornecer a configuração de Retry pertinente à execução, mas não deve implementar seu próprio mecanismo de repetição.
+
+O subsistema de Tools é responsável por aplicar a política durante a execução, tanto para chamadas originadas pelo Tool Engine quanto para chamadas realizadas através do `ToolInvocationPort`.
+
+A Tool deve declarar se sua operação permite repetição.
+
+A política padrão é não realizar Retry automaticamente. Repetições somente poderão ocorrer quando a política permitir, a falha for considerada recuperável e a operação for segura para execução novamente.
+
+Operações não idempotentes ou com efeitos externos não devem ser repetidas sem garantias adequadas de segurança.
+
+Falhas de invocação ou validação, como Tool inexistente ou parâmetros inválidos, não devem provocar novas tentativas de execução.
+
+## Alternativas consideradas
+
+### 1. Concentrar a lógica de negócio dentro das Tools
+
+**Não adotada.**
+
+Essa abordagem faria as Tools acumularem responsabilidades técnicas e regras específicas do domínio, reduzindo seu reaproveitamento e comprometendo a separação entre Core e Business Modules.
+
+As Tools permanecem responsáveis exclusivamente por capacidades técnicas.
+
+### 2. Permitir que Business Modules componham ToolFlows diretamente
+
+**Não adotada.**
+
+Essa abordagem criaria dependência dos módulos de negócio em um mecanismo de composição pertencente ao Tool Engine.
+
+Business Modules podem invocar Tools individuais através do `ToolInvocationPort`. Composições que representam regras ou processos de negócio permanecem sob responsabilidade dos próprios módulos.
+
+### 3. Transformar ToolFlow em um mecanismo genérico de workflows
+
+**Não adotada para a primeira versão.**
+
+Um mecanismo com ramificações, condições e fluxos aninhados aumentaria a complexidade do sistema antes de existir uma necessidade concreta.
+
+A primeira versão adota composição linear e sequencial, com etapas explícitas e consolidação estrutural determinística.
+
+Evoluções poderão ser avaliadas posteriormente, mediante necessidades reais.
+
+### 4. Concentrar a seleção e execução das capacidades no Orchestrator global
+
+**Não adotada.**
+
+Isso ampliaria a responsabilidade do Orchestrator e acoplaria a coordenação global da aplicação aos detalhes internos do subsistema de Tools.
+
+O Orchestrator encaminha a execução ao Executor selecionado pelo Decision Engine. Quando a estratégia escolhida é o Tool Engine, cabe a ele selecionar e coordenar a execução de Tools ou ToolFlows.
+
+## Consequências
+
+### Positivas
+
+- Tools tornam-se capacidades técnicas independentes e reutilizáveis.
+- A separação entre responsabilidades técnicas e regras de negócio é preservada.
+- O Tool Engine concentra a coordenação das capacidades utilizadas por essa estratégia.
+- ToolFlows permitem combinar capacidades sem introduzir prematuramente um mecanismo genérico de workflows.
+- Business Modules podem reutilizar capacidades individuais através do `ToolInvocationPort`.
+- A separação entre `ToolResult` e `Result` preserva os contratos de execução da aplicação.
+- O mecanismo de Retry permanece compartilhado, evitando implementações divergentes.
+
+### Negativas
+
+- A composição de ToolFlows fica limitada inicialmente a sequências lineares.
+- Processos que exigem ramificações ou decisões condicionais precisam ser tratados por outras estruturas.
+- A configuração e os contratos das Tools e dos ToolFlows precisam ser definidos explicitamente.
+- O Tool Engine possui responsabilidades próprias de seleção, coordenação e consolidação, exigindo documentação e testes específicos.
+
+### Consequências documentais
+
+A documentação do Tool Engine deverá ser alinhada a esta decisão e à ADR-013, refletindo:
+
+- A seleção interna e determinística de Tools e ToolFlows pelo Tool Engine.
+- A responsabilidade do Tool Engine pela preparação dos parâmetros e pela coordenação das etapas de ToolFlow.
+- O processamento dos `ToolResult` pelo Tool Engine e a consolidação em um `Result` correspondente à execução da estratégia.
+- O encaminhamento do `Result` ao Orchestrator, que o entrega ao ResponseBuilder.
+- A impossibilidade de encaminhar `ToolResult` diretamente ao ResponseBuilder.
+
+A documentação do fluxo de execução também deverá refletir a separação entre a seleção global da estratégia, realizada pelo Decision Engine, e a seleção interna de capacidades, realizada pelo Tool Engine.
+
+## Decisões relacionadas
+
+- **ADR-002 — Hexagonal Architecture:** estabelece a separação entre contratos e implementações e orienta a independência das capacidades técnicas.
+- **ADR-006 — Tool System:** estabelece a introdução do subsistema de Tools.
+- **ADR-007 — Business-Agnostic Core / Modular Business:** estabelece a separação entre o Core e as regras específicas de negócio.
+- **ADR-011 — Contract-Based Orchestration:** define os contratos de execução e os resultados das estratégias.
+- **ADR-013 — ToolInvocationPort:** estabelece o contrato para invocação de Tools individuais pelos Business Modules.
+
+## Resultado esperado
+
+O subsistema de Tools deverá oferecer capacidades técnicas independentes, que podem ser executadas individualmente ou combinadas por meio de ToolFlows.
+
+O Tool Engine será responsável por selecionar e coordenar essas capacidades quando utilizado como estratégia de execução, enquanto os Business Modules poderão reutilizar Tools individuais sem depender do mecanismo de composição do Tool Engine.
+
+A arquitetura deverá preservar a separação entre capacidades técnicas, regras de negócio, coordenação global e contratos de execução da aplicação.
