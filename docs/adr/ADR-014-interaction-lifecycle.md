@@ -63,7 +63,7 @@ Registros devem permitir rastreabilidade sem expor dados sensíveis. Quando disp
 
 ## 9. Decisões relacionadas e documentação
 
-Esta ADR complementa ADR-002 (Arquitetura Hexagonal), ADR-005 (Memory Provider), ADR-011 (Orquestração baseada em contratos), ADR-012 (Context como contexto de execução) e ADR-013 (ToolInvocationPort). Não altera contrato geral de Executor, contrato de `Result` ou responsabilidade do ResponseBuilder.
+Esta ADR complementa ADR-002 (Arquitetura Hexagonal), ADR-005 (Memory Provider), ADR-010 (Tools como capacidades), ADR-011 (Orquestração baseada em contratos), ADR-012 (Context como contexto de execução) e ADR-013 (ToolInvocationPort). A ADR-010 define a estrutura e as responsabilidades do Tool Engine como estratégia especializada; esta ADR define a integração específica com o ciclo de vida das interações e o fornecimento de `ToolEngineExecutionContext` pela Application Layer. O Interaction Lifecycle permanece independente do Tool Engine, que não assume a continuidade geral. Esta ADR não altera contrato geral de Executor, contrato de `Result` ou responsabilidade do ResponseBuilder.
 
 O documento complementar detalha estados, transições, fluxos, continuidade, concorrência, expiração, falhas e recuperação. O alinhamento posterior de `docs/architecture/05-message-model.md`, `docs/architecture/03-request-flow.md` e documentação de Orchestrator, ResponseBuilder e Adapters deve preservar a distinção entre arquitetura-alvo e funcionalidades implementadas.
 

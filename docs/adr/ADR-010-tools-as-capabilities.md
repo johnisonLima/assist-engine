@@ -207,6 +207,7 @@ A documentação do fluxo de execução também deverá refletir a separação e
 - **ADR-007 — Business-Agnostic Core / Modular Business:** estabelece a separação entre o Core e as regras específicas de negócio.
 - **ADR-011 — Contract-Based Orchestration:** define os contratos de execução e os resultados das estratégias.
 - **ADR-013 — ToolInvocationPort:** estabelece o contrato para invocação de Tools individuais pelos Business Modules.
+- **ADR-014 — Interaction Lifecycle:** define a responsabilidade geral da Application Layer pela continuidade das interações. A ADR-010 define o Tool Engine como estratégia de execução especializada; a ADR-014 define como a aplicação fornece `ToolEngineExecutionContext` para a política de esclarecimentos. A referência não transfere o Lifecycle ao Tool Engine, que permanece responsável apenas pela estratégia de Tools.
 
 ## Resultado esperado
 

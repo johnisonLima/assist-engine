@@ -18,9 +18,9 @@ Sem um mecanismo padronizado, diferentes partes da aplicação poderiam implemen
 
 Cada funcionalidade técnica seria implementada diretamente nos componentes centrais da aplicação.
 
-**2. Criar integrações específicas para cada fluxo**
+**2. Criar integrações específicas para cada fluxo de execução**
 
-Cada pipeline ou módulo implementaria suas próprias integrações conforme a necessidade.
+Cada fluxo de execução ou módulo implementaria suas próprias integrações conforme a necessidade.
 
 **3. Adotar um Sistema de Tools**
 
@@ -34,7 +34,9 @@ Uma Tool representa uma capacidade reutilizável da plataforma, encapsulando a i
 
 As Tools não devem conter regras de negócio, decisões arquiteturais ou conhecimento sobre o fluxo de execução. Sua responsabilidade é apenas executar a capacidade para a qual foram projetadas e retornar o resultado da operação.
 
-A seleção, composição e utilização das Tools serão responsabilidade da camada de orquestração, preservando a separação entre infraestrutura e lógica da aplicação.
+A seleção da estratégia de execução pertence ao Decision Engine. Quando a estratégia selecionada for o Tool Engine, ele selecionará e coordenará Tools ou ToolFlows. Business Modules poderão invocar Tools individuais por meio do `ToolInvocationPort`, conforme a ADR-013.
+
+O Orchestrator global coordena o fluxo da aplicação por contratos; não seleciona nem compõe Tools. Essa separação preserva os limites entre coordenação global, estratégias de execução e capacidades técnicas.
 
 Novas capacidades deverão ser adicionadas por meio da criação de novas Tools, sem necessidade de alterar o Core ou as Tools existentes.
 
@@ -48,7 +50,7 @@ Novas capacidades deverão ser adicionadas por meio da criação de novas Tools,
 
 ✔ Facilidade para adicionar novas funcionalidades.
 
-✔ Maior reutilização das capacidades em diferentes pipelines.
+✔ Reutilização de capacidades por diferentes estratégias de execução e Business Modules, sem confundir esse reúso com o Pipeline do Core.
 
 ✔ Facilidade para testes unitários por meio de implementações simuladas.
 
@@ -61,3 +63,8 @@ Novas capacidades deverão ser adicionadas por meio da criação de novas Tools,
 ✖ Algumas operações complexas poderão exigir a composição de múltiplas Tools.
 
 ✖ É necessário manter contratos bem definidos para garantir a interoperabilidade entre as Tools e o restante da arquitetura.
+
+### Decisões relacionadas
+
+- **ADR-010 — Tools como capacidades:** complementa esta decisão e define Tools, ToolFlows e Tool Engine como estratégia especializada de execução, incluindo a seleção e coordenação interna de capacidades.
+- **ADR-013 — ToolInvocationPort:** complementa esta decisão ao definir como Business Modules podem invocar Tools individuais sem depender do Tool Engine ou de implementações concretas.

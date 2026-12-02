@@ -75,7 +75,9 @@ Essa abordagem foi rejeitada porque poderia transformar o `Context` em um recipi
 ## Decisões Relacionadas
 
 * **ADR-011 — Contract-Based Orchestration**
-* **Memory Provider** — decisão futura sobre memória conversacional
-* **Pipeline** — decisão futura sobre etapas de execução e propagação do contexto
+* **ADR-005 — Abstração de Provedores de Memória:** define a abstração de memória conversacional, distinta do Context de execução.
+* **ADR-006 — Sistema de Tools:** define Tools como capacidades técnicas; informações necessárias durante uma execução não tornam o Context responsável por executar ou persistir essas capacidades.
+* **ADR-008 — Pipeline composto por PipelineSteps:** define as etapas técnicas do Pipeline e sua composição; não altera a responsabilidade do Context como contexto de execução.
+* **ADR-010 — Tools como capacidades:** detalha Tool, ToolFlow e Tool Engine como estratégia especializada, mantendo a distinção entre capacidades e Context.
+* **ADR-014 — Interaction Lifecycle:** define o estado operacional persistido da continuidade na Application Layer, fora do Context.
 * **RAG** — decisão futura sobre conhecimento recuperado externamente
-* **Tool System** — decisão futura sobre contexto de execução de ferramentas
