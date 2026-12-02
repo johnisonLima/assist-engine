@@ -167,7 +167,7 @@ Essa decisão considera fatores como:
 
 O Decision Engine nunca executa diretamente nenhuma ação.
 
-Ele apenas escolhe qual componente será responsável pelo atendimento.
+Ele seleciona a estratégia de execução que será responsável pelo atendimento. As estratégias permanecem independentes; selecionar o Tool Engine não significa que o Decision Engine selecione uma Tool individual.
 
 ---
 
@@ -196,6 +196,8 @@ Nesse cenário nenhum modelo de IA é utilizado.
 
 Quando uma solicitação exige acesso a recursos externos, o Decision Engine pode delegar o processamento ao Tool Engine.
 
+Ao ser selecionado como estratégia, o Tool Engine seleciona deterministicamente uma Tool ou um ToolFlow, executa as capacidades e interpreta os resultados técnicos. Cada Tool produz um `ToolResult`; o Tool Engine interpreta esses resultados e consolida um `Result` para sua estratégia.
+
 As Tools representam ações executadas fora do modelo de linguagem.
 
 Exemplos:
@@ -207,7 +209,7 @@ Exemplos:
 * emitir documentos;
 * executar cálculos.
 
-O resultado retornado pela Tool pode ser suficiente para construir a resposta ou servir como contexto adicional para outro componente.
+`ToolResult` não é encaminhado diretamente ao Orchestrator ou ao Response Builder. O Response Builder recebe o `Result` produzido pela estratégia, conforme o contrato geral do Core.
 
 ---
 
@@ -215,7 +217,9 @@ O resultado retornado pela Tool pode ser suficiente para construir a resposta ou
 
 Quando a solicitação pertence a um domínio específico da aplicação, o processamento pode ser delegado a um Business Module.
 
-Esses módulos encapsulam regras de negócio específicas e permanecem completamente independentes do Core do Assist Engine.
+Esses módulos encapsulam regras de negócio específicas e permanecem desacoplados das implementações concretas do Core do Assist Engine.
+
+Um Business Module pode invocar Tools individuais por meio do `ToolInvocationPort`. A porta retorna `ToolResult`, que o módulo interpreta conforme suas regras de domínio para produzir seu próprio `Result`. Essa invocação técnica não é uma estratégia selecionada pelo Decision Engine e não encaminha `ToolResult` ao Orchestrator ou ao Response Builder.
 
 ---
 
@@ -239,7 +243,7 @@ Essa decisão também é responsabilidade do Decision Engine.
 
 # 6. Construção da Resposta
 
-Independentemente da estratégia utilizada, todo resultado produzido retorna ao Response Builder.
+Independentemente da estratégia utilizada, o fluxo geral é `Executor → Result → Orchestrator → ResponseBuilder`. No caminho de Tools, o Executor é o Tool Engine e o `Result` é consolidado a partir de `ToolResult`. O Business Module produz seu próprio `Result` conforme suas regras de domínio. A relação desse módulo com o contrato geral de `Executor` e sua integração ao fluxo de execução do Core permanecem pendentes de formalização.
 
 Esse componente possui duas responsabilidades:
 
@@ -247,6 +251,8 @@ Esse componente possui duas responsabilidades:
 * preparar a resposta para envio ao canal de origem.
 
 Dessa forma, o restante do sistema não precisa conhecer particularidades dos canais de comunicação.
+
+Os contratos principais de `Result` e `ToolResult` estão definidos, respectivamente, em [Core Execution Contracts](09-core-execution-contracts.md) e [Tool Result Contract](10-tool-result-contract.md).
 
 ---
 
@@ -287,4 +293,3 @@ Toda solicitação percorre exatamente o mesmo caminho arquitetural, independent
 A principal diferença entre dois atendimentos não está no fluxo percorrido, mas na estratégia escolhida pelo Decision Engine.
 
 Esse modelo garante consistência, previsibilidade e desacoplamento, permitindo que o Assist Engine evolua continuamente sem comprometer a arquitetura definida na versão 1.0.
-    

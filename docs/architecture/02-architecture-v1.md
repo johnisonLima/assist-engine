@@ -90,6 +90,15 @@ Cada camada possui responsabilidades específicas e depende apenas dos contratos
 O fluxo geral de processamento ocorre na seguinte ordem:
 
 ```text
+# 6. Visão Arquitetural
+
+A arquitetura do Assist Engine está organizada em camadas independentes.
+
+Cada camada possui responsabilidades específicas e depende apenas dos contratos definidos pelo Core.
+
+O fluxo geral de processamento ocorre na seguinte ordem:
+
+```text
 Communication Layer
         │
         ▼
@@ -104,20 +113,31 @@ Orchestrator
         ▼
 Decision Engine
         │
- ┌──────┼──────────────┐
- │      │              │
- ▼      ▼              ▼
-Rules Intent      AI Engine
- │      │              │
- └──────┴──────┬───────┘
-               ▼
-         Business Modules
+         seleciona uma estratégia
                │
                ▼
-      Response Builder
+       Executor selecionado
+       (Rule Engine, Tool Engine,
+        AI Engine ou outra estratégia)
+               │
+               ▼
+             Result
+               │
+               ▼
+          Orchestrator
+               │
+               ▼
+        Response Builder
+               │
+               ▼
+          Adapter Layer
                │
                ▼
 Communication Layer
+
+Business Modules (domínios de aplicação)
+
+Relação com o contrato geral de Executor: pendente de formalização
 ```
 
 Cada componente possui responsabilidades específicas descritas nas próximas seções.
@@ -195,13 +215,15 @@ O Decision Engine determina qual estratégia deverá ser utilizada para atender 
 Entre suas possíveis decisões estão:
 
 * Responder diretamente por regras.
-* Executar uma Tool.
+* Selecionar o Tool Engine como estratégia de execução.
 * Consultar memória.
 * Consultar um mecanismo de RAG.
 * Acionar um modelo de IA.
 * Encaminhar para atendimento humano.
 
 Esse componente é responsável por minimizar chamadas desnecessárias aos modelos de linguagem.
+
+O Decision Engine seleciona a estratégia de execução, não uma Tool individual. Quando a estratégia selecionada é o Tool Engine, esse componente seleciona deterministicamente a Tool ou o ToolFlow e interpreta os `ToolResult` para produzir o `Result` da estratégia. As estratégias de execução permanecem independentes entre si. Os contratos de execução e de resultados estão especificados em [Core Execution Contracts](09-core-execution-contracts.md) e [Tool Result Contract](10-tool-result-contract.md).
 
 ---
 

@@ -41,6 +41,18 @@ Executor
 
 -->
 
+Result
+
+-->
+
+Orchestrator
+
+-->
+
+ResponseBuilder
+
+-->
+
 Response
 
 Pipeline -.-> PipelineStep
@@ -49,7 +61,6 @@ Executor -.-> Tool
 
 Executor -.-> AIProvider
 
-Executor -.-> BusinessModule
 ```
 
 Cada extensão é incorporada por meio de contratos definidos pelo Core.
@@ -88,17 +99,18 @@ Novas políticas podem ser adicionadas sem modificar o mecanismo de coordenaçã
 
 A arquitetura permite incorporar novas estratégias de execução.
 
-Todo novo executor deve implementar o contrato comum definido pelo Core.
+O contrato geral de execução está definido em [Core Execution Contracts](09-core-execution-contracts.md), sua fonte principal. Ele descreve `execute(request: Request, context: Context) -> Result`.
 
 Exemplos:
 
 * Rule Engine;
 * Tool Engine;
 * AI Engine;
-* Business Modules;
 * futuros executores especializados.
 
 O Orchestrator permanece independente da quantidade ou do tipo de executores existentes.
+
+A relação entre Business Modules e o contrato geral de `Executor` permanece pendente de formalização; este documento não a pressupõe.
 
 ---
 

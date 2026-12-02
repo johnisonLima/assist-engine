@@ -25,7 +25,13 @@ Request
 
 Context
 
-Result
+Executor["Executor selecionado"]
+
+Result["Result"]
+
+Orchestrator
+
+ResponseBuilder["Response Builder"]
 
 Response
 
@@ -35,11 +41,17 @@ Channel --> Message
 
 Message --> Request
 
-Request --> Context
+Request --> Executor
 
-Context --> Result
+Context --> Executor
 
-Result --> Response
+Executor --> Result
+
+Result --> Orchestrator
+
+Orchestrator --> ResponseBuilder
+
+ResponseBuilder --> Response
 
 Response --> ChannelResponse
 ```
@@ -64,29 +76,29 @@ A partir desse momento, o Core deixa de conhecer o canal de origem.
 
 Representa a solicitação que será processada pelo Core.
 
-É construída a partir da Message e reúne todas as informações necessárias para o processamento da requisição.
+É preparada a partir da `Message` com as informações necessárias à execução. O Executor recebe `Request` e `Context` como argumentos independentes; `Request` não contém `Context`.
 
-Todos os componentes do Core recebem a mesma representação de Request.
+Os campos exatos de `Request` permanecem pendentes de formalização. No contexto de continuidade, consulte o contrato principal para os identificadores internos validados admitidos.
 
 ---
 
 ## Context
 
-Representa o estado da conversação durante o processamento.
+Representa o contexto de uma única execução do Core e é recebido pelo Executor separadamente de `Request`.
 
-O Context reúne informações relevantes para a tomada de decisão, permitindo que diferentes componentes compartilhem conhecimento sem depender uns dos outros.
+`Context` é imutável. Um componente que precise alterá-lo produz uma nova instância; se não houver alteração necessária, pode retornar a mesma instância.
 
-Seu conteúdo pode evoluir ao longo do fluxo da requisição.
+`Context` não armazena memória conversacional nem estado operacional persistido do Interaction Lifecycle. Memória e continuidade permanecem responsabilidades próprias, externas a esse modelo.
 
 ---
 
 ## Result
 
-Representa o resultado produzido por um executor.
+`Result` é o contrato do resultado controlado produzido por uma estratégia de execução do Core.
 
-Independentemente de a estratégia selecionada utilizar regras, Tools, Inteligência Artificial ou Business Modules, o resultado sempre será representado pelo mesmo modelo.
+Não se confunde com `ToolResult`, que representa o resultado técnico de uma Tool individual. O Tool Engine interpreta `ToolResult` e consolida um `Result`; um Business Module que invoca uma Tool pela porta interpreta `ToolResult` e produz seu próprio `Result`.
 
-Esse contrato unifica a saída de todos os executores da arquitetura.
+As especificações principais estão em [Core Execution Contracts](09-core-execution-contracts.md) e [Tool Result Contract](10-tool-result-contract.md); este documento não duplica seus detalhes.
 
 ---
 
@@ -112,7 +124,7 @@ Entre eles:
 | Metadata    | Informações adicionais utilizadas durante o processamento.          |
 | Attachment  | Representação padronizada de arquivos e mídias.                     |
 | ToolCall    | Solicitação de execução de uma Tool.                                |
-| ToolResult  | Resultado produzido por uma Tool.                                   |
+| ToolResult  | Resultado técnico produzido por uma Tool, distinto de `Result`.     |
 | MemoryEntry | Representação de informações persistidas na memória conversacional. |
 
 Esses modelos complementam o fluxo principal sem alterar seus contratos fundamentais.
