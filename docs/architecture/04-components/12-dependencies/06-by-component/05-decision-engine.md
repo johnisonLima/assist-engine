@@ -31,7 +31,7 @@ Decision
 
 -->
 
-IExecutor
+Executor
 ```
 
 Sua decisão sempre resulta na seleção de um contrato de execução.
@@ -85,7 +85,7 @@ Decision
 
 -->
 
-IExecutor
+Executor
 ```
 
 Nenhuma comunicação direta com implementações concretas é permitida.
@@ -99,7 +99,7 @@ Toda decisão produzida pelo Decision Engine deve referenciar apenas contratos a
 Exemplos:
 
 ```text
-IExecutor
+Executor
 
 IDecisionPolicy
 ```

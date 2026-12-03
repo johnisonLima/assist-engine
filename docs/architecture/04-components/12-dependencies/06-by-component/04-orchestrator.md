@@ -100,7 +100,7 @@ IDecisionEngine
 
 -->
 
-IExecutor
+Executor
 
 -->
 
@@ -122,7 +122,7 @@ IOrchestrator
 
 IDecisionEngine
 
-IExecutor
+Executor
 
 IResponseBuilder
 ```

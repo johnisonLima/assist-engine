@@ -83,7 +83,7 @@ O AI Engine comunica-se exclusivamente por contratos arquiteturais.
 ```mermaid id="bg9aor"
 flowchart LR
 
-IExecutor
+Executor
 
 -->
 
@@ -109,7 +109,7 @@ O AI Engine comunica-se apenas por abstrações definidas pelo Core.
 Exemplos:
 
 ```text id="w4y8y7"
-IExecutor
+Executor
 
 IAIProvider
 

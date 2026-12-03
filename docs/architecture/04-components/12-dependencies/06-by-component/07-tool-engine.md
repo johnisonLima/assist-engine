@@ -83,7 +83,7 @@ O Tool Engine comunica-se exclusivamente por contratos arquiteturais.
 ```mermaid
 flowchart LR
 
-IExecutor
+Executor
 
 -->
 
@@ -109,7 +109,7 @@ O Tool Engine comunica-se apenas por abstrações definidas pelo Core.
 Exemplos:
 
 ```text
-IExecutor
+Executor
 
 ITool
 

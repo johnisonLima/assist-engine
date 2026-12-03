@@ -81,12 +81,12 @@ Orchestrator
 
 -->
 
-IExecutor
+Executor
 ```
 
 Nesse caso, existe uma dependência.
 
-O Orchestrator conhece o contrato `IExecutor`.
+O Orchestrator conhece o contrato `Executor`.
 
 Entretanto, ele não conhece qualquer implementação concreta.
 

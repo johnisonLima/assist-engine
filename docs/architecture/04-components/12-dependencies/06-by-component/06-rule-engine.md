@@ -80,7 +80,7 @@ O Rule Engine comunica-se exclusivamente por contratos arquiteturais.
 ```mermaid id="jlwm8n"
 flowchart LR
 
-IExecutor
+Executor
 
 -->
 
@@ -102,7 +102,7 @@ O Rule Engine comunica-se apenas por contratos definidos pelo Core.
 Exemplos:
 
 ```text id="ov7ylm"
-IExecutor
+Executor
 
 IRule
 

@@ -177,15 +177,15 @@ Exemplo:
 flowchart LR
 
 Orchestrator
-    --> IExecutor
+    --> Executor
 
-IExecutor
+Executor
     --> RuleEngine
 
-IExecutor
+Executor
     --> ToolEngine
 
-IExecutor
+Executor
     --> AIEngine
 ```
 
