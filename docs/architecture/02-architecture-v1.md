@@ -90,15 +90,6 @@ Cada camada possui responsabilidades específicas e depende apenas dos contratos
 O fluxo geral de processamento ocorre na seguinte ordem:
 
 ```text
-# 6. Visão Arquitetural
-
-A arquitetura do Assist Engine está organizada em camadas independentes.
-
-Cada camada possui responsabilidades específicas e depende apenas dos contratos definidos pelo Core.
-
-O fluxo geral de processamento ocorre na seguinte ordem:
-
-```text
 Communication Layer
         │
         ▼
