@@ -1,95 +1,87 @@
 # Estado do Projeto — Assist Engine
 
-**Última atualização:** 2026-11-18
-**Escopo:** fotografia do estado verificável no repositório nesta data. Consulte as ADRs e a documentação arquitetural para decisões e contratos completos.
+**Última atualização:** 2026-12-03
+**Escopo:** resumo do estado verificável no repositório nesta data. Para decisões e contratos completos, consulte as ADRs e a documentação arquitetural.
 
 ## 1. Visão geral
 
-O Assist Engine é um motor reutilizável para construção de assistentes inteligentes, com a intenção de atender diferentes canais e provedores por meio de um Core desacoplado. A filosofia do projeto é que **a IA não é o sistema**: deve ser uma capacidade utilizada quando os mecanismos determinísticos não forem suficientes.
+O Assist Engine é um motor reutilizável para construção de assistentes inteligentes, com um Core desacoplado de canais, provedores e domínios. Sua filosofia é que **a IA não é o sistema**: deve ser utilizada quando mecanismos determinísticos não forem suficientes.
 
-O desenvolvimento está em estágio inicial. O repositório registra como concluídas a Sprint 1 (Core) e a Sprint 2 (Pipeline). A implementação contém modelos básicos de domínio, um Orchestrator simples e uma infraestrutura inicial de Pipeline. A maior parte dos componentes previstos na arquitetura — como Decision Engine, Tools, provedores de IA, memória, adapters e módulos de negócio — ainda não está implementada em `system/src/`.
+O projeto está em estágio inicial de implementação. As Sprints 1 e 2 estão concluídas; as Sprints 3 a 15 estão planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Orchestrator mínimo e um Pipeline inicial. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
 
 ## 2. Estado das Sprints
 
-| Sprint | Estado | Evidência e observações |
+| Situação | Sprints | Evidência |
 |---|---|---|
-| Sprint 1 — Core | Concluída | Registro em [sprint-01-core.md](sprints/sprint-01-core.md); a implementação contém `Message`, `Context`, `Response` e `Orchestrator`. |
-| Sprint 2 — Pipeline | Concluída | Registro em [sprint-02-pipeline.md](sprints/sprint-02-pipeline.md); o repositório contém `Pipeline`, contrato `PipelineStep`, `ContextBuilder`, `ResponseBuilder` e testes de Pipeline. |
-| Sprints 3 a 15 | Planejadas | Planejamento detalhado em [docs/sprints/README.md](sprints/README.md), sem datas ou estimativas. |
+| Concluídas | Sprint 1 — Core; Sprint 2 — Pipeline | Registros em [Sprint 1](sprints/sprint-01-core.md) e [Sprint 2](sprints/sprint-02-pipeline.md). |
+| Em andamento | Nenhuma indicada | O planejamento geral não marca uma Sprint como em andamento. |
+| Planejadas | Sprints 3 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
 
-## 3. Componentes implementados
+O estado planejado não indica implementação concluída. Entre as capacidades previstas para Sprints futuras estão AI Provider, Tool Engine, memória, RAG, Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
 
-Estados abaixo refletem a existência de implementação em `system/src/`; “parcial” indica que há código, mas seu comportamento é inicial ou não corresponde integralmente ao papel descrito na arquitetura.
+## 3. Implementação observada
 
-| Componente | Estado | Responsabilidade observada na implementação |
+Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/tests/`.
+
+| Componente | Estado | Observação |
 |---|---|---|
-| Domain — `Message` | Implementado | Modelo imutável com conteúdo, papel e UUID; rejeita conteúdo vazio ou composto apenas por espaços. |
-| Domain — `Response` | Implementado | Modelo imutável com conteúdo e UUID; rejeita conteúdo vazio ou composto apenas por espaços. |
-| Domain — `Context` | Implementado, mínimo | Dataclass imutável sem campos, conforme o contexto de execução inicialmente vazio descrito na ADR-012. |
-| Application — `Orchestrator` | Implementado, mínimo | Recebe `Message` e `Context` e retorna uma resposta fixa de confirmação que inclui o conteúdo da mensagem. Não coordena ainda o fluxo amplo descrito na arquitetura. |
-| Pipeline | Implementado, inicial | Executa uma sequência ordenada de `PipelineStep`, propaga o `Context` e converte falhas em `PipelineStepError`. |
-| PipelineStep | Contrato implementado | Define `execute(Context) -> Context`. Não há implementação concreta de PipelineStep em `system/src/`; as implementações de exemplo estão nos testes. |
+| `Message` e `Response` | Implementados | Modelos imutáveis com conteúdo, papel (em `Message`) e UUID; rejeitam conteúdo vazio ou composto apenas por espaços. |
+| `Context` | Implementado, mínimo | Dataclass imutável sem campos, conforme a ADR-012. |
+| `Orchestrator` | Implementado, mínimo | Recebe `Message` e `Context` e retorna uma confirmação textual; não coordena o fluxo amplo definido na arquitetura. |
+| Pipeline e `PipelineStep` | Implementados, iniciais | Executa etapas em sequência, propaga `Context` e converte falhas em `PipelineStepError`. Não há etapa concreta em `system/src/`; exemplos são usados nos testes. |
 | `ContextBuilder` | Implementado, mínimo | Cria um `Context` vazio. |
-| `ResponseBuilder` | Implementado, placeholder | Retorna o mesmo `Context` recebido. A arquitetura especifica que o componente deve construir e retornar uma `Response`. |
+| `ResponseBuilder` | Implementado como placeholder | Recebe e retorna `Context`; a arquitetura define construção de `Response` a partir de `Result`. |
 | Logging e exceções do Pipeline | Implementados | O Pipeline registra início, execução, falha e conclusão; expõe `PipelineError` e `PipelineStepError`. |
-| Entry point — `system/src/main.py` | Implementado, demonstrativo | Cria uma mensagem, invoca o Orchestrator e imprime a resposta. Também contém uma função de teste manual executada ao importar/executar o módulo. |
+| `system/src/main.py` | Demonstrativo | Exercita o Orchestrator e inclui uma verificação manual no arquivo de produção. |
 
-Não foram encontrados em `system/src/` implementações de Communication Layer/Adapter, Decision Engine, Rule Engine, Tool Engine/Tools, AI Engine/provedores, memória, RAG, Business Modules ou integração FastAPI. A ADR-003 registra FastAPI como decisão arquitetural, mas isso não comprova implementação do framework.
+Não há implementação em `system/src/` de Communication/Adapter Layer, Decision Engine, Rule Engine, Tools/Tool Engine, AI Engine/provedores, memória, RAG, Business Modules, FastAPI ou Interaction Lifecycle. A existência de decisões arquiteturais para essas capacidades não significa que tenham sido implementadas.
 
 ## 4. Testes e validação
 
-A estratégia documentada é usar testes unitários para comportamentos isolados e testes de integração para interações entre componentes. Os testes automatizados estão organizados em `system/tests/` e utilizam pytest.
+Os testes automatizados estão em `system/tests/` e cobrem o `ContextBuilder`, a execução sequencial do Pipeline, propagação de contexto, interrupção e encapsulamento de falhas, além de um fluxo de integração com etapas de teste. Não há testes específicos para Domain ou Application/Orchestrator; a verificação deste último em `system/src/main.py` é manual, não um teste pytest organizado em `system/tests/`.
 
-Os arquivos existentes cobrem:
+Este documento não registra resultado recente de execução de pytest nem métrica de cobertura. Portanto, não declara a suíte aprovada nem cobertura percentual.
 
-- criação de `Context` pelo `ContextBuilder`;
-- execução do Pipeline em ordem, propagação do contexto, encapsulamento de falhas e interrupção após falha;
-- fluxo de integração entre `ContextBuilder`, Pipeline, PipelineStep de teste e `ResponseBuilder`.
+## 5. ADRs
 
-Não há arquivos de teste específicos para os modelos de Domain ou para o Application/Orchestrator. `system/src/main.py` contém uma verificação manual do Orchestrator, mas ela não está organizada como teste pytest em `system/tests/`.
+A relação abaixo confere títulos, estados e datas com os arquivos em `docs/adr/`. Quando o arquivo não declara status ou data, isso é indicado sem inferir esses metadados.
 
-Nenhum resultado de execução de pytest ou métrica de cobertura foi localizado nas fontes consultadas. Portanto, o estado de aprovação da suíte e a cobertura percentual não estão verificados neste documento.
+| ADR | Título | Estado e data registrados | Decisão ou escopo resumido |
+|---|---|---|---|
+| [ADR-001](adr/ADR-001-project-purpose.md) | Objetivo do Projeto | Accepted; julho de 2026 | Define o propósito do Assist Engine. |
+| [ADR-002](adr/ADR-002-hexagonal-architecture.md) | Arquitetura Hexagonal | Status e data não declarados | Core depende de abstrações; interações externas passam por portas, com implementações concretas fornecidas por adaptadores. |
+| [ADR-003](adr/ADR-003-fastapi.md) | FastAPI como framework da aplicação | Status e data não declarados | Registra FastAPI como framework de entrada. |
+| [ADR-004](adr/ADR-004-ai-provider.md) | Abstração de Provedores de Inteligência Artificial | Status e data não declarados | Define abstração para provedores de IA. |
+| [ADR-005](adr/ADR-005-memory-abstraction.md) | Abstração de Provedores de Memória | Status e data não declarados | Define abstração para provedores de memória. |
+| [ADR-006](adr/ADR-006-tool-system.md) | Sistema de Tools | Status e data não declarados | Registra a introdução de um subsistema de Tools. |
+| [ADR-007](adr/ADR-007-business-agnostic-core.md) | O Core não possui conhecimento sobre domínios de negócio | Status e data não declarados | Mantém o Core agnóstico aos domínios de negócio. |
+| [ADR-008](adr/ADR-008-pipeline-steps.md) | Pipeline composto por PipelineSteps | Status e data não declarados | Define Pipeline sequencial composto por etapas. |
+| [ADR-009](adr/ADR-009-ai-last-resort.md) | Utilizar Inteligência Artificial apenas como último recurso | Status e data não declarados | Prioriza mecanismos determinísticos antes do uso de IA. |
+| [ADR-010](adr/ADR-010-tools-as-capabilities.md) | Tools as Capabilities | Aceita; 2026-12-02 | Define Tools como capacidades técnicas, ToolFlows como composições lineares coordenadas pelo Tool Engine e separa `ToolResult` de `Result`. Business Modules podem invocar Tools individuais pela `ToolInvocationPort`; não usam ToolFlows. |
+| [ADR-011](adr/ADR-011-contract-based-orchestration.md) | Orquestração baseada em contratos | Status e data não declarados | Define orquestração por contratos. |
+| [ADR-012](adr/ADR-012-context-as-execution-context.md) | Contexto como Contexto de Execução | Accepted; 2026-08-11 | Define `Context` como contexto de uma execução, distinto de memória conversacional. |
+| [ADR-013](adr/ADR-013-tool-invocation-port.md) | Porta de invocação técnica de Tools | Accepted; 2026-11-24 | Define `ToolInvocationPort` para invocação de Tools individuais por consumidores que conhecem a capacidade; retorna `ToolResult`, não invoca ToolFlows nem expõe implementações concretas. |
+| [ADR-014](adr/ADR-014-interaction-lifecycle.md) | Ciclo de Vida das Interações (Interaction Lifecycle) | Aceita; 2026-12-02 | A Application Layer gerencia continuidade seletiva de interações via Lifecycle; inclui observação síncrona de resultados e estado operacional persistido, sem transferir essa responsabilidade ao Core, Memory Provider, Orchestrator ou Tool Engine. |
 
-## 5. Decisões arquiteturais
+Os arquivos ADR-002 a ADR-011 que não exibem metadados explícitos de status/data contêm decisões documentadas, mas seus estados não são inferidos neste resumo. A relação Business Modules–`Executor` e sua integração ao fluxo do Core continuam pendentes de formalização na documentação arquitetural; não há contrato substituto presumido.
 
-As principais decisões registradas são:
-
-- Objetivo do motor independente de canais, provedores e domínios: [ADR-001](adr/ADR-001-project-purpose.md) e [ADR-007](adr/ADR-007-business-agnostic-core.md).
-- Arquitetura Hexagonal e independência do Core: [ADR-002](adr/ADR-002-hexagonal-architecture.md).
-- FastAPI como framework de entrada: [ADR-003](adr/ADR-003-fastapi.md).
-- Abstrações para provedores de IA e memória: [ADR-004](adr/ADR-004-ai-provider.md) e [ADR-005](adr/ADR-005-memory-abstraction.md).
-- Sistema de Tools e IA como último recurso: [ADR-006](adr/ADR-006-tool-system.md) e [ADR-009](adr/ADR-009-ai-last-resort.md).
-- Pipeline composto por etapas especializadas e orquestração baseada em contratos: [ADR-008](adr/ADR-008-pipeline-steps.md) e [ADR-011](adr/ADR-011-contract-based-orchestration.md).
-- `Context` como contexto de execução, separado de memória conversacional: [ADR-012](adr/ADR-012-context-as-execution-context.md).
-
-A [ADR-010](adr/ADR-010-tools-as-capabilities.md) está presente no repositório, mas seu arquivo está vazio; não há decisão ou status legível a resumir.
-
-## 6. Pendências técnicas
-
-As prioridades abaixo indicam impacto na consistência entre o estado documentado e a implementação, não uma estimativa de esforço.
+## 6. Principais pendências
 
 | Prioridade | Pendência observada | Evidência |
 |---|---|---|
-| Alta | Alinhar o contrato do `ResponseBuilder` entre código e arquitetura. | `system/src/core/pipeline/response_builder.py` retorna `Context`; `docs/architecture/04-components/11-response-builder.md` define saída `Response`. |
-| Alta | Esclarecer e alinhar o papel do Orchestrator e a orquestração por contratos. | O Orchestrator atual apenas formata uma resposta e não recebe Pipeline ou outros componentes por contrato; a ADR-011 e a documentação do Orchestrator descrevem coordenação mais ampla. |
-| Média | Completar a ADR-010 ou esclarecer sua relação com a ADR-006. | `ADR-010-tools-as-capabilities.md` está vazio; a ADR-006 registra uma decisão sobre o Sistema de Tools. |
-| Média | Atualizar a documentação de estrutura para refletir a implementação atual. | `docs/architecture/07-project-structure.md` descreve `contracts/` e `src/tests/`, e afirma que ainda não há contratos concretos; a implementação atual contém `core/pipeline/`, os testes estão em `system/tests/` e não existe `core/contracts/`. |
-| Média | Criar cobertura automatizada específica para Domain e Application, se esses comportamentos permanecerem parte do escopo. | Não há testes correspondentes em `system/tests/`; o único exercício do Orchestrator é uma verificação manual em `system/src/main.py`. |
-| Baixa | Remover ou realocar a verificação manual de teste do entry point. | `system/src/main.py` define e chama `test_orchestrator_processes_message()` no próprio arquivo de produção. |
-| Média | Reconciliar o escopo da arquitetura v1 com o estágio de implementação. | A documentação arquitetural apresenta diversos componentes como arquitetura estável; a implementação atual contém somente os modelos básicos, Orchestrator simples e Pipeline inicial descritos acima. |
+| Alta | Alinhar o contrato de `ResponseBuilder` entre código e arquitetura. | O código retorna `Context`; a arquitetura define entrada `Result` e saída `Response`. |
+| Alta | Evoluir o Orchestrator e a coordenação por contratos. | A implementação apenas monta uma confirmação; não integra Pipeline nem fluxo de execução amplo. |
+| Média | Implementar as capacidades previstas em Sprints futuras conforme planejamento e decisões aplicáveis. | AI Provider, Tools, memória, RAG, providers de dados e adapters não estão em `system/src/`. |
+| Média | Implementar a `ToolInvocationPort` e o mecanismo associado. | ADR-013 e ADR-010 aprovam a capacidade, mas registram arquitetura-alvo; não há implementação correspondente em `system/src/`. |
+| Média | Planejar a implementação do Interaction Lifecycle. | ADR-014 está aceita, mas Lifecycle, armazenamento e contratos conceituais não estão implementados. |
+| Média | Atualizar a documentação de estrutura para refletir a árvore atual. | [Estrutura do projeto](architecture/07-project-structure.md) descreve `contracts/` e `src/tests/`; o código atual usa `core/pipeline/` e os testes estão em `system/tests/`. |
+| Média | Decidir se Domain e Application precisam de cobertura automatizada específica. | Não há testes correspondentes em `system/tests/`; a verificação manual do Orchestrator está em `system/src/main.py`. |
+| Baixa | Remover ou realocar a verificação manual de teste do entry point. | `system/src/main.py` define e executa `test_orchestrator_processes_message()`. |
 
-As prioridades não implicam que as capacidades ausentes devam ser implementadas imediatamente; registram apenas inconsistências e lacunas comprovadas. A ADR-010 permanece **aguardando esclarecimento** quanto ao conteúdo pretendido, pois o arquivo vazio não permite determinar se a decisão foi aprovada, substituída ou ainda está em elaboração.
+Essas pendências registram lacunas entre a arquitetura, o planejamento e a implementação; não antecipam prioridade de entrega nem alteram o escopo das Sprints.
 
-## 7. Próximos marcos
+## 7. Planejamento e próximos marcos
 
-Não foi encontrado planejamento de Sprints futuras. Os objetivos abaixo aparecem no roadmap do [README](../README.md), mas não estão associados a uma Sprint, data ou compromisso de entrega:
+O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): Sprint 1 e Sprint 2 concluídas; Sprints 3 a 15 planejadas; nenhuma Sprint consta como em andamento. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
 
-- estruturar a arquitetura e evoluir o Core;
-- implementar adaptadores de canais;
-- implementar memória conversacional;
-- criar sistema de intenções e ferramentas;
-- integrar banco de dados e RAG;
-- integrar provedores de IA, incluindo modelos locais;
-- evoluir o uso do motor por diferentes canais.
-
-Este documento deve ser atualizado quando novas Sprints forem planejadas ou concluídas, quando funcionalidades forem implementadas e quando as fontes de planejamento ou arquitetura forem revisadas.
+Este status deve ser revisto quando houver mudança verificável na implementação, no estado de uma Sprint ou nas decisões/documentação arquiteturais.
