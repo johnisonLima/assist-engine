@@ -37,7 +37,7 @@ flowchart LR
 
 Core
 
---> 
+-->
 
 Contrato
 
