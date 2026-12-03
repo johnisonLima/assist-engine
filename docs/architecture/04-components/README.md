@@ -67,15 +67,17 @@ A[Communication Layer]
 E --> F[Rule Engine]
 E --> G[Tool Engine]
 E --> H[AI Engine]
-E --> I[Business Modules]
 
-F --> J[Response Builder]
-G --> J
-H --> J
-I --> J
+F --> Result[Result]
+G --> Result
+H --> Result
+Result --> D
+D --> J[Response Builder]
 ```
 
-Essa organização permite compreender o sistema seguindo a mesma sequência utilizada durante o processamento de uma requisição.
+O `Result` representa o resultado consolidado da estratégia selecionada e retorna ao Orchestrator, que o encaminha ao Response Builder. A relação dos Business Modules com o contrato geral de `Executor` e sua integração ao fluxo do Core permanecem pendentes de formalização; por isso, o diagrama não os conecta como uma estratégia selecionada.
+
+Essa organização permite compreender os componentes seguindo a sequência geral do processamento de uma requisição.
 
 ---
 

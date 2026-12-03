@@ -39,11 +39,10 @@ flowchart LR
 DecisionEngine
     --> AIEngine
 
-AIEngine
-    --> AIProvider
+AIEngine <--> AIProvider
 
-AIProvider
-    --> Orchestrator
+AIEngine --> Result[Result]
+Result --> Orchestrator
 ```
 
 Quando selecionado, o AI Engine delega a execução ao provedor configurado e devolve o resultado ao Orchestrator.
@@ -108,17 +107,11 @@ O AI Engine comunica-se exclusivamente com contratos definidos pelo Core.
 ```mermaid
 flowchart LR
 
-AIEngine
-
---> OpenAI
-
---> Claude
-
---> Gemini
-
---> Ollama
-
---> ProviderN
+AIEngine --> OpenAI[OpenAI Provider]
+AIEngine --> Claude[Claude Provider]
+AIEngine --> Gemini[Gemini Provider]
+AIEngine --> Ollama[Ollama Provider]
+AIEngine --> ProviderN[Outro AI Provider]
 ```
 
 Cada provedor implementa o mesmo contrato arquitetural.

@@ -39,8 +39,9 @@ flowchart LR
 DecisionEngine
     --> RuleEngine
 
-RuleEngine
-    --> ResponseBuilder
+RuleEngine --> Result[Result]
+Result --> Orchestrator
+Orchestrator --> ResponseBuilder
 ```
 
 Quando selecionado, o Rule Engine executa integralmente a requisição e devolve um resultado padronizado ao Orchestrator.

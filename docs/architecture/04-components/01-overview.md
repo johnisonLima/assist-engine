@@ -74,12 +74,12 @@ Orchestrator --> Decision
 Decision --> Rule
 Decision --> Tool
 Decision --> AI
-Decision --> Business
 
-Rule --> Response
-Tool --> Response
-AI --> Response
-Business --> Response
+Rule --> Result[Result]
+Tool --> Result
+AI --> Result
+Result --> Orchestrator
+Orchestrator --> Response
 
 Response --> Adapter
 Adapter --> Communication
@@ -87,9 +87,11 @@ Communication --> Channel
 Channel --> User
 ```
 
-O fluxo apresentado representa a estrutura arquitetural permanente do Assist Engine.
+Business Modules permanecem representados como extensões do sistema, mas sua relação com o contrato geral de `Executor` e sua integração ao fluxo do Core continuam pendentes de formalização.
 
-Independentemente do canal de comunicação, do domínio da aplicação ou do provedor de Inteligência Artificial utilizado, toda requisição percorre essa mesma organização.
+O fluxo dos Executors mostra o resultado consolidado retornando ao Orchestrator antes da construção da resposta. O `Result` é um contrato/modelo, não um componente Executor.
+
+O fluxo apresentado representa a estrutura arquitetural permanente do Assist Engine para os componentes de entrada, coordenação e execução mostrados. A estratégia selecionada determina qual Executor participa; a integração dos Business Modules ao fluxo continua pendente, como indicado acima.
 
 ---
 
