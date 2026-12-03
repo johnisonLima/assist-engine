@@ -4,187 +4,83 @@
 
 # Objetivo
 
-Este documento define as dependências permitidas e proibidas dos Busiuness Modules.
+Este documento define as dependências permitidas e proibidas dos Business Modules. Seu objetivo é preservar a separação entre as regras de domínio das aplicações e o Core do Assist Engine.
 
-Seu objetivo é garantir que os módulos de negócio permaneçam completamente isolados do Core do Assist Engine, preservando a independência entre a arquitetura do Engine e os domínios específicos de cada aplicação.
-
-As regras aqui descritas complementam a documentação do componente, especificando exclusivamente seus relacionamentos arquiteturais.
+As regras aqui descritas complementam a [documentação do componente](../../10-business-modules.md), especificando seus relacionamentos arquiteturais.
 
 ---
 
 # Visão Geral
 
-Os Business Modules representam os domínios de negócio das aplicações construídas sobre o Assist Engine.
-
-Embora façam parte do fluxo de execução, pertencem à aplicação e não ao Core.
-
-```mermaid
-flowchart LR
-
-Orchestrator
-
--->
-
-BusinessModule
-
--->
-
-Result
-```
-
-Para o Assist Engine, todos os módulos são vistos apenas como implementações de contratos arquiteturais.
+Os Business Modules concentram regras e decisões de domínio das aplicações construídas sobre o Assist Engine. A relação desses módulos com o contrato geral `Executor` e sua integração ao fluxo do Core permanecem pendentes de formalização. Não se presume que implementem `Executor` ou qualquer contrato alternativo, nem que sejam estratégias diretamente selecionáveis pelo Decision Engine.
 
 ---
 
 # Dependências Permitidas
 
-Os Business Modules podem conhecer apenas os seguintes elementos.
+| Dependência | Tipo | Justificativa |
+| --- | --- | --- |
+| `ToolInvocationPort` | Contrato | Invocar Tools individuais conhecidas pelo módulo e receber `ToolResult` para aplicar regras de domínio. |
+| Componentes pertencentes ao próprio domínio | Direta | Implementar a lógica de negócio. |
+| Contratos ou abstrações para recursos de infraestrutura da aplicação | Contrato | Permitir ao módulo utilizar recursos necessários ao domínio sem depender de implementações concretas. |
 
-| Dependência                                     | Tipo     | Justificativa                                                |
-| ----------------------------------------------- | -------- | ------------------------------------------------------------ |
-| Contrato do Executor                            | Contrato | Implementação da estratégia de execução.                     |
-| Contrato do Business Module (`IBusinessModule`) | Contrato | Representação arquitetural do domínio.                       |
-| Modelos internos (Request, Context e Result)    | Contrato | Comunicação com o Core.                                      |
-| Componentes pertencentes ao próprio domínio     | Direta   | Implementação da lógica de negócio.                          |
-| Infraestrutura específica da aplicação          | Direta   | Persistência, integrações e recursos necessários ao domínio. |
-
-Toda dependência deve permanecer restrita ao domínio representado pelo módulo.
+As implementações concretas de infraestrutura pertencem a adaptadores ou à camada externa apropriada da aplicação; os Business Modules dependem somente das abstrações necessárias. O uso de `ToolInvocationPort` não estabelece dependência com `Tool Engine`, Registry ou implementações concretas de Tools. A porta permite invocar Tools individuais; não permite invocar ToolFlows. O módulo interpreta o `ToolResult` conforme suas regras de domínio. Essa decisão não define como Business Modules se relacionam com `Executor` ou com o fluxo geral do Core.
 
 ---
 
 # Dependências Proibidas
 
-Os Business Modules nunca devem conhecer diretamente:
+Os Business Modules não devem depender diretamente dos seguintes componentes do Engine:
 
-| Componente              | Motivo                                               |
-| ----------------------- | ---------------------------------------------------- |
-| Communication Layer     | Infraestrutura de comunicação pertence ao Engine.    |
-| Adapter Layer           | Conversão de formatos pertence ao Engine.            |
-| Pipeline                | Preparação da requisição pertence ao Engine.         |
-| Orchestrator            | O fluxo é coordenado externamente.                   |
-| Decision Engine         | A estratégia já foi selecionada.                     |
-| Rule Engine             | Executores permanecem independentes.                 |
-| Tool Engine             | Executores permanecem independentes.                 |
-| AI Engine               | Executores permanecem independentes.                 |
-| Response Builder        | O módulo produz apenas um Result.                    |
+| Componente | Motivo |
+| --- | --- |
+| Communication Layer | A comunicação pertence à infraestrutura do Engine. |
+| Adapter Layer | A conversão de formatos pertence ao Engine. |
+| Pipeline | A preparação da requisição pertence ao Engine. |
+| Orchestrator | A coordenação do fluxo pertence ao Core. |
+| Decision Engine | A seleção e a coordenação de estratégias pertencem ao Core; a relação dos Business Modules com essa seleção segue pendente. |
+| Rule Engine, Tool Engine e AI Engine | Os módulos não devem depender diretamente de implementações desses subsistemas. |
+| Response Builder | A construção de resposta pertence ao Engine. |
 | Outros Business Modules | Os domínios devem permanecer independentes entre si. |
 
-Essas restrições preservam o isolamento entre os domínios da aplicação e evitam acoplamento entre módulos.
-
----
-
-# Comunicação Permitida
-
-Os Business Modules comunicam-se exclusivamente com o Core por contratos arquiteturais.
-
-```mermaid
-flowchart LR
-
-IExecutor
-
--->
-
-IBusinessModule
-
--->
-
-Result
-```
-
-Toda comunicação com outros elementos da aplicação deve ocorrer por contratos definidos pelo próprio domínio.
+Em particular, o acesso a Tools ocorre pela `ToolInvocationPort`, sem dependência direta do subsistema ou de implementações concretas.
 
 ---
 
 # Comunicação por Contratos
 
-Os Business Modules comunicam-se com o Assist Engine apenas por abstrações definidas pelo Core.
-
-Exemplos:
-
-```text
-IExecutor
-
-IBusinessModule
-
-Request
-
-Result
-```
-
-Internamente, cada domínio pode definir seus próprios contratos, desde que permaneçam isolados do Core.
-
----
-
-# Fluxo Arquitetural
-
-Os Business Modules participam apenas da execução da estratégia selecionada.
+A única relação de invocação de capacidade técnica aprovada para Business Modules neste documento é a porta de invocação de Tools:
 
 ```mermaid
 flowchart LR
-
-Decision
-
--->
-
-BusinessModule
-
--->
-
-Result
+    BusinessModule[Business Module] --> ToolInvocationPort
+    ToolInvocationPort --> ToolResult
 ```
 
-Após produzir o resultado, sua participação é encerrada.
+`ToolInvocationPort.invoke(tool_id, parameters)` recebe o identificador de uma Tool individual e seus parâmetros, e retorna `ToolResult`. A porta não invoca ToolFlows nem retorna `Result`. O Business Module interpreta o resultado técnico segundo as regras do domínio.
+
+Essa relação não define o contrato de execução do próprio Business Module. A relação entre Business Modules e `Executor` continua pendente; não há contrato `IBusinessModule` aprovado para representá-la.
 
 ---
 
 # Restrições Arquiteturais
 
-Os Business Modules devem obedecer às seguintes restrições.
+Os Business Modules devem:
 
-* Nunca coordenar o fluxo arquitetural.
-* Nunca selecionar estratégias.
-* Nunca conhecer outros executores.
-* Nunca construir respostas.
-* Nunca acessar diretamente canais de comunicação.
-* Nunca depender do Core além dos contratos definidos.
-* Nunca estabelecer dependências entre domínios de negócio.
+* concentrar as regras de domínio da aplicação;
+* manter a lógica de domínio independente das implementações concretas do Engine e de Tools;
+* não coordenar o fluxo arquitetural nem construir respostas;
+* não estabelecer dependências entre domínios de negócio;
+* utilizar `ToolInvocationPort` somente para invocar Tools individuais, recebendo `ToolResult`.
 
-Sua responsabilidade limita-se exclusivamente à implementação do domínio representado pelo módulo.
+Estas restrições não decidem se Business Modules implementam `Executor` nem como participam do fluxo do Core.
 
 ---
 
-# Justificativa Arquitetural
+# Referências
 
-Os Business Modules representam a principal extensão funcional do Assist Engine.
-
-Ao permanecerem completamente isolados do Core, permitem que o mesmo Engine seja reutilizado em aplicações de naturezas completamente diferentes.
-
-Essa decisão reforça um dos princípios fundamentais da arquitetura:
-
-> **O Core não possui conhecimento sobre domínios de negócio.**
-
-Ao mesmo tempo, garante que os domínios permaneçam independentes entre si, favorecendo modularidade, reutilização e evolução incremental.
-
----
-
-# Checklist Arquitetural
-
-Antes de adicionar uma nova dependência a um Business Module, responda às seguintes perguntas:
-
-* Essa dependência pertence ao domínio de negócio?
-* Ela é necessária para implementar um caso de uso?
-* Ela depende do Core além dos contratos definidos?
-* Ela estabelece comunicação com outro domínio?
-* Ela introduz conhecimento sobre a infraestrutura do Engine?
-
-Caso alguma resposta seja positiva para as três últimas perguntas, a dependência não deve ser adicionada.
-
----
-
-# Considerações Finais
-
-Os Business Modules constituem a fronteira entre o Assist Engine e as aplicações construídas sobre ele.
-
-Ao restringir suas dependências ao próprio domínio e aos contratos definidos pelo Core, preservam a independência entre a plataforma e as regras de negócio.
-
-Essa separação garante que o Assist Engine permaneça um motor genérico para assistentes inteligentes, enquanto cada aplicação evolui de forma autônoma, implementando apenas os domínios necessários ao seu contexto.
+* [Business Modules](../../10-business-modules.md)
+* [Tipos de Dependência](../04-dependency-types.md)
+* [Matriz de Dependências](../05-dependency-matrix.md)
+* [Core Execution Contracts](../../../09-core-execution-contracts.md)
+* [ADR-013 — Tool Invocation Port](../../../../adr/ADR-013-tool-invocation-port.md)

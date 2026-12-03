@@ -83,11 +83,16 @@ PipelineStep
 ```
 
 ```text
-Core
+Business Module
         │
         ▼
-IBusinessModule
+ToolInvocationPort
+        │
+        ▼
+ToolResult
 ```
+
+`ToolInvocationPort` permite que Business Modules invoquem Tools individuais por contrato. A porta não invoca ToolFlows e retorna `ToolResult`; ela não define a relação entre Business Modules e o contrato geral `Executor`, que permanece pendente.
 
 Essa forma de dependência oferece diversas vantagens:
 
@@ -182,14 +187,13 @@ IExecutor
 
 IExecutor
     --> AIEngine
-
-IExecutor
-    --> BusinessModule
 ```
 
 Nesse cenário, o Orchestrator não conhece nenhum executor concreto.
 
 Seu conhecimento limita-se ao contrato comum compartilhado por todos.
+
+A relação dos Business Modules com o contrato geral `Executor` permanece pendente e não está representada neste exemplo.
 
 Esse tipo de dependência reduz significativamente o impacto causado pela inclusão de novos executores.
 
@@ -225,9 +229,6 @@ ToolEngine
     --> ResponseBuilder
 
 AIEngine
-    --> ResponseBuilder
-
-BusinessModule
     --> ResponseBuilder
 ```
 
