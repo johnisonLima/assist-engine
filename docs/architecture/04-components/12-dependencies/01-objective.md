@@ -28,14 +28,3 @@ Ao longo das próximas seções serão definidos:
 * as diretrizes para inclusão de novos componentes na arquitetura.
 
 Em conjunto, essas definições constituem a especificação oficial das dependências arquiteturais do Assist Engine e complementam os documentos **Architecture v1.0**, **Request Flow** e **Components**, formando a base para uma arquitetura modular, desacoplada e preparada para evolução contínua.
-
-
-
-
-
-
-
-
-
-
-
