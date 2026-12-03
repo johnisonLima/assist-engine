@@ -55,7 +55,7 @@ Os conceitos são Executor Decorator, Typed Observer, Interaction Lifecycle, Int
 
 ## 7. Abordagens explicitamente excluídas
 
-As seguintes abordagens são excluídas pela decisão e seus limites: gerenciador genérico de sessão/conversa; estado de continuidade no Context ou Memory Provider; gestão geral da continuidade pelo Tool Engine; interpretação de variantes de Result pelo Orchestrator; persistência de todas as mensagens; repetição automática de operações externas incertas. A ADR não apresenta uma seção independente de alternativas comparadas; esta lista registra apenas exclusões expressas no texto aprovado, sem inferir alternativas adicionais.
+As seguintes abordagens são excluídas pela decisão e seus limites: gerenciador genérico de sessão/conversa; estado de continuidade no Context ou Memory Provider; gestão geral da continuidade pelo Tool Engine; interpretação de variantes de Result pelo Orchestrator; persistência de todas as mensagens; repetição automática de operações externas incertas.
 
 ## 8. Observabilidade e segurança
 
