@@ -92,7 +92,7 @@ ToolInvocationPort
 ToolResult
 ```
 
-`ToolInvocationPort` permite que Business Modules invoquem Tools individuais por contrato. A porta não invoca ToolFlows e retorna `ToolResult`; ela não define a relação entre Business Modules e o contrato geral `Executor`, que permanece pendente.
+`ToolInvocationPort` permite que Business Modules invoquem Tools individuais por contrato. A porta não invoca ToolFlows e retorna `ToolResult`. A relação dos módulos com o fluxo estratégico é estabelecida separadamente: Business Modules implementam diretamente o contrato geral `Executor`.
 
 Essa forma de dependência oferece diversas vantagens:
 
@@ -179,21 +179,24 @@ flowchart LR
 Orchestrator
     --> Executor
 
-Executor
-    --> RuleEngine
+RuleEngine
+    --> Executor
 
-Executor
-    --> ToolEngine
+ToolEngine
+    --> Executor
 
-Executor
-    --> AIEngine
+AIEngine
+    --> Executor
+
+BusinessModule
+    --> Executor
 ```
 
 Nesse cenário, o Orchestrator não conhece nenhum executor concreto.
 
 Seu conhecimento limita-se ao contrato comum compartilhado por todos.
 
-A relação dos Business Modules com o contrato geral `Executor` permanece pendente e não está representada neste exemplo.
+Business Modules implementam diretamente o contrato geral `Executor` e podem ser selecionados como estratégias de domínio. Sua implementação não implica dependência direta do Orchestrator em módulos concretos.
 
 Esse tipo de dependência reduz significativamente o impacto causado pela inclusão de novos executores.
 

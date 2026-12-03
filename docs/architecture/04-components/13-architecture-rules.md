@@ -162,7 +162,7 @@ O Decision Engine seleciona a estratégia de execução, não uma Tool individua
 
 Tools são capacidades técnicas e não implementam regras de negócio. Na versão inicial, ToolFlows são sequenciais, sem ramificações, condições ou aninhamento; etapas, mapeamentos e dependências são explícitos, a consolidação é estrutural e determinística, e uma falha interrompe as etapas seguintes.
 
-Business Modules concentram regras de domínio. Quando necessário, podem invocar Tools individuais pelo `ToolInvocationPort`, que retorna `ToolResult`; o módulo interpreta esse resultado e produz seu próprio `Result`. A relação dos Business Modules com o contrato geral de `Executor` e sua integração ao fluxo do Core permanecem pendentes de formalização.
+Business Modules concentram regras e processos de domínio e implementam diretamente o contrato geral `Executor`, produzindo seu próprio `Result`. Quando necessário, podem invocar Tools individuais pelo `ToolInvocationPort`, que retorna `ToolResult`; o módulo interpreta esse resultado conforme o domínio. Essa invocação é interna à estratégia, não é uma estratégia adicional, e a porta não permite invocar ToolFlows diretamente.
 
 ---
 
@@ -180,6 +180,7 @@ Business Modules concentram regras de domínio. Quando necessário, podem invoca
 - [ADR-012 — Contexto como Contexto de Execução](../../adr/ADR-012-context-as-execution-context.md)
 - [ADR-013 — Porta de invocação técnica de Tools](../../adr/ADR-013-tool-invocation-port.md)
 - [ADR-014 — Ciclo de Vida das Interações](../../adr/ADR-014-interaction-lifecycle.md)
+- [ADR-015 — Business Modules como estratégias de execução](../../adr/ADR-015-business-modules-as-executors.md)
 - [Core Execution Contracts](../09-core-execution-contracts.md)
 - [Tool Result Contract](../10-tool-result-contract.md)
 - [Interaction Lifecycle](../08-interaction-lifecycle.md)

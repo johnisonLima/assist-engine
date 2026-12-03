@@ -74,10 +74,12 @@ Orchestrator --> Decision
 Decision --> Rule
 Decision --> Tool
 Decision --> AI
+Decision --> Business
 
 Rule --> Result[Result]
 Tool --> Result
 AI --> Result
+Business --> Result
 Result --> Orchestrator
 Orchestrator --> Response
 
@@ -87,11 +89,11 @@ Communication --> Channel
 Channel --> User
 ```
 
-Business Modules permanecem representados como extensões do sistema, mas sua relação com o contrato geral de `Executor` e sua integração ao fluxo do Core continuam pendentes de formalização.
+Business Modules são extensões de domínio da aplicação e implementam diretamente o contrato geral `Executor`. Quando selecionados pelo Decision Engine, produzem seu próprio `Result`, que retorna ao Orchestrator pelo contrato.
 
 O fluxo dos Executors mostra o resultado consolidado retornando ao Orchestrator antes da construção da resposta. O `Result` é um contrato/modelo, não um componente Executor.
 
-O fluxo apresentado representa a estrutura arquitetural permanente do Assist Engine para os componentes de entrada, coordenação e execução mostrados. A estratégia selecionada determina qual Executor participa; a integração dos Business Modules ao fluxo continua pendente, como indicado acima.
+O fluxo apresentado representa a estrutura arquitetural para os componentes de entrada, coordenação e execução. A estratégia selecionada determina qual implementação de `Executor` participa; o Orchestrator não conhece as implementações concretas nem seus domínios.
 
 ---
 

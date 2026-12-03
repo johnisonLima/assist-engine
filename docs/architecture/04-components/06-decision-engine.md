@@ -126,10 +126,10 @@ Assim, para cada requisição, o Decision Engine seleciona exatamente um dos seg
 * Rule Engine;
 * Tool Engine;
 * AI Engine;
-* Business Modules;
+* Business Modules que implementam diretamente o contrato `Executor`;
 * Human Handoff.
 
-Após essa seleção, nenhuma outra estratégia é avaliada durante o processamento da mesma requisição.
+O Decision Engine seleciona a estratégia por meio do contrato geral `Executor`, sem depender de implementações concretas. A invocação de Tools por um Business Module ocorre internamente e não constitui estratégia adicional. Após a seleção, nenhuma outra estratégia é avaliada durante o processamento da mesma requisição.
 
 Essa decisão garante previsibilidade, simplicidade e baixo acoplamento entre os componentes do Core.
 

@@ -109,7 +109,8 @@ Decision Engine
                ▼
        Executor selecionado
        (Rule Engine, Tool Engine,
-        AI Engine ou outra estratégia)
+        AI Engine, Business Module
+        ou outra estratégia)
                │
                ▼
              Result
@@ -126,9 +127,7 @@ Decision Engine
                ▼
 Communication Layer
 
-Business Modules (domínios de aplicação)
-
-Relação com o contrato geral de Executor: pendente de formalização
+Business Modules (domínios de aplicação que implementam Executor)
 ```
 
 Cada componente possui responsabilidades específicas descritas nas próximas seções.
@@ -257,9 +256,7 @@ Exemplos:
 * Atendimento
 * Catálogo de Produtos
 
-O Core não possui conhecimento sobre esses domínios.
-
-Seu papel é apenas coordenar sua execução.
+O Core não possui conhecimento sobre esses domínios. Um Business Module implementa diretamente o contrato `Executor` para poder ser selecionado pelo Decision Engine; o módulo mantém as regras de domínio e produz seu próprio `Result`, enquanto a coordenação permanece no Orchestrator.
 
 ---
 

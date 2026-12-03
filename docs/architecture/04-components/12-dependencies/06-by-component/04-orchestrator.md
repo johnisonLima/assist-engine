@@ -73,7 +73,7 @@ O Orchestrator nunca deve conhecer diretamente:
 | Rule Engine         | Deve conhecer apenas o contrato do Executor.     |
 | Tool Engine         | Deve conhecer apenas o contrato do Executor.     |
 | AI Engine           | Deve conhecer apenas o contrato do Executor.     |
-| Business Modules    | Deve conhecer apenas o contrato do Executor.     |
+| Business Modules concretos | O Orchestrator coordena somente por `Executor`, sem conhecer implementações ou domínios concretos. |
 | AI Providers        | Implementações pertencem à infraestrutura.       |
 | Tools               | Capacidades são abstraídas pelo Tool Engine.     |
 

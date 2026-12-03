@@ -215,11 +215,11 @@ Exemplos:
 
 ## 5.3 Execução de Módulos de Negócio
 
-Quando a solicitação pertence a um domínio específico da aplicação, o processamento pode ser delegado a um Business Module.
+Quando a solicitação pertence a um domínio específico da aplicação, o Decision Engine pode selecionar um Business Module como estratégia de execução. O módulo implementa diretamente `Executor`, sem adaptador intermediário, usando `execute(request: Request, context: Context) -> Result`.
 
-Esses módulos encapsulam regras de negócio específicas e permanecem desacoplados das implementações concretas do Core do Assist Engine.
+O Business Module encapsula as regras e os processos de seu domínio e produz seu próprio `Result`. O Orchestrator coordena a execução por `Executor` e não conhece a implementação concreta do módulo.
 
-Um Business Module pode invocar Tools individuais por meio do `ToolInvocationPort`. A porta retorna `ToolResult`, que o módulo interpreta conforme suas regras de domínio para produzir seu próprio `Result`. Essa invocação técnica não é uma estratégia selecionada pelo Decision Engine e não encaminha `ToolResult` ao Orchestrator ou ao Response Builder.
+Um Business Module pode invocar Tools individuais por meio do `ToolInvocationPort`. A porta retorna `ToolResult`, que o módulo interpreta conforme suas regras de domínio. Essa capacidade interna não constitui uma estratégia adicional selecionada pelo Decision Engine; a porta não permite invocar ToolFlows diretamente nem encaminha `ToolResult` ao Orchestrator ou ao Response Builder.
 
 ---
 
@@ -243,7 +243,7 @@ Essa decisão também é responsabilidade do Decision Engine.
 
 # 6. Construção da Resposta
 
-Independentemente da estratégia utilizada, o fluxo geral é `Executor → Result → Orchestrator → ResponseBuilder`. No caminho de Tools, o Executor é o Tool Engine e o `Result` é consolidado a partir de `ToolResult`. O Business Module produz seu próprio `Result` conforme suas regras de domínio. A relação desse módulo com o contrato geral de `Executor` e sua integração ao fluxo de execução do Core permanecem pendentes de formalização.
+Independentemente da estratégia utilizada, o fluxo geral é `Executor → Result → Orchestrator → ResponseBuilder`. No caminho de Tools, o Executor é o Tool Engine e o `Result` é consolidado a partir de `ToolResult`. Quando selecionado, o Business Module implementa `Executor` e produz seu próprio `Result` conforme suas regras de domínio.
 
 Esse componente possui duas responsabilidades:
 

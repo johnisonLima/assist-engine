@@ -81,7 +81,7 @@ Essas responsabilidades pertencem a outros componentes da arquitetura.
 
 # 5. Entradas
 
-O Response Builder recebe exclusivamente `Result[T]`, não `ToolResult`. A relação do Business Module com o contrato geral de `Executor` e sua integração ao fluxo do Core permanecem pendentes, conforme [Core Execution Contracts](../09-core-execution-contracts.md).
+O Response Builder recebe exclusivamente `Result[T]`, não `ToolResult`. Quando um Business Module é selecionado como estratégia, implementa `Executor` e retorna seu `Result` pelo Orchestrator, conforme [Core Execution Contracts](../09-core-execution-contracts.md) e [ADR-015](../../adr/ADR-015-business-modules-as-executors.md).
 
 Seu único compromisso é construir uma `Response` utilizando `Result.content`; ele não interpreta `SuccessResult`, `NegativeResult`, `NeedsInputResult` ou `ControlledFailureResult` nem decide como tratá-los.
 

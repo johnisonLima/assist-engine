@@ -62,8 +62,9 @@ A relação abaixo confere títulos, estados e datas com os arquivos em `docs/ad
 | [ADR-012](adr/ADR-012-context-as-execution-context.md) | Contexto como Contexto de Execução | Accepted; 2026-08-11 | Define `Context` como contexto de uma execução, distinto de memória conversacional. |
 | [ADR-013](adr/ADR-013-tool-invocation-port.md) | Porta de invocação técnica de Tools | Accepted; 2026-11-24 | Define `ToolInvocationPort` para invocação de Tools individuais por consumidores que conhecem a capacidade; retorna `ToolResult`, não invoca ToolFlows nem expõe implementações concretas. |
 | [ADR-014](adr/ADR-014-interaction-lifecycle.md) | Ciclo de Vida das Interações (Interaction Lifecycle) | Aceita; 2026-12-02 | A Application Layer gerencia continuidade seletiva de interações via Lifecycle; inclui observação síncrona de resultados e estado operacional persistido, sem transferir essa responsabilidade ao Core, Memory Provider, Orchestrator ou Tool Engine. |
+| [ADR-015](adr/ADR-015-business-modules-as-executors.md) | Business Modules como estratégias de execução | Aceita; 2026-12-03 | Business Modules implementam diretamente `Executor`, podem ser selecionados pelo Decision Engine e retornam seu `Result` pelo fluxo do Core; `ToolInvocationPort` continua sendo capacidade interna para Tools individuais. |
 
-Os arquivos ADR-002 a ADR-011 que não exibem metadados explícitos de status/data contêm decisões documentadas, mas seus estados não são inferidos neste resumo. A relação Business Modules–`Executor` e sua integração ao fluxo do Core continuam pendentes de formalização na documentação arquitetural; não há contrato substituto presumido.
+Os arquivos ADR-002 a ADR-011 que não exibem metadados explícitos de status/data contêm decisões documentadas, mas seus estados não são inferidos neste resumo. A relação Business Modules–`Executor` está formalizada na ADR-015; a decisão arquitetural não significa que os módulos ou sua integração já estejam implementados.
 
 ## 6. Principais pendências
 

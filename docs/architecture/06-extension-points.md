@@ -106,11 +106,12 @@ Exemplos:
 * Rule Engine;
 * Tool Engine;
 * AI Engine;
+* Business Modules que implementam `Executor`;
 * futuros executores especializados.
 
 O Orchestrator permanece independente da quantidade ou do tipo de executores existentes.
 
-A relação entre Business Modules e o contrato geral de `Executor` permanece pendente de formalização; este documento não a pressupõe.
+Business Modules implementam diretamente o contrato geral `Executor` para participar do fluxo como estratégias de domínio. O contrato não expõe implementações concretas ao Orchestrator.
 
 ---
 
@@ -154,7 +155,7 @@ Essa abordagem permite substituir ou incorporar novos modelos sem modificar o AI
 
 Os Business Modules representam o principal mecanismo de extensão da aplicação.
 
-Cada módulo encapsula um domínio específico, permanecendo completamente desacoplado do Core.
+Cada módulo encapsula um domínio específico e implementa o contrato geral `Executor` para participar do fluxo do Core, sem acoplamento às implementações concretas do Engine.
 
 Exemplos:
 

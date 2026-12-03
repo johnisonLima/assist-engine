@@ -61,12 +61,13 @@ Orchestrator --> IDecisionEngine["Contrato de Decision Engine"]
 Orchestrator --> ExecutorContract["Contrato geral de Executor"]
 Orchestrator --> IResponseBuilder["Contrato de Response Builder"]
 Decision --> ExecutorContract
+Business -.->|implementa| ExecutorContract
 Tool --> ToolContracts["Contratos do subsistema de Tools"]
 Business -.-> ToolInvocationPort
 AI --> AIProviderContract["Contrato de AI Provider"]
 ```
 
-As setas representam dependências arquiteturais por contrato, não seleção em tempo de execução nem chamadas obrigatórias entre implementações concretas. Business Modules aparecem como extensões de domínio; sua relação com o contrato geral de `Executor` e sua integração ao fluxo do Core permanecem pendentes. A seta pontilhada representa somente a dependência opcional de `ToolInvocationPort` quando o módulo invoca Tools individuais.
+As setas de contrato não representam chamadas obrigatórias entre implementações concretas. Business Modules são extensões de domínio que implementam `Executor` e podem ser selecionados pelo Decision Engine, conforme [ADR-015](../../../adr/ADR-015-business-modules-as-executors.md); a relação tracejada identifica essa implementação do contrato. A seta tracejada para `ToolInvocationPort` representa uma capacidade interna opcional para invocar Tools individuais.
 
 ---
 
@@ -154,7 +155,7 @@ Não existem relações como:
 
 O Decision Engine seleciona uma estratégia por meio do contrato geral de `Executor`; essa seleção em tempo de execução não cria dependência entre estratégias. O Executor selecionado recebe `Request` e `Context`, executa sua responsabilidade e devolve `Result` ao Orchestrator.
 
-Business Modules concentram regras de domínio e podem invocar Tools individuais por `ToolInvocationPort`. Sua relação com `Executor` e integração ao fluxo do Core permanecem pendentes.
+Business Modules concentram regras de domínio, implementam diretamente `Executor` e podem invocar Tools individuais por `ToolInvocationPort`. Essa invocação é interna à estratégia e não constitui uma seleção adicional.
 
 Essa independência permite que novas estratégias sejam adicionadas sem impactar as já existentes.
 
@@ -173,7 +174,7 @@ flowchart LR
     Orchestrator --> ResponseBuilder["Response Builder"]
 ```
 
-As comunicações entre componentes ocorrem pelos contratos necessários. O fluxo não implica dependências entre estratégias. A integração de Business Modules ao fluxo permanece pendente.
+As comunicações entre componentes ocorrem pelos contratos necessários. O fluxo não implica dependências entre estratégias. Business Modules selecionados recebem `Request` e `Context` por `Executor` e devolvem seu `Result` ao Orchestrator pelo mesmo contrato.
 
 ---
 

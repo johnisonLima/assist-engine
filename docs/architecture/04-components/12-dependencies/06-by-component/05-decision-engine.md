@@ -65,7 +65,7 @@ O Decision Engine nunca deve conhecer diretamente:
 | Rule Engine         | Deve conhecer apenas o contrato do Executor.     |
 | Tool Engine         | Deve conhecer apenas o contrato do Executor.     |
 | AI Engine           | Deve conhecer apenas o contrato do Executor.     |
-| Business Modules    | Deve conhecer apenas o contrato do Executor.     |
+| Business Modules concretos | A seleção ocorre por `Executor`, sem dependência de implementações ou domínios concretos. |
 | Response Builder    | A construção da resposta ocorre após a execução. |
 | AI Providers        | Implementações pertencem à infraestrutura.       |
 | Tools               | Capacidades concretas pertencem ao Tool Engine.  |

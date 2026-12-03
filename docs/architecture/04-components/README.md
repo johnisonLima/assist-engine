@@ -67,15 +67,17 @@ A[Communication Layer]
 E --> F[Rule Engine]
 E --> G[Tool Engine]
 E --> H[AI Engine]
+E --> I[Business Module]
 
 F --> Result[Result]
 G --> Result
 H --> Result
+I --> Result
 Result --> D
 D --> J[Response Builder]
 ```
 
-O `Result` representa o resultado consolidado da estratégia selecionada e retorna ao Orchestrator, que o encaminha ao Response Builder. A relação dos Business Modules com o contrato geral de `Executor` e sua integração ao fluxo do Core permanecem pendentes de formalização; por isso, o diagrama não os conecta como uma estratégia selecionada.
+O `Result` representa o resultado consolidado da estratégia selecionada e retorna ao Orchestrator, que o encaminha ao Response Builder. Business Modules implementam diretamente `Executor`, podem ser selecionados como estratégias de domínio e produzem seu próprio `Result`.
 
 Essa organização permite compreender os componentes seguindo a sequência geral do processamento de uma requisição.
 

@@ -34,12 +34,12 @@ As linhas representam o componente consumidor; as colunas representam os compone
 | **Rule Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ |
 | **Tool Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | 🔒 | ❌ | 🔒 | ❌ | ❌ |
 | **AI Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ |
-| **Business Modules** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | P | 🔒 | 🔒 | ❌ | ❌ |
+| **Business Modules** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | 🔒 | 🔒 | 🔒 | ❌ | ❌ |
 | **Response Builder** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | — |
 
 `Adapter Layer → Response (modelo) = 🔒`: o Adapter consome o contrato/modelo `Response`; não depende do componente ou da implementação de `Response Builder`.
 
-O `Executor (contrato)` é compartilhado pelo Orchestrator, Decision Engine e estratégias Rule, Tool e AI. A seleção de uma estratégia não cria dependência do Orchestrator ou do Decision Engine com suas implementações concretas. A célula `P` para Business Modules registra apenas que sua relação com o contrato geral de `Executor` permanece pendente. Não se presume `IExecutor`, `IBusinessModule` ou integração desses módulos ao fluxo global do Core.
+O `Executor (contrato)` é utilizado pelo Orchestrator e pelo Decision Engine, e implementado pelas estratégias Rule, Tool, AI e Business Modules. A seleção de uma estratégia não cria dependência do Orchestrator ou do Decision Engine com suas implementações concretas. Business Modules implementam diretamente esse contrato e produzem seu próprio `Result`; não há adaptador intermediário nem contrato alternativo presumido.
 
 `Business Modules → ToolInvocationPort (contrato) = 🔒` e `Business Modules → ToolResult (contrato) = 🔒` representam a invocação opcional de Tools individuais e o tipo de resultado técnico recebido. `Tool Engine → ToolResult (contrato) = 🔒` representa o consumo do resultado técnico produzido pelas Tools. Nenhum outro componente da matriz consome `ToolInvocationPort` ou `ToolResult` conforme as decisões aprovadas.
 
@@ -81,10 +81,10 @@ As relações abaixo explicitam contratos e modelos conhecidos. Fluxos de dados 
 | Decision Engine | Contrato geral de `Executor`; não conhece as implementações concretas das estratégias. |
 | Rule Engine, Tool Engine e AI Engine | Contrato geral de `Executor` e contratos próprios da estratégia; executores não dependem uns dos outros. |
 | Tool Engine | Contratos de Tools e modelo `ToolResult`; interpreta os resultados técnicos e os consolida em `Result`. |
-| Business Modules | Podem depender de `ToolInvocationPort` para invocar Tools individuais e do modelo `ToolResult` recebido. Interpretam esse resultado conforme as regras de domínio; não invocam ToolFlows nem dependem diretamente de implementações do subsistema de Tools. |
+| Business Modules | Implementam diretamente o contrato geral `Executor`, aplicam regras de domínio e produzem `Result`. Podem depender de `ToolInvocationPort` para invocar Tools individuais e interpretar o `ToolResult`; não invocam ToolFlows nem dependem diretamente de implementações do subsistema de Tools. |
 | Response Builder | Modelos `Result` e `Response`; utiliza `Result.content` para construir `Response`. |
 
-**Pendência dos Business Modules:** sua relação com o contrato geral de `Executor` e sua integração ao fluxo do Core permanecem não definidas. Seu `Result` próprio não implica encaminhamento ao Orchestrator ou ao Response Builder.
+Business Modules selecionados pelo Decision Engine retornam seu próprio `Result` ao Orchestrator por `Executor`. Essa integração por contrato não cria dependência direta dos módulos com Orchestrator, Decision Engine ou Response Builder.
 
 **Fluxo, não dependência:** o retorno de `Result` do Executor ao Orchestrator, o encaminhamento de `Result` ao Response Builder e o retorno de `Response` pelo Adapter até a Communication Layer descrevem passagens de dados. Não criam dependências reversas entre os produtores/consumidores desses dados.
 
@@ -99,7 +99,7 @@ A matriz evidencia que:
 * o Pipeline depende do contrato do Orchestrator; o fluxo de entrada não cria uma dependência Orchestrator → Pipeline;
 * Orchestrator e Decision Engine conhecem o contrato geral de `Executor`, sem depender das implementações concretas das estratégias;
 * executores permanecem independentes entre si;
-* Business Modules não possuem dependência aprovada de Orchestrator, Decision Engine ou Response Builder;
+* Business Modules não possuem dependência direta de Orchestrator, Decision Engine ou Response Builder;
 * dependências entre componentes seguem direção única, sem ciclos arquiteturais.
 
 ---
@@ -132,3 +132,4 @@ Uma relação não prevista nesta matriz não deve ser considerada permitida at�
 * [ADR-010 — Tools as Capabilities](../../../adr/ADR-010-tools-as-capabilities.md)
 * [ADR-013 — Porta de invocação técnica de Tools](../../../adr/ADR-013-tool-invocation-port.md)
 * [ADR-014 — Ciclo de Vida das Interações](../../../adr/ADR-014-interaction-lifecycle.md)
+* [ADR-015 — Business Modules como estratégias de execução](../../../adr/ADR-015-business-modules-as-executors.md)

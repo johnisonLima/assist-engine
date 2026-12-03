@@ -56,6 +56,7 @@ flowchart LR
     Orchestrator --> ExecutorContract["Contrato geral de Executor"]
     Orchestrator --> IResponseBuilder["Contrato de Response Builder"]
     DecisionEngine --> ExecutorContract
+    BusinessModule -.->|implementa| ExecutorContract
     ToolEngine --> ITool["Contrato de Tool"]
     ToolEngine --> ToolResultContract["Contrato ToolResult"]
     ToolEngine --> ResultContract["Contrato Result"]
@@ -63,9 +64,9 @@ flowchart LR
     AIEngine --> IAIProvider["Contrato de AI Provider"]
 ```
 
-As setas representam dependências com contratos, não dependências entre estratégias concretas. O Decision Engine seleciona uma estratégia; essa seleção em tempo de execução não faz o Tool Engine depender do Rule Engine, nem o AI Engine do Tool Engine. Business Modules não dependem obrigatoriamente do AI Engine e não são declarados como implementações do contrato geral de `Executor`.
+As setas representam relações com contratos, não dependências entre estratégias concretas. O Decision Engine seleciona uma estratégia pelo contrato `Executor`; essa seleção em tempo de execução não faz o Tool Engine depender do Rule Engine, nem o AI Engine do Tool Engine. Business Modules implementam diretamente `Executor` e permanecem responsáveis por seus próprios domínios.
 
-Business Modules podem depender de `ToolInvocationPort` para invocar Tools individuais. A relação desses módulos com o contrato geral de `Executor` e sua integração ao fluxo do Core permanecem pendentes.
+Business Modules podem depender de `ToolInvocationPort` internamente para invocar Tools individuais. Essa capacidade não é uma estratégia adicional; a porta não invoca ToolFlows. O módulo produz seu próprio `Result`, que retorna ao Orchestrator por `Executor`.
 
 ---
 
@@ -105,7 +106,7 @@ A arquitetura define contratos para representar as principais capacidades do sis
 | ------------------ | --------------------------------------------------- |
 | `IOrchestrator`    | Coordenação do fluxo arquitetural.                  |
 | `IDecisionEngine`  | Seleção da estratégia de execução.                  |
-| `Executor`         | Contrato geral de execução de uma estratégia.       |
+| `Executor`         | Contrato geral de execução de uma estratégia, implementado também por Business Modules selecionáveis. |
 | `PipelineStep`    | Execução de uma etapa técnica do Pipeline.          |
 | `ITool`            | Representação de uma capacidade do sistema.         |
 | `ToolInvocationPort` | Invocação técnica de Tools individuais por consumidores que já conhecem a capacidade. |
@@ -122,7 +123,7 @@ O fluxo geral de execução é `Orchestrator → Decision Engine → Executor se
 
 Na estratégia Tool Engine, `Tool → ToolResult → Tool Engine → Result → Orchestrator → ResponseBuilder`. Tool Engine interpreta `ToolResult` e o consolida em `Result`; `ToolResult` não segue diretamente ao Orchestrator ou ao ResponseBuilder.
 
-Quando um Business Module invoca uma Tool individual, o fluxo é `Business Module → ToolInvocationPort → Tool → ToolResult → Business Module → Result próprio`. A integração desse `Result` ao fluxo geral do Core permanece pendente. O Adapter recebe `Response` do ResponseBuilder e faz a conversão para o canal.
+Quando um Business Module invoca uma Tool individual, o fluxo interno é `Business Module → ToolInvocationPort → Tool → ToolResult → Business Module`. O módulo interpreta o resultado conforme o domínio e retorna seu `Result` ao fluxo geral por `Executor`. O Adapter recebe `Response` do ResponseBuilder e faz a conversão para o canal.
 
 ---
 
@@ -195,5 +196,6 @@ Esse princípio permeia toda a Architecture v1.0 e garante que a evolução do A
 - [ADR-010 — Tools como capacidades](../../../adr/ADR-010-tools-as-capabilities.md)
 - [ADR-011 — Orquestração baseada em contratos](../../../adr/ADR-011-contract-based-orchestration.md)
 - [ADR-013 — Porta de invocação técnica de Tools](../../../adr/ADR-013-tool-invocation-port.md)
+- [ADR-015 — Business Modules como estratégias de execução](../../../adr/ADR-015-business-modules-as-executors.md)
 - [Core Execution Contracts](../../09-core-execution-contracts.md)
 - [Tool Result Contract](../../10-tool-result-contract.md)

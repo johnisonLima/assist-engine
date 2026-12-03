@@ -15,6 +15,8 @@ execute(request: Request, context: Context) -> Result
 
 O Executor recebe `Request` e `Context` como argumentos independentes e retorna um resultado controlado da execução por meio de `Result`. Ele implementa a estratégia selecionada; não escolhe a estratégia nem assume a coordenação global da aplicação.
 
+Business Modules implementam diretamente este contrato, sem adaptador intermediário, quando selecionados como estratégias de domínio. Cada módulo aplica suas regras e processos de domínio e produz seu próprio `Result`. O uso interno de `ToolInvocationPort` não constitui uma estratégia adicional.
+
 O Decision Engine seleciona a estratégia. O Orchestrator coordena o fluxo por contratos, encaminha a execução selecionada e encaminha o `Result` ao ResponseBuilder. O contrato não atribui ao Executor responsabilidades adicionais de orquestração, construção de `Response` ou gerenciamento geral do Interaction Lifecycle.
 
 ### Resultados e exceções
@@ -92,7 +94,7 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 
 | Elemento | Estado observado no repositório |
 |---|---|
-| Executor e contrato geral de execução | Não implementados. |
+| Executor e contrato geral de execução | Não implementados no código; a arquitetura aprovada inclui Business Modules entre os implementadores diretos. |
 | Request | Não implementado como modelo do Core. |
 | Context | Implementado como objeto imutável vazio. |
 | `Result[T]` e suas variantes | Não implementados. |
@@ -106,7 +108,6 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 - Tipo, campos e estrutura dos metadados obrigatórios de execução.
 - Campos específicos das variantes de `Result` ainda não aprovados.
 - Detalhes de como exceções inesperadas são tratadas em cada fronteira, sem convertê-las automaticamente em `Result`.
-- Qualquer relação entre Business Modules e o contrato geral de Executor que não esteja estabelecida pelas ADRs.
 
 Esses pontos não devem ser preenchidos por inferência durante a implementação documental ou técnica.
 
@@ -118,4 +119,5 @@ Esses pontos não devem ser preenchidos por inferência durante a implementaçã
 - [ADR-012 — Contexto como Contexto de Execução](../adr/ADR-012-context-as-execution-context.md)
 - [ADR-013 — Porta de invocação técnica de Tools](../adr/ADR-013-tool-invocation-port.md)
 - [ADR-014 — Ciclo de Vida das Interações](../adr/ADR-014-interaction-lifecycle.md)
+- [ADR-015 — Business Modules como estratégias de execução](../adr/ADR-015-business-modules-as-executors.md)
 - [Tool Result Contract](10-tool-result-contract.md)

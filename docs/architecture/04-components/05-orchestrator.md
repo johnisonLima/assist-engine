@@ -164,10 +164,10 @@ Após consultar o Decision Engine, o Orchestrator executa exatamente um dos segu
 * Rule Engine;
 * Tool Engine;
 * AI Engine;
-* Business Modules;
+* Business Modules que implementam diretamente o contrato `Executor`;
 * Human Handoff (quando aplicável).
 
-Após a conclusão da estratégia escolhida, o fluxo segue diretamente para o Response Builder.
+O Orchestrator coordena a estratégia por meio do contrato geral `Executor`, recebe seu `Result` e não conhece implementações concretas. Após a conclusão, o fluxo segue para o Response Builder.
 
 O Orchestrator não executa múltiplas estratégias em sequência na versão 1.0 da arquitetura.
 

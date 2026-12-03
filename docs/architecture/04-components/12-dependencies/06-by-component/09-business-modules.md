@@ -12,7 +12,7 @@ As regras aqui descritas complementam a [documentação do componente](../../10-
 
 # Visão Geral
 
-Os Business Modules concentram regras e decisões de domínio das aplicações construídas sobre o Assist Engine. A relação desses módulos com o contrato geral `Executor` e sua integração ao fluxo do Core permanecem pendentes de formalização. Não se presume que implementem `Executor` ou qualquer contrato alternativo, nem que sejam estratégias diretamente selecionáveis pelo Decision Engine.
+Os Business Modules concentram regras e decisões de domínio das aplicações construídas sobre o Assist Engine. Eles implementam diretamente o contrato geral `Executor` e podem ser selecionados pelo Decision Engine como estratégias de domínio, sem adaptador intermediário. Cada módulo recebe `Request` e `Context` e produz seu próprio `Result`.
 
 ---
 
@@ -20,11 +20,12 @@ Os Business Modules concentram regras e decisões de domínio das aplicações c
 
 | Dependência | Tipo | Justificativa |
 | --- | --- | --- |
+| `Executor` | Contrato implementado | Permitir a seleção do módulo como estratégia de execução de domínio e o retorno de seu `Result` pelo fluxo geral. |
 | `ToolInvocationPort` | Contrato | Invocar Tools individuais conhecidas pelo módulo e receber `ToolResult` para aplicar regras de domínio. |
 | Componentes pertencentes ao próprio domínio | Direta | Implementar a lógica de negócio. |
 | Contratos ou abstrações para recursos de infraestrutura da aplicação | Contrato | Permitir ao módulo utilizar recursos necessários ao domínio sem depender de implementações concretas. |
 
-As implementações concretas de infraestrutura pertencem a adaptadores ou à camada externa apropriada da aplicação; os Business Modules dependem somente das abstrações necessárias. O uso de `ToolInvocationPort` não estabelece dependência com `Tool Engine`, Registry ou implementações concretas de Tools. A porta permite invocar Tools individuais; não permite invocar ToolFlows. O módulo interpreta o `ToolResult` conforme suas regras de domínio. Essa decisão não define como Business Modules se relacionam com `Executor` ou com o fluxo geral do Core.
+As implementações concretas de infraestrutura pertencem a adaptadores ou à camada externa apropriada da aplicação; os Business Modules dependem somente das abstrações necessárias. O uso de `ToolInvocationPort` não estabelece dependência com `Tool Engine`, Registry ou implementações concretas de Tools. A porta permite invocar Tools individuais; não permite invocar ToolFlows. O módulo interpreta o `ToolResult` conforme suas regras de domínio. A participação no fluxo geral ocorre pelo contrato `Executor`; a porta continua sendo apenas uma capacidade interna do módulo.
 
 ---
 
@@ -38,7 +39,7 @@ Os Business Modules não devem depender diretamente dos seguintes componentes do
 | Adapter Layer | A conversão de formatos pertence ao Engine. |
 | Pipeline | A preparação da requisição pertence ao Engine. |
 | Orchestrator | A coordenação do fluxo pertence ao Core. |
-| Decision Engine | A seleção e a coordenação de estratégias pertencem ao Core; a relação dos Business Modules com essa seleção segue pendente. |
+| Decision Engine | A seleção pertence ao Core e ocorre por `Executor`; o módulo não possui dependência direta do componente. |
 | Rule Engine, Tool Engine e AI Engine | Os módulos não devem depender diretamente de implementações desses subsistemas. |
 | Response Builder | A construção de resposta pertence ao Engine. |
 | Outros Business Modules | Os domínios devem permanecer independentes entre si. |
@@ -53,13 +54,14 @@ A única relação de invocação de capacidade técnica aprovada para Business 
 
 ```mermaid
 flowchart LR
-    BusinessModule[Business Module] --> ToolInvocationPort
+    BusinessModule[Business Module] -.->|implementa| Executor
+    BusinessModule --> ToolInvocationPort
     ToolInvocationPort --> ToolResult
 ```
 
 `ToolInvocationPort.invoke(tool_id, parameters)` recebe o identificador de uma Tool individual e seus parâmetros, e retorna `ToolResult`. A porta não invoca ToolFlows nem retorna `Result`. O Business Module interpreta o resultado técnico segundo as regras do domínio.
 
-Essa relação não define o contrato de execução do próprio Business Module. A relação entre Business Modules e `Executor` continua pendente; não há contrato `IBusinessModule` aprovado para representá-la.
+Além da capacidade interna de invocar Tools, o Business Module implementa diretamente `Executor`. O contrato não é substituído por `IBusinessModule` nem por um adaptador intermediário.
 
 ---
 
@@ -71,9 +73,10 @@ Os Business Modules devem:
 * manter a lógica de domínio independente das implementações concretas do Engine e de Tools;
 * não coordenar o fluxo arquitetural nem construir respostas;
 * não estabelecer dependências entre domínios de negócio;
-* utilizar `ToolInvocationPort` somente para invocar Tools individuais, recebendo `ToolResult`.
+* implementar `Executor` com `execute(request: Request, context: Context) -> Result`;
+* utilizar `ToolInvocationPort` somente para invocar Tools individuais, recebendo `ToolResult`, sem invocar ToolFlows diretamente.
 
-Estas restrições não decidem se Business Modules implementam `Executor` nem como participam do fluxo do Core.
+O módulo aplica regras e processos de domínio e produz seu próprio `Result`. O Orchestrator coordena o fluxo por `Executor` e não conhece implementações concretas.
 
 ---
 
@@ -83,4 +86,5 @@ Estas restrições não decidem se Business Modules implementam `Executor` nem c
 * [Tipos de Dependência](../04-dependency-types.md)
 * [Matriz de Dependências](../05-dependency-matrix.md)
 * [Core Execution Contracts](../../../09-core-execution-contracts.md)
+* [ADR-015 — Business Modules como estratégias de execução](../../../../adr/ADR-015-business-modules-as-executors.md)
 * [ADR-013 — Tool Invocation Port](../../../../adr/ADR-013-tool-invocation-port.md)
