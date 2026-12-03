@@ -1,10 +1,10 @@
 # Decisão 009
 
-### Título
+## Título
 
 Utilizar Inteligência Artificial apenas como último recurso
 
-### Contexto
+## Contexto
 
 O objetivo do Assist Engine é oferecer respostas rápidas, previsíveis e com baixo custo computacional sempre que possível.
 
@@ -14,7 +14,7 @@ Embora os Modelos de Linguagem (LLMs) sejam extremamente poderosos, sua utiliza�
 
 Dessa forma, a IA deve ser utilizada apenas quando os mecanismos tradicionais não forem capazes de produzir uma resposta satisfatória.
 
-### Alternativas consideradas
+## Alternativas consideradas
 
 **1. Utilizar IA em todas as requisições**
 
@@ -28,7 +28,7 @@ Nunca utilizar IA, limitando o sistema a respostas determinísticas.
 
 Priorizar mecanismos determinísticos e recorrer à IA somente quando necessário.
 
-### Decisão
+## Decisão
 
 O Assist Engine adotará o princípio de **IA como último recurso**.
 
@@ -48,9 +48,9 @@ A IA somente será acionada quando as etapas anteriores não forem capazes de at
 
 A decisão de utilizar IA deverá ser centralizada na Decision Engine, mantendo esse comportamento consistente em toda a arquitetura.
 
-### Consequências
+## Consequências
 
-#### Positivas
+### Positivas
 
 ✔ Redução significativa dos custos com chamadas a modelos de IA.
 
@@ -64,7 +64,7 @@ A decisão de utilizar IA deverá ser centralizada na Decision Engine, mantendo 
 
 ✔ A utilização da IA torna-se uma capacidade complementar, e não a base de funcionamento do sistema.
 
-#### Negativas
+### Negativas
 
 ✖ A Decision Engine torna-se mais complexa devido à necessidade de avaliar quando a IA realmente é necessária.
 

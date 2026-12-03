@@ -50,7 +50,7 @@ A ordem de execução será definida pela composição do pipeline e não por de
 
 ## Consequências
 
-#### Positivas
+### Positivas
 
 ✔ Baixo acoplamento entre as etapas.
 
@@ -66,7 +66,7 @@ A ordem de execução será definida pela composição do pipeline e não por de
 
 ✔ Pipeline previsível, onde cada etapa apenas enriquece a requisição antes de encaminhá-la à próxima.
 
-#### Negativas
+### Negativas
 
 ✖ Um número maior de PipelineSteps pode aumentar a quantidade de classes do projeto.
 

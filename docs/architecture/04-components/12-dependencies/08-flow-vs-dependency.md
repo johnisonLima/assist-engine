@@ -229,7 +229,7 @@ Essa separação constitui um dos pilares do Assist Engine.
 
 # 8.8 Exemplos Arquiteturais
 
-### Exemplo 1
+## Exemplo 1
 
 Fluxo:
 
@@ -259,7 +259,7 @@ Os dois componentes compartilham apenas um contrato.
 
 ---
 
-### Exemplo 2
+## Exemplo 2
 
 Fluxo:
 
@@ -289,7 +289,7 @@ O Response Builder continua completamente independente do AI Engine.
 
 ---
 
-### Exemplo 3
+## Exemplo 3
 
 Fluxo:
 

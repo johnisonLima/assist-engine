@@ -116,7 +116,7 @@ Novos contratos poderão ser adicionados à arquitetura sempre que representarem
 
 Os contratos `Result[T]` e `ToolResult` são distintos; suas definições principais estão em [Core Execution Contracts](../../09-core-execution-contracts.md) e [Tool Result Contract](../../10-tool-result-contract.md).
 
-### Fluxos de dados, não dependências
+## Fluxos de dados, não dependências
 
 O fluxo geral de execução é `Orchestrator → Decision Engine → Executor selecionado → Result → Orchestrator → ResponseBuilder`. O Orchestrator coordena e encaminha o resultado por contrato.
 

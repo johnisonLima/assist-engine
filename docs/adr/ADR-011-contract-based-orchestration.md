@@ -1,10 +1,10 @@
 # Decisão 011
 
-### Título
+## Título
 
 Orquestração baseada em contratos
 
-### Contexto
+## Contexto
 
 O Orchestrator é responsável por coordenar o fluxo de execução do Assist Engine, determinando quais componentes participarão do processamento de cada requisição e como eles serão utilizados.
 
@@ -12,7 +12,7 @@ Caso o Orchestrator conheça implementações concretas, ele se tornará forteme
 
 Para preservar a modularidade do sistema, o Orchestrator deve depender apenas de contratos bem definidos, permitindo que diferentes implementações sejam utilizadas sem alterar sua lógica de coordenação.
 
-### Alternativas consideradas
+## Alternativas consideradas
 
 **1. Coordenar utilizando implementações concretas**
 
@@ -26,7 +26,7 @@ Alguns componentes são acessados por contratos, enquanto outros são utilizados
 
 O Orchestrator depende apenas de interfaces e contratos, delegando a resolução das implementações ao mecanismo de composição da aplicação.
 
-### Decisão
+## Decisão
 
 O Assist Engine adotará uma **orquestração baseada em contratos**.
 
@@ -43,9 +43,9 @@ A resolução das implementações será responsabilidade da camada de composiç
 
 Esse princípio aplica-se a todos os componentes coordenados pelo Orchestrator, incluindo PipelineSteps, Tools, Providers, Engines, Agentes e quaisquer futuras extensões da plataforma.
 
-### Consequências
+## Consequências
 
-#### Positivas
+### Positivas
 
 ✔ Redução do acoplamento entre o Orchestrator e os componentes do sistema.
 
@@ -59,7 +59,7 @@ Esse princípio aplica-se a todos os componentes coordenados pelo Orchestrator, 
 
 ✔ Facilidade para incorporar novos componentes ao sistema sem alterações no Orchestrator.
 
-#### Negativas
+### Negativas
 
 ✖ Exige contratos claros e estáveis entre os componentes.
 

@@ -1,16 +1,16 @@
 # Decisão 003
 
-### Título
+## Título
 
 FastAPI como framework da aplicação
 
-### Contexto
+## Contexto
 
 O Assist Engine necessita expor APIs para integração com aplicações clientes, além de fornecer uma base sólida para orquestração, execução de pipelines, gerenciamento de ferramentas e comunicação com provedores externos.
 
 O framework adotado deve oferecer alto desempenho, tipagem nativa, boa integração com o ecossistema Python e suporte à documentação automática das APIs, reduzindo o esforço de desenvolvimento e manutenção.
 
-### Alternativas consideradas
+## Alternativas consideradas
 
 **1. Flask**
 
@@ -24,7 +24,7 @@ Framework completo para aplicações web, porém fornece diversos recursos que n
 
 Framework moderno baseado em ASGI, com suporte nativo à tipagem, programação assíncrona, validação automática de dados e geração de documentação OpenAPI.
 
-### Decisão
+## Decisão
 
 O Assist Engine adotará o **FastAPI** como framework para exposição de APIs.
 
@@ -34,9 +34,9 @@ As regras de negócio e a lógica de orquestração permanecerão no Core da apl
 
 O uso do FastAPI não deve influenciar a organização interna do Core, permitindo sua substituição por outro framework, caso necessário, sem impactos significativos na arquitetura.
 
-### Consequências
+## Consequências
 
-#### Positivas
+### Positivas
 
 ✔ Alto desempenho para processamento de requisições.
 
@@ -50,7 +50,7 @@ O uso do FastAPI não deve influenciar a organização interna do Core, permitin
 
 ✔ Mantém o framework restrito à camada de infraestrutura, preservando a independência do Core.
 
-#### Negativas
+### Negativas
 
 ✖ Dependência da infraestrutura ASGI para aproveitar todos os recursos do framework.
 

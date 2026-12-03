@@ -1,10 +1,10 @@
 # Decisão 002
 
-### Título
+## Título
 
 Arquitetura Hexagonal
 
-### Contexto
+## Contexto
 
 O Assist Engine foi concebido para ser um mecanismo de orquestração reutilizável, extensível e independente de tecnologias específicas. Sua responsabilidade é coordenar o fluxo de execução entre diferentes componentes, como ferramentas, provedores, modelos de IA e módulos de domínio.
 
@@ -12,7 +12,7 @@ Uma arquitetura fortemente acoplada aos frameworks ou às tecnologias externas d
 
 É necessário que as regras centrais do sistema permaneçam isoladas da infraestrutura, permitindo que novas integrações sejam adicionadas sem impactar o núcleo da aplicação.
 
-### Alternativas consideradas
+## Alternativas consideradas
 
 **1. Arquitetura em Camadas (Layered Architecture)**
 
@@ -26,7 +26,7 @@ Permitir que o framework defina a organização da aplicação e a comunicação
 
 Isolar o Core por meio de portas (contratos) e adaptadores (implementações), permitindo que toda comunicação com o ambiente externo ocorra através de interfaces bem definidas.
 
-### Decisão
+## Decisão
 
 O Assist Engine adotará a **Arquitetura Hexagonal (Ports and Adapters)** como padrão arquitetural.
 
@@ -46,9 +46,9 @@ Entre os componentes que deverão ser implementados como adaptadores estão:
 
 Essa separação garante que mudanças em tecnologias ou fornecedores não impactem a lógica central da aplicação.
 
-### Consequências
+## Consequências
 
-#### Positivas
+### Positivas
 
 ✔ Isolamento do Core em relação à infraestrutura.
 
@@ -62,7 +62,7 @@ Essa separação garante que mudanças em tecnologias ou fornecedores não impac
 
 ✔ Arquitetura preparada para evolução e extensibilidade.
 
-#### Negativas
+### Negativas
 
 ✖ A quantidade de interfaces e adaptadores aumenta em comparação a arquiteturas mais simples.
 

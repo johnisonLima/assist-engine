@@ -1,10 +1,10 @@
 # Decisão 004
 
-### Título
+## Título
 
 Abstração de Provedores de Inteligência Artificial
 
-### Contexto
+## Contexto
 
 O Assist Engine utiliza Modelos de Linguagem (LLMs) para executar tarefas que não podem ser resolvidas por mecanismos determinísticos.
 
@@ -12,7 +12,7 @@ Existem diversos provedores de IA disponíveis no mercado, cada um com APIs, for
 
 Acoplar o Core diretamente a um provedor específico reduziria a flexibilidade da arquitetura, dificultando substituições, testes e a adoção de novos modelos ao longo do tempo.
 
-### Alternativas consideradas
+## Alternativas consideradas
 
 **1. Utilizar um único provedor de IA**
 
@@ -26,7 +26,7 @@ Cada funcionalidade implementaria sua própria integração com o provedor de IA
 
 O Core depende apenas de um contrato comum, enquanto cada provedor implementa esse contrato por meio de um adaptador específico.
 
-### Decisão
+## Decisão
 
 O Assist Engine adotará uma **abstração de provedores de Inteligência Artificial**.
 
@@ -38,9 +38,9 @@ Essa abordagem permite integrar diferentes provedores, como OpenAI, Anthropic, G
 
 A seleção do provedor a ser utilizado será responsabilidade da camada de configuração ou da lógica de orquestração, nunca do Core.
 
-### Consequências
+## Consequências
 
-#### Positivas
+### Positivas
 
 ✔ Independência em relação a fornecedores específicos.
 
@@ -54,7 +54,7 @@ A seleção do provedor a ser utilizado será responsabilidade da camada de conf
 
 ✔ Alinhamento com a Arquitetura Hexagonal e o Dependency Inversion Principle (DIP).
 
-#### Negativas
+### Negativas
 
 ✖ Necessidade de manter adaptadores para cada provedor suportado.
 

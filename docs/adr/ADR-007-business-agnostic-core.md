@@ -1,10 +1,10 @@
 # Decisão 007
 
-### Título
+## Título
 
 O Core não possui conhecimento sobre domínios de negócio
 
-### Contexto
+## Contexto
 
 O Assist Engine foi concebido para ser um motor de assistência reutilizável, capaz de atender diferentes aplicações e contextos sem depender de um domínio específico.
 
@@ -12,7 +12,7 @@ Ao incorporar regras ou conceitos de negócio diretamente no Core, sua reutiliza
 
 Para garantir flexibilidade e facilitar a evolução do projeto, é necessário separar claramente a infraestrutura do Assist Engine das implementações de domínio.
 
-### Alternativas consideradas
+## Alternativas consideradas
 
 **1. Incorporar regras de negócio no Core**
 
@@ -26,7 +26,7 @@ Algumas abstrações de negócio seriam compartilhadas entre o Core e os módulo
 
 O Core fornece apenas a infraestrutura necessária para execução do Assist Engine, enquanto todo conhecimento de negócio permanece em módulos externos.
 
-### Decisão
+## Decisão
 
 O Core do Assist Engine **não deve possuir conhecimento sobre qualquer domínio de negócio**.
 
@@ -47,9 +47,9 @@ Todo conceito relacionado ao domínio da aplicação — como entidades, regras 
 
 O Core deve depender apenas de abstrações, nunca de implementações de domínio, preservando sua independência e reutilização.
 
-### Consequências
+## Consequências
 
-#### Positivas
+### Positivas
 
 ✔ O Core torna-se reutilizável em diferentes projetos e domínios.
 
@@ -63,7 +63,7 @@ O Core deve depender apenas de abstrações, nunca de implementações de domín
 
 ✔ Alinhamento com os princípios da Clean Architecture e do Dependency Inversion Principle (DIP).
 
-#### Negativas
+### Negativas
 
 ✖ Exige maior disciplina para impedir que regras de negócio migrem para o Core.
 

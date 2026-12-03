@@ -1,10 +1,10 @@
 # Decisão 006
 
-### Título
+## Título
 
 Sistema de Tools
 
-### Contexto
+## Contexto
 
 O Assist Engine precisa executar diferentes capacidades técnicas durante o processamento de uma requisição, como consultar informações, acessar serviços externos, manipular arquivos, executar modelos de IA ou interagir com outros sistemas.
 
@@ -12,7 +12,7 @@ Essas capacidades devem ser reutilizáveis, independentes da lógica de negócio
 
 Sem um mecanismo padronizado, diferentes partes da aplicação poderiam implementar integrações de maneiras distintas, aumentando o acoplamento e dificultando a manutenção.
 
-### Alternativas consideradas
+## Alternativas consideradas
 
 **1. Implementar integrações diretamente no Core**
 
@@ -26,7 +26,7 @@ Cada fluxo de execução ou módulo implementaria suas próprias integrações c
 
 Todas as capacidades técnicas seriam encapsuladas em Tools independentes, acessadas por meio de contratos bem definidos e coordenadas pelo fluxo da aplicação.
 
-### Decisão
+## Decisão
 
 O Assist Engine adotará um **Sistema de Tools** como mecanismo padrão para disponibilizar capacidades técnicas ao sistema.
 
@@ -40,9 +40,9 @@ O Orchestrator global coordena o fluxo da aplicação por contratos; não seleci
 
 Novas capacidades deverão ser adicionadas por meio da criação de novas Tools, sem necessidade de alterar o Core ou as Tools existentes.
 
-### Consequências
+## Consequências
 
-#### Positivas
+### Positivas
 
 ✔ Padronização das capacidades técnicas do sistema.
 
@@ -56,7 +56,7 @@ Novas capacidades deverão ser adicionadas por meio da criação de novas Tools,
 
 ✔ Arquitetura extensível e alinhada aos princípios SOLID e à Arquitetura Hexagonal.
 
-#### Negativas
+### Negativas
 
 ✖ A criação de uma Tool para cada capacidade aumenta a quantidade de componentes do projeto.
 
@@ -64,7 +64,7 @@ Novas capacidades deverão ser adicionadas por meio da criação de novas Tools,
 
 ✖ É necessário manter contratos bem definidos para garantir a interoperabilidade entre as Tools e o restante da arquitetura.
 
-### Decisões relacionadas
+## Decisões relacionadas
 
 - **ADR-010 — Tools como capacidades:** complementa esta decisão e define Tools, ToolFlows e Tool Engine como estratégia especializada de execução, incluindo a seleção e coordenação interna de capacidades.
 - **ADR-013 — ToolInvocationPort:** complementa esta decisão ao definir como Business Modules podem invocar Tools individuais sem depender do Tool Engine ou de implementações concretas.
