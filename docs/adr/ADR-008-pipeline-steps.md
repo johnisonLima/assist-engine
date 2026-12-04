@@ -35,9 +35,10 @@ Cada PipelineStep deve obrigatoriamente:
 - possuir responsabilidade única;
 - ser independente dos demais;
 - executar apenas uma tarefa técnica;
-- receber a mesma requisição compartilhada entre todas as etapas;
-- enriquecer essa requisição adicionando apenas as informações sob sua responsabilidade;
-- devolver a mesma instância da requisição enriquecida para a próxima etapa;
+- receber o `Context` compartilhado entre as etapas;
+- enriquecer o `Context` adicionando apenas as informações sob sua responsabilidade;
+- devolver uma nova instância de `Context` quando houver modificações, ou a mesma instância quando não houver;
+- não receber nem modificar `Request` como objeto de processamento;
 - não interromper o fluxo arquitetural, salvo em situações excepcionais, como falhas de autenticação, autorização, validações impeditivas ou erros irrecuperáveis.
 
 Os PipelineSteps não devem conhecer a implementação dos demais PipelineSteps, apenas o contrato do pipeline.
@@ -64,7 +65,7 @@ A ordem de execução será definida pela composição do pipeline e não por de
 
 ✔ Arquitetura compatível com os princípios SOLID, especialmente o Single Responsibility Principle (SRP) e o Open/Closed Principle (OCP).
 
-✔ Pipeline previsível, onde cada etapa apenas enriquece a requisição antes de encaminhá-la à próxima.
+✔ Pipeline previsível, onde cada etapa enriquece o `Context` antes de encaminhá-lo à próxima.
 
 ### Negativas
 
@@ -72,4 +73,4 @@ A ordem de execução será definida pela composição do pipeline e não por de
 
 ✖ A definição da ordem correta do pipeline passa a ser responsabilidade da composição arquitetural.
 
-✖ Algumas funcionalidades poderão exigir o compartilhamento de informações na requisição enriquecida, exigindo cuidado na definição do contrato do objeto de contexto.
+✖ Algumas funcionalidades poderão exigir o compartilhamento de informações no `Context` enriquecido, exigindo cuidado na definição de seu contrato.

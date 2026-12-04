@@ -25,11 +25,12 @@ Resultados controlados da execução são representados por uma variante de `Res
 
 ## 2. Request
 
-`Request` é a entrada da estratégia selecionada e representa a solicitação preparada para processamento pelo Core. A estrutura e os campos exatos ainda não estão formalizados.
+`Request` é a entrada da estratégia selecionada e representa a solicitação preparada para processamento pelo Core. Sua estrutura conceitual contém:
 
-Conforme a ADR-014, `Request` pode conter a mensagem e identificadores internos validados. No contexto de continuidade, somente o `interaction_id` validado pela Application Layer entra em `Request`. A referência externa de continuidade, a identidade do participante e os dados utilizados para validar a conversa não são incorporados ao contrato por essa decisão. A estrutura e os campos exatos de `Request` permanecem pendentes de formalização.
+- `message`, obrigatório;
+- `interaction_id`, opcional e presente somente quando houver uma interação previamente validada pela Application Layer.
 
-`Request` não contém `Context`, histórico conversacional, estado operacional persistido do Interaction Lifecycle ou `continuation_reference` externa ainda não validada. A referência de continuidade deve ser validada pela aplicação antes de entrar no fluxo de execução.
+`Request` não contém `conversation_id`, `execution_id`, identificador de deduplicação, campo genérico `metadata`, `request_id`, `correlation_id`, `trace_id` ou timestamps. Também não contém `Context`, histórico conversacional, estado operacional persistido do Interaction Lifecycle, `participant_id` nem `continuation_reference`. O Adapter fornece a referência externa de continuidade e a Application Layer a valida e associa à conversa e ao participante antes de encaminhar somente o `interaction_id` validado. O identificador de deduplicação pertence à Application Layer / Interaction Lifecycle e é distinto de `Message.id`.
 
 ## 3. Context
 
@@ -104,7 +105,7 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 
 ## 8. Pontos pendentes de definição
 
-- Campos exatos e estrutura concreta de `Request`.
+- Representação estrutural concreta e tipagem de `Request`.
 - Tipo, campos e estrutura dos metadados obrigatórios de execução.
 - Campos específicos das variantes de `Result` ainda não aprovados.
 - Detalhes de como exceções inesperadas são tratadas em cada fronteira, sem convertê-las automaticamente em `Result`.

@@ -70,15 +70,17 @@ Representa a mensagem recebida de um canal de comunicação.
 
 A partir desse momento, o Core deixa de conhecer o canal de origem.
 
+`Message.id` identifica internamente a entidade Message. É distinto do identificador da mensagem recebida na origem, usado pela Application Layer / Interaction Lifecycle para deduplicação; esse identificador de origem não integra `Request`.
+
 ---
 
 ## Request
 
 Representa a solicitação que será processada pelo Core.
 
-É preparada a partir da `Message` com as informações necessárias à execução. O Executor recebe `Request` e `Context` como argumentos independentes; `Request` não contém `Context`.
+É preparada a partir da `Message` com as informações necessárias à execução. Sua estrutura conceitual contém `message`, obrigatório, e `interaction_id`, opcional, somente quando houver uma interação previamente validada pela Application Layer. O Executor recebe `Request` e `Context` como argumentos independentes; `Request` não contém `Context`.
 
-Os campos exatos de `Request` permanecem pendentes de formalização. No contexto de continuidade, consulte o contrato principal para os identificadores internos validados admitidos.
+`Request` não contém `conversation_id`, `execution_id`, identificador de deduplicação, campo genérico `metadata`, `request_id`, `correlation_id`, `trace_id`, timestamps, `participant_id`, `continuation_reference`, histórico conversacional ou estado persistido. A Application Layer valida a referência externa fornecida pelo Adapter e encaminha somente o `interaction_id` validado. O contrato principal detalha esses limites.
 
 ---
 
