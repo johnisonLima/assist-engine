@@ -144,7 +144,7 @@ Esse princípio favorece extensibilidade e reutilização.
 
 ## ToolFlows
 
-Um ToolFlow compõe Tools em sequência linear e sequencial. Cada etapa referencia explicitamente uma Tool; mapeamentos de parâmetros e dependências entre etapas são declarados explicitamente. A consolidação dos resultados é estrutural e determinística. Na versão inicial, não há ramificações, condições ou ToolFlows aninhados. Se uma etapa falhar, as etapas seguintes não são executadas.
+Um ToolFlow compõe Tools em sequência linear e sequencial. Cada etapa referencia explicitamente uma Tool; mapeamentos de parâmetros e dependências entre etapas são declarados explicitamente. A consolidação dos resultados é estrutural e determinística. Na versão inicial, não há ramificações, condições ou ToolFlows aninhados. Se uma etapa falhar após as tentativas permitidas para ela, as etapas seguintes não são executadas. O retry, quando permitido, ocorre somente na etapa que falhou; etapas anteriores concluídas não são repetidas e não há retry automático do ToolFlow inteiro. A política e os critérios de segurança estão definidos na [ADR-016](../../adr/ADR-016-tool-retry-policy.md).
 
 ---
 
@@ -246,7 +246,7 @@ Entre elas:
 * políticas de autorização;
 * métricas individuais;
 * timeout por Tool;
-* retry configurável;
+* implementação das configurações de retry aprovadas para Tools e etapas de ToolFlow, conforme a [ADR-016](../../adr/ADR-016-tool-retry-policy.md);
 * execução assíncrona;
 * monitoramento de desempenho.
 

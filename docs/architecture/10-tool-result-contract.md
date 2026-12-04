@@ -27,7 +27,7 @@ Representa uma falha técnica ou esperada de invocação da Tool e contém:
 
 - `code` — código da falha;
 - `message` — mensagem da falha;
-- `retryable` — indicação de retryabilidade.
+- `retryable` — indica se esta falha específica é elegível para uma nova tentativa. Não declara se a operação é segura para repetição.
 
 Os tipos concretos desses campos e quaisquer campos adicionais não estão especificados neste contrato. A ADR-013 identifica códigos estáveis para falhas esperadas de invocação e validação, incluindo Tool inexistente e parâmetros inválidos.
 
@@ -51,13 +51,11 @@ O Business Module recebe e interpreta `ToolResult` conforme suas próprias regra
 
 ## 4. Retry
 
-A política de retry pertence ao subsistema compartilhado de Tools e se aplica tanto a chamadas do Tool Engine quanto àquelas feitas por `ToolInvocationPort`.
+A política de retry pertence ao subsistema compartilhado de Tools e se aplica tanto a chamadas do Tool Engine quanto àquelas feitas por `ToolInvocationPort`. Os critérios aprovados, incluindo a separação entre segurança da operação e elegibilidade da falha, estão na [ADR-016 — Política de Retry do Subsistema de Tools](../adr/ADR-016-tool-retry-policy.md).
 
-- Retry automático fica desabilitado por padrão quando não configurado.
-- A Tool declara a retryabilidade de suas falhas.
-- O subsistema de Tools aplica a política; Business Modules não implementam retry próprio.
-- Falhas esperadas de invocação e validação, como Tool inexistente ou parâmetros inválidos, não executam a Tool e não provocam retry.
-- Repetições devem respeitar a segurança e a idempotência da operação.
+Uma nova tentativa exige política habilitada, operação comprovadamente segura para repetição, falha específica elegível e ausência de outra condição de insegurança. Retry fica desabilitado por padrão. Falhas de validação e invocações inválidas não provocam retry, e exceções inesperadas não são automaticamente consideradas recuperáveis. Business Modules não implementam retry próprio.
+
+Em ToolFlows, a tentativa limita-se à etapa que falhou; etapas anteriores concluídas não são repetidas e não há retry automático do fluxo inteiro. A configuração específica da etapa prevalece sobre a configuração da Tool, seguida pelo padrão desabilitado. Configuração não substitui a comprovação de segurança nem a elegibilidade da falha.
 
 ## 5. Distinção em relação a Result
 
@@ -78,6 +76,7 @@ As definições deste documento não afirmam implementação existente. O reposi
 
 - Estrutura concreta do tipo base ou união de `ToolResult`.
 - Tipos concretos de `ToolFailureResult.code`, `message` e `retryable`.
+- Representação da declaração de segurança da Tool, semântica detalhada de `retryable`, limites e temporização das tentativas, origem e armazenamento de configurações, resultado após esgotamento e detalhes internos do mecanismo compartilhado, conforme pendências da [ADR-016](../adr/ADR-016-tool-retry-policy.md).
 - Tipos concretos de `ToolSuccessResult[T].data` além da parametrização genérica e sua opcionalidade.
 - Campos ou metadados adicionais, caso venham a ser necessários e aprovados.
 
