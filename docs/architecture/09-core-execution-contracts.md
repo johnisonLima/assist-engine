@@ -21,7 +21,17 @@ O Decision Engine seleciona a estratégia. O Orchestrator coordena o fluxo por c
 
 ### Resultados e exceções
 
-Resultados controlados da execução são representados por uma variante de `Result`. Exceções inesperadas de programação ou infraestrutura não são variantes de `Result`; seguem o mecanismo geral de tratamento de exceções. Este contrato não define uma política nova de conversão de exceções inesperadas em resultados controlados.
+Resultados controlados da execução são representados por uma variante de `Result`. Exceções inesperadas de programação ou infraestrutura não são variantes de `Result`.
+
+A classificação pertence ao componente que conhece a operação e seu contrato. Somente falhas previstas, reconhecidas explicitamente e tratadas podem ser convertidas em `ControlledFailureResult`, quando o contrato determinar essa representação. A conversão ocorre no componente responsável pelo tratamento. A Application Layer não infere a natureza de uma exceção desconhecida; o Orchestrator não converte exceções genericamente.
+
+Um componente pode capturar uma exceção para executar uma ação necessária sob sua responsabilidade, como liberar um claim ou preservar/atualizar estado. Sem tratamento explícito, a exceção propaga-se pela cadeia de execução, preservando sua causa original. A fronteira externa da Application Layer fica no ponto de entrada da aplicação, acima do Orchestrator, e protege o fluxo geral de atendimento, inclusive execuções sem interação persistida.
+
+Uma falha deve ter um único registro principal. O componente que trata a falha registra o evento; a fronteira externa registra falhas que ainda não possuam registro principal. Um componente que já registrou a falha durante captura contextual não deve provocar um segundo registro principal na fronteira. O registro feito pelo Pipeline é o registro principal da falha da etapa e não deve ser repetido pela fronteira externa. O mecanismo técnico para identificar registros anteriores permanece pendente de implementação.
+
+Traceback e causa original devem ser preservados, inclusive em casos de wrapping. Identificadores disponíveis, como `interaction_id` e `execution_id`, devem ser incluídos quando aplicáveis. Mensagens, credenciais, tokens e referências de continuidade não devem ser registrados indiscriminadamente. Falhas no mecanismo de logging não podem mascarar a exceção original nem interromper sua propagação. A observabilidade é independente do armazenamento operacional.
+
+Quando uma exceção inesperada alcançar a fronteira externa, esta a captura para impedir que escape sem controle do processo de atendimento e a registra somente se ainda não houver registro principal. Não a converte em `Result` ou `ControlledFailureResult`, não expõe traceback, detalhes técnicos ou informações internas ao usuário e retorna uma resposta técnica genérica e segura quando o contrato do canal permitir. Não tenta repetir automaticamente a execução nem altera diretamente estado gerenciado pelo Interaction Lifecycle. A resposta genérica não significa que a interação foi encerrada.
 
 ## 2. Request
 
@@ -123,7 +133,7 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 - Representação estrutural concreta e tipagem de `Request`.
 - Campos concretos e estrutura de `metadata`, mantendo sua tipagem explícita e sem recipiente genérico.
 - Detalhes de representação dos tipos das variantes, além das propriedades comuns e do `code` obrigatório de `ControlledFailureResult`.
-- Detalhes de como exceções inesperadas são tratadas em cada fronteira, sem convertê-las automaticamente em `Result`.
+- Detalhes de implementação das fronteiras, do mecanismo para identificar um registro principal anterior e dos mecanismos concretos de logging permanecem pendentes. Consequências específicas para o Lifecycle estão descritas em [Interaction Lifecycle](08-interaction-lifecycle.md).
 
 Esses pontos não devem ser preenchidos por inferência durante a implementação documental ou técnica.
 

@@ -136,6 +136,8 @@ Execution Lease aplica-se somente a interação persistida retomada e reivindica
 
 ## 9. Persistência e cenários de falha
 
+Para as regras gerais de classificação, captura, propagação, conversão em `ControlledFailureResult`, fronteira externa e logging, consulte [Core Execution Contracts](09-core-execution-contracts.md). Esta seção registra somente os efeitos das falhas sobre o estado operacional do Interaction Lifecycle.
+
 A persistência inicial é seletiva: somente quando interação precisa aguardar esclarecimento. Não se persistem todas as mensagens ou execuções.
 
 ### Falha ao persistir `AwaitingClarification`
@@ -194,9 +196,7 @@ O ponto de composição dos Decorators, a validação prévia e a estrutura do c
 
 ## 13. Observabilidade e segurança
 
-Operações permitem rastreabilidade sem exposição indevida. Registros relevantes incluem, quando disponíveis, `interaction_id`, `execution_id`, operação, código estável da falha e resultado da transição. Falhas de persistência, conflitos de claim, expiração de lease e necessidade de reconciliação devem ser observáveis.
-
-Logging é independente do armazenamento operacional. Conteúdo de mensagens, credenciais, referências de continuidade e outros dados sensíveis não devem ser incluídos indiscriminadamente.
+Operações do Lifecycle devem ser observáveis, incluindo falhas de persistência, conflitos de claim, expiração de lease e necessidade de reconciliação. Quando disponíveis e aplicáveis, os registros dessas operações incluem `interaction_id` e `execution_id`, seguindo as regras gerais de logging e segurança do [contrato de execução](09-core-execution-contracts.md). A observabilidade permanece independente do armazenamento operacional.
 
 ## 14. Decisões adiadas
 

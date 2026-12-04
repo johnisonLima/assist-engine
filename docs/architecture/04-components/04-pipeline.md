@@ -94,6 +94,8 @@ Ao finalizar, o Pipeline devolve ao Orchestrator o `Context` final produzido pel
 
 # 7. Funcionamento com PipelineSteps
 
+`Pipeline.execute` captura exceções lançadas por um `PipelineStep`, registra a falha e lança `PipelineStepError`, preservando a exceção original em `__cause__`. A execução das etapas seguintes é interrompida. Esse wrapping acrescenta contexto sobre a etapa que falhou; não representa recuperação nem tratamento da falha. Essa regra é específica do Pipeline e não deve ser generalizada para outros componentes. Se o logging falhar, isso não deve mascarar a exceção original nem interromper sua propagação.
+
 O Pipeline é composto por uma sequência ordenada de `PipelineStep` independentes. Cada `PipelineStep` executa uma responsabilidade técnica e retorna o `Context` que será recebido pela etapa seguinte.
 
 O Pipeline controla a ordem de execução e a propagação do `Context`.
