@@ -27,9 +27,9 @@ Memory Provider mantém responsabilidade sobre memória conversacional; Tool Eng
 | `execution_id` | Execução individual do Core; recuperação do mesmo claim cria novo ID. |
 | `continuation_reference` | Referência opaca a uma etapa de continuidade. |
 
-`Request` e `Context` são argumentos separados do Executor. `Request` contém a mensagem; seus campos exatos permanecem pendentes de formalização. No contexto de continuidade, somente o `interaction_id` validado pela Application Layer pode entrar em `Request`. `conversation_id`, `execution_id` e `continuation_reference` não são campos requeridos de `Request`; a referência externa de continuidade permanece fora do contrato. `Request` não contém `Context`, histórico conversacional ou estado operacional persistido do Lifecycle.
+`Request` e `Context` são argumentos independentes do Executor. `Request` contém `message`, obrigatória, e pode conter `interaction_id` somente quando a Application Layer tiver validado previamente a interação. `conversation_id`, `execution_id`, o identificador de deduplicação e `continuation_reference` não pertencem a `Request`; tampouco há campo genérico `metadata`, `request_id`, `correlation_id`, `trace_id` ou timestamps. O Adapter fornece a referência externa de continuidade; a Application Layer a valida e associa à conversa e ao participante, encaminhando apenas o `interaction_id` validado. O identificador de deduplicação pertence à Application Layer / Interaction Lifecycle e é distinto de `Message.id`. `Request` não contém `Context`, histórico conversacional ou estado operacional persistido do Lifecycle.
 
-`Context` é imutável e representa uma única execução. Componentes que precisam alterá-lo produzem uma nova instância; quando não há alteração necessária, podem retornar a mesma instância. Ele não representa histórico conversacional nem estado operacional persistido da interação.
+`Context` contém informações transitórias, explicitamente estruturadas e relevantes para a execução atual; permite compartilhá-las entre componentes quando necessário. É imutável: componentes retornam uma nova instância quando enriquecem as informações ou a mesma instância quando não há alteração. Não é memória, histórico conversacional, estado persistido ou recipiente genérico de dados. Sua estrutura concreta e seus campos ainda não estão aprovados.
 
 `participant_id` é normalizado pela integração confiável do canal, nunca aceito como confiável apenas por ter sido informado pelo usuário. Antes do claim, a aplicação valida conjuntamente `continuation_reference`, `conversation_id` e `participant_id`.
 
@@ -66,7 +66,7 @@ Transições incompatíveis com o estado ou baseadas em versão desatualizada s�
 
 ### 4.1 Primeira execução
 
-1. A aplicação constrói Request com identificadores internos validados e contexto de execução separado.
+1. A aplicação constrói `Request` com `message` e, quando houver interação previamente validada, `interaction_id`; constrói `Context` separadamente a partir das informações transitórias explicitamente fornecidas.
 2. A execução fica em `InExecution` somente enquanto processa, sem registro persistente.
 3. Se o resultado for terminal, não se cria registro operacional.
 4. Se produzir `NeedsInputResult`, Lifecycle persiste a interação em `AwaitingClarification`, associando uma referência à etapa.

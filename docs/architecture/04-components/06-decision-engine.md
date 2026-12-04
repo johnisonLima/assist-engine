@@ -92,18 +92,9 @@ Seu papel limita-se exclusivamente à tomada de decisão.
 
 # 5. Entradas
 
-O Decision Engine recebe uma requisição já preparada pelo Pipeline e encaminhada pelo Orchestrator.
+O Decision Engine recebe `Request` e `Context` como argumentos independentes, encaminhados pelo Orchestrator. `Request` contém a mensagem e, quando aplicável, o `interaction_id` validado; `Context` transporta informações transitórias explicitamente estruturadas que sejam necessárias à execução.
 
-Nesse momento, a requisição pode conter:
-
-* mensagem normalizada;
-* contexto da conversa;
-* informações do usuário;
-* memória recuperada;
-* metadados técnicos;
-* demais informações produzidas durante a preparação da requisição.
-
-Esses dados constituem a base para a tomada de decisão.
+O Decision Engine não presume que todas as informações necessárias à decisão estejam em `Context`. Pode obter informações adicionais por meio de dependências e contratos apropriados, sem atribuí-las automaticamente a `Request` ou `Context`. A estrutura concreta de `Context` e seus campos ainda não está aprovada.
 
 ---
 

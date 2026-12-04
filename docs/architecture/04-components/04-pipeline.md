@@ -14,36 +14,36 @@
 | Tipo          | Componente        |
 | Estado        | Estável           |
 | Introduzido   | Architecture v1.0 |
-| Depende de    | Adapter Layer     |
+| Depende de    | Contratos de Context e PipelineStep |
 | Utilizado por | Orchestrator      |
 
 ---
 
 # 1. Objetivo
 
-O Pipeline é responsável por preparar uma requisição para processamento pelo Core do Assist Engine.
+O Pipeline executa uma sequência ordenada de etapas técnicas sobre `Context`, sob coordenação do Orchestrator.
 
-Seu papel consiste em executar uma sequência ordenada de etapas técnicas que enriquecem, validam ou complementam a requisição antes que ela seja entregue ao Orchestrator.
+As etapas podem enriquecer, validar ou complementar as informações transitórias de execução transportadas pelo `Context`. Cada etapa recebe `Context` e devolve uma nova instância ou a mesma instância quando não houver alterações.
 
 O Pipeline não interpreta mensagens, não toma decisões e não executa regras de negócio.
 
-Sua responsabilidade limita-se exclusivamente à preparação da requisição.
+O Pipeline não recebe nem modifica `Request` como objeto de processamento de suas etapas. O Orchestrator coordena o Pipeline; o Pipeline não depende do Orchestrator.
 
 ---
 
 # 2. Papel na Arquitetura
 
-O Pipeline representa a última etapa da infraestrutura antes da entrada da requisição no Core.
+O Orchestrator coordena a execução do Pipeline no fluxo do Core. O Pipeline executa suas etapas técnicas sequencialmente sobre `Context` e não depende do Orchestrator.
 
 ```mermaid
 flowchart LR
 
-Adapter[Adapter Layer]
+Orchestrator
 --> Pipeline
---> Orchestrator
+--> PipelineSteps
 ```
 
-A partir do momento em que a requisição deixa o Pipeline, ela está completamente preparada para ser processada pelo Assist Engine.
+Essa relação representa coordenação arquitetural: não estabelece uma dependência do Pipeline em relação ao Orchestrator nem uma chamada direta do Adapter ao Pipeline.
 
 ---
 
@@ -51,11 +51,11 @@ A partir do momento em que a requisição deixa o Pipeline, ela está completame
 
 Compete exclusivamente ao Pipeline:
 
-* executar etapas técnicas de preparação;
-* enriquecer o contexto da requisição;
-* validar informações necessárias ao processamento;
-* inicializar recursos utilizados pelo Core;
-* garantir que toda requisição chegue ao Orchestrator em um estado consistente.
+* executar etapas técnicas sequencialmente;
+* propagar o `Context` retornado por cada etapa para a etapa seguinte;
+* enriquecer informações transitórias de execução quando necessário;
+* validar informações técnicas necessárias ao processamento;
+* inicializar recursos técnicos utilizados pelo Core.
 
 O Pipeline não altera o fluxo arquitetural nem interfere na estratégia de execução.
 
@@ -80,19 +80,15 @@ Sempre que alguma dessas necessidades surgir, a responsabilidade pertence ao Cor
 
 # 5. Entradas
 
-O Pipeline recebe exclusivamente o modelo interno produzido pelo Adapter Layer.
+O Pipeline recebe o `Context` inicial construído a partir de informações explicitamente fornecidas no fluxo coordenado pelo Orchestrator. Cada `PipelineStep` recebe `Context`; não recebe `Request` como objeto a ser processado ou enriquecido.
 
-Nesse momento a mensagem já foi normalizada e não possui mais qualquer dependência do canal de origem.
+`Request` e `Context` são argumentos independentes. A normalização da mensagem e as informações do canal pertencem às responsabilidades de entrada e do Adapter Layer, não ao objeto processado pelos PipelineSteps.
 
 ---
 
 # 6. Saídas
 
-Ao finalizar sua execução, o Pipeline entrega ao Orchestrator uma requisição completamente preparada para processamento.
-
-O formato da mensagem permanece o mesmo.
-
-O que muda é o contexto associado à requisição.
+Ao finalizar, o Pipeline devolve ao Orchestrator o `Context` final produzido pela sequência de etapas. O contrato geral mantém `Request` e `Context` como argumentos independentes; as etapas do Pipeline não alteram `Request`.
 
 ---
 
@@ -121,22 +117,18 @@ O fluxo completo continua documentado em `03-request-flow.md`.
 ```mermaid
 flowchart LR
 
-A[Entrada]
-
---> B[PipelineStep 1]
-
---> C[PipelineStep 2]
-
---> D[PipelineStep 3]
-
---> E[PipelineStep N]
-
---> F[Orchestrator]
+InitialContext[Context inicial]
+--> Step1[PipelineStep 1]
+--> Context1[Context retornado]
+--> Step2[PipelineStep 2]
+--> Context2[Context retornado]
+--> StepN[PipelineStep N]
+--> FinalContext[Context final]
 ```
 
 As etapas não conhecem umas às outras.
 
-Cada uma recebe a requisição, executa sua responsabilidade e a encaminha para a próxima.
+Cada etapa recebe uma instância imutável de `Context` e retorna uma nova instância quando a enriquece, ou a mesma instância quando não há modificações. O Pipeline encaminha o Context retornado à etapa seguinte. Este diagrama descreve a propagação interna de Context, não uma integração ponta a ponta implementada.
 
 Essa organização favorece modularidade, reutilização e facilidade de manutenção.
 
@@ -229,25 +221,26 @@ Essas responsabilidades pertencem exclusivamente ao Core.
 
 # 12. Ciclo de Vida
 
-O Pipeline participa apenas da preparação da requisição.
+O Pipeline participa da execução sequencial de etapas técnicas sobre `Context`, coordenado pelo Orchestrator.
 
 ```mermaid
 sequenceDiagram
 
-participant Adapter
-
-participant Pipeline
-
 participant Orchestrator
+participant Pipeline
+participant PipelineStep
 
-Adapter->>Pipeline: Requisição normalizada
+Orchestrator->>Pipeline: Context inicial
 
-Pipeline->>Pipeline: Executa etapas técnicas
+loop Etapas sequenciais
+    Pipeline->>PipelineStep: Context atual
+    PipelineStep-->>Pipeline: Context retornado
+end
 
-Pipeline->>Orchestrator: Requisição preparada
+Pipeline-->>Orchestrator: Context final
 ```
 
-Após encaminhar a requisição ao Orchestrator, o Pipeline encerra sua participação no processamento.
+O diagrama representa a coordenação arquitetural e a propagação de `Context`; não afirma que essa integração esteja implementada.
 
 ---
 
@@ -271,7 +264,7 @@ Essas regras preservam a simplicidade e previsibilidade do Pipeline.
 
 O Pipeline atua como a ponte entre a infraestrutura e o Core.
 
-Ele recebe uma requisição já normalizada pelo Adapter Layer, executa todas as preparações necessárias e entrega ao Orchestrator uma requisição pronta para processamento.
+O Orchestrator coordena o Pipeline, que executa etapas técnicas sobre `Context` e devolve o contexto resultante. O Pipeline não recebe nem transforma `Request`.
 
 Seu papel termina exatamente nesse ponto.
 
@@ -293,14 +286,14 @@ Entre elas:
 * cache de contexto;
 * mecanismos de recuperação em caso de falha.
 
-Essas evoluções permanecem restritas ao processo de preparação da requisição.
+Essas evoluções permanecem restritas à execução e composição das etapas técnicas do Pipeline.
 
 ---
 
 # 16. Considerações Finais
 
-O Pipeline garante que toda requisição chegue ao Core em condições adequadas para processamento.
+O Pipeline executa etapas técnicas sequenciais e propaga o `Context` retornado até devolvê-lo ao Orchestrator.
 
-Ao concentrar exclusivamente responsabilidades técnicas de preparação, preserva a separação entre infraestrutura e lógica arquitetural, mantendo o Assist Engine modular, previsível e de fácil evolução.
+Ao concentrar exclusivamente responsabilidades técnicas sobre `Context`, preserva a separação entre infraestrutura e lógica arquitetural, mantendo o Assist Engine modular, previsível e de fácil evolução.
 
 Sua existência permite que novas funcionalidades de infraestrutura sejam incorporadas ao sistema sem impactar o fluxo principal nem as decisões tomadas pelo Core.

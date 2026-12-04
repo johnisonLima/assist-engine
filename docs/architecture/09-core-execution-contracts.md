@@ -34,13 +34,21 @@ Resultados controlados da execução são representados por uma variante de `Res
 
 ## 3. Context
 
-`Context` representa o contexto de uma única execução do Core. É fornecido ao Executor como argumento separado de `Request`.
+`Context` representa informações transitórias, explicitamente estruturadas e relevantes para uma única execução do Core. Ele permite compartilhar informações necessárias ao processamento entre componentes. É fornecido ao Executor como argumento independente de `Request`; `Request` não contém `Context`.
 
-`Context` é imutável. Componentes que precisam alterar o contexto devem produzir uma nova instância, preservando a instância recebida. Quando não houver necessidade de alteração, o componente pode retornar a mesma instância.
+`Context` utiliza campos explícitos e tipados. Não é um recipiente genérico de dados, e uma coleção genérica como `Mapping[str, object]` não é o mecanismo padrão para transportar informações.
 
-`Context` não representa memória conversacional, não armazena estado operacional persistido do Interaction Lifecycle e não contém o contador `clarification_attempt`. A memória conversacional pertence à abstração definida na ADR-005; a continuidade pertence ao Interaction Lifecycle da Application Layer, conforme ADR-014.
+`Context` é imutável. Um componente, inclusive um `PipelineStep`, não modifica a instância recebida: retorna uma nova instância quando enriquece ou atualiza o contexto, e pode retornar a mesma instância quando não há modificações. O Pipeline propaga o Context retornado para a etapa seguinte.
 
-A estrutura interna definitiva de `Context` não está definida. A implementação atual é intencionalmente vazia.
+`Context` não é memória, histórico conversacional nem estado persistido. A memória conversacional pertence à abstração definida na ADR-005; o estado operacional de continuidade pertence ao Interaction Lifecycle da Application Layer, conforme ADR-014. `clarification_attempt` pertence ao `ToolEngineExecutionContext`, auxiliar e específico do Tool Engine. Política de retry permanece no subsistema de Tools, e configurações específicas permanecem sob responsabilidade dos componentes correspondentes.
+
+Resultados de Memory, RAG ou validações podem integrar o `Context` quando precisarem ser compartilhados na execução. Isso não os torna campos obrigatórios nem autoriza antecipar campos sem necessidade comprovada.
+
+### ContextBuilder
+
+O `ContextBuilder` constrói deterministicamente o `Context` inicial a partir de informações explicitamente fornecidas e as organiza conforme o contrato. Ele não consulta diretamente Memory, RAG, bancos de dados ou outros serviços externos, não valida continuidade e não recupera histórico.
+
+A estrutura concreta de `Context` e seus campos ainda não estão aprovados. A implementação atual é intencionalmente vazia.
 
 ## 4. Result[T]
 
@@ -97,7 +105,8 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 |---|---|
 | Executor e contrato geral de execução | Não implementados no código; a arquitetura aprovada inclui Business Modules entre os implementadores diretos. |
 | Request | Não implementado como modelo do Core. |
-| Context | Implementado como objeto imutável vazio. |
+| Context | Implementado como objeto imutável vazio, sem campos concretos. |
+| ContextBuilder | Implementado; sua implementação atual cria um Context vazio e não realiza a composição arquitetural de informações fornecidas. |
 | `Result[T]` e suas variantes | Não implementados. |
 | Response | Implementada; valida que `content` não seja vazio. |
 | ResponseBuilder | Implementação placeholder; recebe e retorna `Context`, divergindo do contrato arquitetural que recebe `Result` e produz `Response`. |

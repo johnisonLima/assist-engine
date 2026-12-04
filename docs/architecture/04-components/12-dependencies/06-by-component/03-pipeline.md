@@ -14,20 +14,19 @@ As regras aqui descritas complementam a documentação do componente, especifica
 
 # Visão Geral
 
-O Pipeline representa a última etapa da infraestrutura antes da entrada da requisição no Core.
-
-Sua posição arquitetural estabelece uma fronteira clara entre a preparação técnica da requisição e seu processamento funcional.
+O Pipeline executa etapas técnicas sequenciais sobre `Context`. O Orchestrator coordena sua execução; essa coordenação não significa que o Pipeline dependa do Orchestrator.
 
 ```mermaid
 flowchart LR
 
-Adapter["Adapter Layer"]
-
-Pipeline["Pipeline"]
-
 Orchestrator["Orchestrator"]
+Pipeline["Pipeline"]
+Steps["PipelineSteps"]
+Context["Context (contrato)"]
 
-Adapter --> Pipeline --> Orchestrator
+Orchestrator -. coordena .-> Pipeline
+Pipeline --> Steps
+Pipeline --> Context
 ```
 
 ---
@@ -36,15 +35,14 @@ Adapter --> Pipeline --> Orchestrator
 
 O Pipeline pode conhecer apenas os seguintes elementos.
 
-| Dependência                         | Tipo     | Justificativa                                        |
-| ----------------------------------- | -------- | ---------------------------------------------------- |
-| Adapter Layer                       | Direta   | Recebimento da requisição normalizada.               |
-| Orchestrator                        | Contrato | Encaminhamento da requisição preparada.              |
-| PipelineSteps                      | Contrato | Execução das etapas técnicas de preparação.          |
-| Modelos internos da requisição      | Contrato | Enriquecimento e validação da requisição.            |
-| Serviços técnicos de infraestrutura | Contrato | Operações técnicas necessárias durante a preparação. |
+| Relação/contrato                    | Tipo          | Justificativa                                                                  |
+| ----------------------------------- | ------------- | ------------------------------------------------------------------------------ |
+| Orchestrator                        | Coordenação   | Coordena a execução do Pipeline; não é dependência do Pipeline.                |
+| PipelineSteps                      | Contrato      | Execução sequencial das etapas técnicas sobre Context.                         |
+| `Context`                           | Contrato      | Entrada e saída imutável propagada entre as etapas.                            |
+| Serviços técnicos de infraestrutura | Contrato      | Operações técnicas necessárias durante o processamento de uma etapa.           |
 
-O Pipeline nunca deve depender de componentes responsáveis pelo processamento funcional da requisição.
+O Pipeline não recebe `Request` como objeto de processamento de seus PipelineSteps. `Request` e `Context` são argumentos independentes do fluxo geral de execução.
 
 ---
 
@@ -65,25 +63,17 @@ Essas restrições preservam a separação entre preparação técnica e process
 
 ---
 
-# Comunicação Permitida
+# Coordenação e comunicação interna
 
-O Pipeline comunica-se exclusivamente com os componentes imediatamente adjacentes ao fluxo arquitetural.
+O Orchestrator coordena a chamada ao Pipeline. O Pipeline não chama o Orchestrator e não possui dependência direta dele.
 
 ```mermaid
 flowchart LR
 
-Adapter
-
-<-->
-
-Pipeline
-
-<-->
-
-Orchestrator
+Orchestrator --> Pipeline --> PipelineSteps
 ```
 
-Internamente, comunica-se apenas com seus próprios PipelineSteps.
+Internamente, o Pipeline comunica-se com seus PipelineSteps e propaga o Context retornado de cada etapa para a próxima.
 
 Nenhuma comunicação direta com executores é permitida.
 
@@ -99,13 +89,6 @@ Exemplos:
 Pipeline
         │
         ▼
-IOrchestrator
-```
-
-```text
-Pipeline
-        │
-        ▼
 PipelineStep
 ```
 
@@ -113,35 +96,34 @@ PipelineStep
 PipelineStep
         │
         ▼
-Request
+Context (recebe e retorna)
 ```
 
-Os PipelineSteps nunca devem conhecer uns aos outros.
+O Orchestrator depende do contrato de coordenação do Pipeline; não se afirma uma dependência do Pipeline em relação a um contrato do Orchestrator. Os PipelineSteps nunca devem conhecer uns aos outros.
 
-Cada PipelineStep comunica-se apenas com o Pipeline por meio do contrato estabelecido.
+Cada PipelineStep recebe uma instância imutável de `Context` e retorna uma nova instância quando houver enriquecimento, ou a mesma instância quando não houver alterações.
 
 ---
 
 # Fluxo Arquitetural
 
-O Pipeline recebe uma requisição normalizada, executa suas etapas técnicas e entrega a requisição preparada ao Orchestrator.
+O Orchestrator inicia a execução do Pipeline com o Context inicial. O Pipeline executa as etapas e devolve o Context final ao Orchestrator.
 
 ```mermaid
 flowchart LR
 
-Adapter --> Pipeline -->
-
-PipelineStep1["PipelineStep 1"] -->
-
-PipelineStep2["PipelineStep 2"] -->
-
-PipelineStepN["PipelineStep N"] -->
-
-Orchestrator
+Orchestrator --> Pipeline
+Pipeline --> Step1["PipelineStep 1"]
+Step1 --> Context1["Context retornado"]
+Context1 --> Step2["PipelineStep 2"]
+Step2 --> Context2["Context retornado"]
+Context2 --> StepN["PipelineStep N"]
+StepN --> FinalContext["Context final"]
+FinalContext --> Orchestrator
 
 ```
 
-Após encaminhar a requisição ao Core, sua participação é encerrada.
+Após devolver o Context final ao Orchestrator, a execução sequencial do Pipeline se encerra. O diagrama representa coordenação e fluxo de dados arquiteturais, não uma integração já implementada.
 
 ---
 
@@ -163,9 +145,9 @@ Cada PipelineStep deve possuir responsabilidade única e executar exclusivamente
 
 # Justificativa Arquitetural
 
-O Pipeline concentra todas as responsabilidades técnicas necessárias para preparar uma requisição antes de sua entrada no Core.
+O Pipeline concentra as responsabilidades técnicas executadas por suas etapas sobre o Context, sem assumir a coordenação global que pertence ao Orchestrator.
 
-Ao limitar rigorosamente suas dependências, impede que decisões de negócio ou estratégias de execução sejam incorporadas às etapas de preparação.
+Ao limitar rigorosamente suas dependências, impede que decisões de negócio ou estratégias de execução sejam incorporadas às etapas técnicas.
 
 Essa separação preserva a simplicidade do componente e facilita sua evolução incremental por meio da adição ou remoção de PipelineSteps independentes.
 
@@ -175,7 +157,7 @@ Essa separação preserva a simplicidade do componente e facilita sua evolução
 
 Antes de adicionar uma nova dependência ao Pipeline, responda às seguintes perguntas:
 
-* Essa dependência participa da preparação técnica da requisição?
+* Essa dependência participa do processamento técnico de Context?
 * Ela pode ser implementada como um PipelineStep?
 * Ela introduz conhecimento sobre regras de negócio?
 * Ela toma alguma decisão arquitetural?
@@ -187,8 +169,8 @@ Caso alguma resposta seja positiva para as duas últimas perguntas, a dependênc
 
 # Considerações Finais
 
-O Pipeline deve permanecer um componente estritamente técnico, responsável apenas pela preparação da requisição.
+O Pipeline deve permanecer um componente estritamente técnico, responsável por executar etapas sequenciais e propagar Context.
 
-Ao limitar suas dependências aos elementos necessários para essa preparação, preserva a separação entre infraestrutura e Core, evita o crescimento indevido de responsabilidades e garante que toda decisão arquitetural continue concentrada nos componentes apropriados.
+Ao limitar suas dependências aos elementos necessários para essas etapas, preserva a separação entre infraestrutura e Core, evita o crescimento indevido de responsabilidades e garante que toda decisão arquitetural continue concentrada nos componentes apropriados.
 
 Essa disciplina é fundamental para manter o Assist Engine modular, previsível e alinhado aos princípios definidos na Architecture v1.0.
