@@ -2,7 +2,7 @@
 
 **Versão:** 1.0
 
-**Status:** Estável
+**Status da especificação arquitetural:** Estável
 
 ---
 
@@ -12,12 +12,14 @@
 | ------------- | ------------------------------------------- |
 | Categoria     | Core                                        |
 | Tipo          | Componente                                  |
-| Estado        | Estável                                     |
+| Estado da especificação | Estável                            |
 | Introduzido   | Architecture v1.0                           |
 | Depende de    | Pipeline, Decision Engine, Response Builder |
 | Utilizado por | Pipeline                                    |
 
 ---
+
+O status estável refere-se à especificação arquitetural deste componente. A implementação atual é mínima: recebe `Message` e `Context` e retorna uma confirmação `Response`; ainda não coordena o fluxo arquitetural descrito neste documento.
 
 # 1. Objetivo
 

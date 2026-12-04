@@ -2,7 +2,7 @@
 
 **Versão:** 1.0
 
-**Status:** Estável
+**Status da especificação arquitetural:** Estável
 
 ---
 
@@ -12,12 +12,14 @@
 | ------------- | ---------------------------------------- |
 | Categoria     | Core                                     |
 | Tipo          | Componente                               |
-| Estado        | Estável                                  |
+| Estado da especificação | Estável                         |
 | Introduzido   | Architecture v1.0                        |
 | Depende de    | `Result` e `Response`                   |
 | Utilizado por | Orchestrator                             |
 
 ---
+
+O status estável refere-se à especificação arquitetural. O contrato aprovado é `build(result: Result[T]) -> Response`; a implementação atual é um placeholder que recebe `Context` e retorna a mesma instância de `Context`.
 
 # 1. Objetivo
 

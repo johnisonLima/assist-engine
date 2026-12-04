@@ -102,21 +102,21 @@ O Pipeline é composto por uma sequência ordenada de `PipelineStep` independent
 
 O Pipeline controla a ordem de execução e a propagação do `Context`.
 
-Em uma visão resumida do fluxo ponta a ponta — não da responsabilidade interna do Pipeline:
+O diagrama abaixo representa a arquitetura-alvo: o Orchestrator coordena o Context Builder, o Pipeline, o Decision Engine e o Response Builder. Não representa uma integração já implementada. O Pipeline executa suas etapas sequencialmente e não depende do Orchestrator. O desenho é conceitual e não pretende representar a sequência detalhada das chamadas internas.
 
 ```text
 Request
   ↓
-Context Builder
-  ↓
-PipelineStep 1 → PipelineStep 2 → ... → PipelineStep N
-  ↓
-Response Builder
+Orchestrator
+  ├── Context Builder
+  ├── Pipeline
+  ├── Decision Engine → Executor → Result
+  └── Response Builder
   ↓
 Response
 ```
 
-Essa representação simplificada omite a coordenação do Orchestrator e a estratégia de execução entre o Pipeline e o Response Builder. O fluxo completo está detalhado em `03-request-flow.md`.
+O fluxo completo continua documentado em `03-request-flow.md`.
 
 ```mermaid
 flowchart LR

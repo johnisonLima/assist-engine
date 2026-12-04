@@ -34,6 +34,8 @@ Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/test
 | Logging e exceções do Pipeline | Implementados | O Pipeline registra início, execução, falha e conclusão; expõe `PipelineError` e `PipelineStepError`. |
 | `system/src/main.py` | Demonstrativo | Exercita o Orchestrator e inclui uma verificação manual no arquivo de produção. |
 
+As definições arquiteturais de `Request`, `Executor`, `Result` e `ToolResult` ainda não possuem implementação concreta em `system/src/`.
+
 Não há implementação em `system/src/` de Communication/Adapter Layer, Decision Engine, Rule Engine, Tools/Tool Engine, AI Engine/provedores, memória, RAG, Business Modules, FastAPI ou Interaction Lifecycle. A existência de decisões arquiteturais para essas capacidades não significa que tenham sido implementadas.
 
 ## 4. Testes e validação
@@ -77,7 +79,6 @@ Os arquivos ADR-002 a ADR-011 que não exibem metadados explícitos de status/da
 | Média | Implementar a `ToolInvocationPort` e o mecanismo associado. | ADR-013 e ADR-010 aprovam a capacidade, mas registram arquitetura-alvo; não há implementação correspondente em `system/src/`. |
 | Média | Implementar a política compartilhada de retry e definir os detalhes deixados em aberto. | [ADR-016](adr/ADR-016-tool-retry-policy.md) formaliza os critérios; representação de segurança, tipagem de `retryable`, limites/temporização, origem e armazenamento de configuração e resultado após esgotamento permanecem pendentes. |
 | Média | Planejar a implementação do Interaction Lifecycle. | ADR-014 está aceita, mas Lifecycle, armazenamento e contratos conceituais não estão implementados. |
-| Média | Atualizar a documentação de estrutura para refletir a árvore atual. | [Estrutura do projeto](architecture/07-project-structure.md) descreve `contracts/` e `src/tests/`; o código atual usa `core/pipeline/` e os testes estão em `system/tests/`. |
 | Média | Decidir se Domain e Application precisam de cobertura automatizada específica. | Não há testes correspondentes em `system/tests/`; a verificação manual do Orchestrator está em `system/src/main.py`. |
 | Baixa | Remover ou realocar a verificação manual de teste do entry point. | `system/src/main.py` define e executa `test_orchestrator_processes_message()`. |
 
