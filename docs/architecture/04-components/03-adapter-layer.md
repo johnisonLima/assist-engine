@@ -73,6 +73,7 @@ Compete exclusivamente ao Adapter Layer:
 * converter respostas internas para o formato esperado pelo canal de comunicação;
 * abstrair diferenças entre plataformas externas;
 * preservar informações relevantes da requisição original;
+* transportar a `continuation_reference` e fornecer à Application Layer `channel_id`, `conversation_id`, `participant_id` normalizado por integração confiável e `source_message_id` da origem;
 * garantir que o restante da arquitetura trabalhe sempre com modelos padronizados.
 
 O Adapter Layer atua exclusivamente como tradutor entre dois mundos.
@@ -91,6 +92,7 @@ O Adapter Layer nunca deve:
 * construir respostas;
 * modificar a lógica de uma mensagem;
 * validar regras do domínio;
+* validar referências ou transições do Interaction Lifecycle;
 * acessar banco de dados.
 
 Sua responsabilidade termina assim que a conversão entre modelos é concluída.
@@ -125,6 +127,10 @@ Após a conversão, o Adapter Layer produz exclusivamente modelos internos perte
 Esses modelos são independentes do canal de origem e podem ser utilizados por qualquer componente do Core.
 
 Da mesma forma, durante o envio da resposta, o Adapter converte o modelo interno produzido pelo Response Builder para o formato esperado pela plataforma de destino.
+
+No fluxo de continuidade, o Adapter transporta a referência externa e os identificadores de origem à Application Layer. Não valida a `continuation_reference`, não consulta o Lifecycle nem persiste estado. A Application Layer valida a associação da referência com canal, conversa e participante antes de encaminhar somente o `interaction_id` validado ao Core.
+
+Quando a Application Layer indicar que uma mensagem de retomada é duplicada, o Adapter pode produzir uma resposta técnica específica do canal, se o contrato do canal permitir. A duplicidade não inicia nova execução nem gera resposta de negócio; o Adapter não decide estado nem reexecuta a solicitação.
 
 ---
 

@@ -21,13 +21,28 @@ Memory Provider mantém responsabilidade sobre memória conversacional; Tool Eng
 
 | Identificador | Uso |
 |---|---|
-| `message_id` | Mensagem individual. |
+| `Message.id` | Identificador interno de uma mensagem. |
 | `conversation_id` | Conversa estável dentro do canal. |
 | `interaction_id` | Interação lógica que pode atravessar execuções. |
 | `execution_id` | Execução individual do Core; recuperação do mesmo claim cria novo ID. |
 | `continuation_reference` | Referência opaca a uma etapa de continuidade. |
+| `source_message_id` | Identificador original da mensagem fornecido pelo canal, usado na chave de deduplicação. |
 
 `Request` e `Context` são argumentos independentes do Executor. `Request` contém `message`, obrigatória, e pode conter `interaction_id` somente quando a Application Layer tiver validado previamente a interação. `conversation_id`, `execution_id`, o identificador de deduplicação e `continuation_reference` não pertencem a `Request`; tampouco há campo genérico `metadata`, `request_id`, `correlation_id`, `trace_id` ou timestamps. O Adapter fornece a referência externa de continuidade; a Application Layer a valida e associa à conversa e ao participante, encaminhando apenas o `interaction_id` validado. O identificador de deduplicação pertence à Application Layer / Interaction Lifecycle e é distinto de `Message.id`. `Request` não contém `Context`, histórico conversacional ou estado operacional persistido do Lifecycle.
+
+### InteractionRecord e InteractionRepository
+
+`InteractionRecord` é o modelo conceitual do estado operacional persistido, não um schema físico. Reúne somente dados necessários ao Lifecycle; não armazena `Request`, `Context`, histórico conversacional completo nem resultados temporários de Tools. Seus dados conceituais são:
+
+- identidade e associação: `interaction_id`, `conversation_id`, `participant_id` e `status`;
+- concorrência e tempos: `version`, `created_at`, `updated_at` e `expires_at`;
+- esclarecimento: `clarification_id` e `clarification_attempt`;
+- execução retomada: `lease_id`, `lease_expires_at`, `execution_started_at` e `execution_reference`;
+- continuidade e deduplicação: `continuation_reference` e `processed_message_ids`.
+
+`processed_message_ids` pode residir em uma estrutura de deduplicação separada do `InteractionRecord`. Essa estrutura associa os registros à chave obrigatória `channel_id + conversation_id + source_message_id`; `channel_id` não é campo obrigatório do `InteractionRecord`. O valor de `continuation_reference` é representado conceitualmente no estado, mas somente seu hash é armazenado. `execution_reference` aponta para informações necessárias à reconstrução da execução; o Lifecycle não passa a ser proprietário dessas informações. O identificador de origem usado na deduplicação é `source_message_id`, não `Message.id`.
+
+`InteractionRepository` é um port da Application Layer. Garante persistência e atomicidade das operações solicitadas, mas não implementa regras de transição, políticas de negócio, retry ou recuperação. O Lifecycle/Application Layer decide quais transições solicitar e interpreta os resultados do Repository.
 
 `Context` contém informações transitórias, explicitamente estruturadas e relevantes para a execução atual; permite compartilhá-las entre componentes quando necessário. É imutável: componentes retornam uma nova instância quando enriquecem as informações ou a mesma instância quando não há alteração. Não é memória, histórico conversacional, estado persistido ou recipiente genérico de dados. Sua estrutura concreta e seus campos ainda não estão aprovados.
 
@@ -62,6 +77,10 @@ Transições permitidas:
 
 Transições incompatíveis com o estado ou baseadas em versão desatualizada são rejeitadas. As variantes de `Result` encerram a execução atual; nenhuma variante, isoladamente, determina o encerramento da interação. O Lifecycle decide a transição conforme o estado e as regras aplicáveis. `Completed` só se aplica a interações já persistidas: uma primeira execução terminal não cria registro retroativo.
 
+O Repository aplica Optimistic Concurrency Control usando `version`: atualizações são condicionais ao estado e à versão esperados, ocorrem atomicamente e incrementam a versão em caso de sucesso. Claim valida estado, versão e validade temporal, associa a mensagem de origem à deduplicação, transita para `InExecution`, incrementa `clarification_attempt` para uma resposta válida e atualiza `version` em uma operação atômica. Claims concorrentes não podem iniciar duas execuções. Expiração e reconciliação também persistem suas transições atomicamente.
+
+Os resultados conceituais do Repository são `Success`, `NotFound`, `VersionConflict`, `StateConflict`, `Duplicate` e `ConditionNotMet`. A Application Layer interpreta esses resultados; o Repository não determina políticas do Lifecycle. Transações de persistência são separadas da execução de operações externas.
+
 ## 4. Fluxos de execução
 
 ### 4.1 Primeira execução
@@ -79,24 +98,29 @@ Não há garantia de deduplicação persistente nem de recuperação global para
 1. Mensagem recebida apresenta uma referência opaca; a aplicação valida referência, conversa, participante, validade, estado, etapa e ausência de claim incompatível/consumido.
 2. A aplicação faz claim atômico de `AwaitingClarification` para `InExecution` e registra a mensagem consumida.
 3. Só após validação e claim a mensagem pode entrar no fluxo de execução.
-4. Novo `NeedsInputResult` retorna a interação a `AwaitingClarification`, renova o TTL e gera referência para a nova etapa.
+4. Novo `NeedsInputResult` cria atomicamente um novo `clarification_id`, associa uma nova referência, retorna a interação a `AwaitingClarification` e renova o TTL. Criar essa etapa não incrementa novamente `clarification_attempt`.
 5. Resultado terminal de interação persistida transita para `Completed`.
 
 ## 5. Continuidade e validação
 
-`continuation_reference` é opaca e não confiável apenas porque chegou pelo Adapter. Antes da retomada, validar:
+`continuation_reference` é uma credencial externa opaca, aleatória, não sequencial e gerada com segurança criptográfica. O armazenamento mantém somente seu hash; unicidade é garantida pelo armazenamento e, em caso de colisão, gera-se nova referência. A referência não é reutilizada entre etapas, não integra `Request` e não deve aparecer em logs indiscriminados. `interaction_id` é o identificador interno validado que pode ser encaminhado a `Request`.
+
+O Adapter transporta a referência e informações de canal; a Application Layer valida sua associação e validade. Antes da retomada, validar:
 
 - existência da referência;
+- associação ao canal correto;
 - associação à conversa correta e ao participante correto;
 - validade temporal;
 - estado atual e etapa correspondente;
 - ausência de claim incompatível ou já consumido.
 
-Referências inválidas são rejeitadas e não são automaticamente associadas a outra interação. Cada etapa de esclarecimento tem referência própria: ao entrar em `AwaitingClarification`, gera-se a referência e ela é associada aos metadados de saída da resposta; quando a resposta válida é consumida, invalida-se a referência anterior; nova etapa recebe nova referência. Referências antigas não iniciam execução. Formato e tecnologia são adiados para implementação.
+Cada etapa de esclarecimento tem referência própria: ao entrar em `AwaitingClarification`, gera-se a referência e ela é associada aos metadados de saída da resposta; quando a resposta válida é consumida, a referência anterior é invalidada atomicamente. Resposta inválida não consome nem invalida a referência. Expiração e encerramento invalidam a referência. Referências antigas, consumidas, inválidas ou incompatíveis são rejeitadas e não iniciam execução nem são associadas a outra interação. Algoritmo, tamanho e biblioteca de geração não estão definidos.
+
+Referências inválidas, inexistentes, expiradas ou incompatíveis são rejeitadas. A resposta externa não revela se uma referência pertence a outra conversa ou participante, nem expõe informações internas da interação.
 
 ## 6. Política de esclarecimentos
 
-`clarification_attempt` conta respostas válidas de esclarecimento consumidas, não execuções técnicas. Cada resposta válida consumida incrementa o contador em 1; portanto, a primeira resposta válida resulta em 1, partindo do valor inicial 0.
+`clarification_attempt` conta respostas válidas de esclarecimento consumidas, não execuções técnicas. Cada resposta válida consumida incrementa o contador em 1 durante o claim atômico; portanto, a primeira resposta válida resulta em 1, partindo do valor inicial 0. Lifecycle mantém o estado e o contador; Repository garante a atomicidade do incremento com o claim.
 
 | Situação | Valor/efeito |
 |---|---|
@@ -107,17 +131,23 @@ Referências inválidas são rejeitadas e não são automaticamente associadas a
 
 Lifecycle é a fonte da verdade operacional. A Application Layer fornece ao adapter específico do Tool Engine um `ToolEngineExecutionContext` auxiliar com informações próprias da política de execução, incluindo `clarification_attempt`. Esse contexto auxiliar não altera o contrato geral `execute(request: Request, context: Context) -> Result`, não adiciona o contador a `Request` nem a `Context` geral e não utiliza estado mutável compartilhado para transportar essas informações. O adapter da Application Layer implementa o Executor geral, obtém o contexto auxiliar específico da execução e chama o contrato especializado do Tool Engine. Orchestrator não conhece essa particularidade.
 
+A estratégia responsável define se a resposta atende aos critérios de validade do esclarecimento. A Application Layer coordena essa validação antes do consumo; respostas inválidas não são consumidas, não incrementam o contador e não invalidam a referência. Tentativas inválidas e proteção contra abuso ficam fora do Lifecycle. Cada etapa é identificada por um novo `clarification_id`; respostas associadas a etapas anteriores são rejeitadas. O limite de esclarecimentos válidos pertence à estratégia responsável. Criar uma nova etapa não incrementa novamente `clarification_attempt`.
+
 Se, após uma resposta válida consumida, ainda faltarem informações e o limite da política tiver sido atingido, o Tool Engine não solicita outro esclarecimento e retorna `NegativeResult`, que encerra essa execução. Com base no estado e na política de esclarecimentos, o Lifecycle então aplica a transição terminal da interação persistida. `NegativeResult`, por si só, não determina o encerramento da interação.
 
 ## 7. Concorrência e deduplicação
 
-Claim de retomada usa controle de versão ou compare-and-swap (CAS) equivalente. Apenas uma execução adquire o claim em determinado momento. A operação protege contra retomadas simultâneas, consumo duplicado da mesma mensagem, incremento duplicado de contador e transições com estado desatualizado; transições inválidas são rejeitadas.
+Claim de retomada usa Optimistic Concurrency Control baseado em `version` e atualizações condicionais e atômicas. Apenas uma execução adquire o claim em determinado momento. A operação valida estado e versão esperados e validade temporal, associa atomicamente a mensagem à deduplicação, transita para `InExecution`, incrementa o contador para a resposta válida consumida e incrementa a versão. Isso impede retomadas simultâneas, consumo ou incremento duplicado e transições com estado desatualizado; conflitos são apresentados como resultados conceituais do Repository definidos na seção 3.
 
-A deduplicação persistente é restrita a retomadas de interações persistidas. É vinculada atomicamente ao claim e utiliza `message_id` combinado com escopo de canal e conversa. Mensagem já consumida não pode iniciar outra execução como novo consumo, incrementar o contador novamente ou produzir efeitos duplicados.
+A chave de deduplicação é `channel_id + conversation_id + source_message_id`. `source_message_id` é o identificador original fornecido pelo canal e é distinto de `Message.id`, identidade interna da mensagem no Assist Engine. A deduplicação persistente é restrita a retomadas de interações persistidas e é registrada atomicamente durante o claim. Registros são preservados enquanto a interação estiver em estado não terminal; sua retenção após estado terminal seguirá política posterior, ainda sem prazo definido.
+
+Uma mensagem duplicada, inclusive enquanto o claim original estiver ativo, resulta em `Duplicate`: não cria claim nem execução, não incrementa contador e não produz novo efeito externo. A Application Layer interpreta o resultado e o Adapter pode enviar uma resposta técnica específica do canal; não há nova execução ou resposta de negócio para a duplicidade. O Adapter não persiste dados nem valida referências ou transições do Lifecycle.
 
 ### Recuperação do mesmo claim
 
-Lease vencido inicia avaliação, não prova falha. Se repetição for comprovadamente segura:
+Execution Lease é uma autorização temporária de execução para uma interação retomada. `lease_id` identifica a lease e é distinto de `execution_id`, que identifica a execução; cada Lease pertence a exatamente uma execução. A lease é adquirida durante o claim, tem duração configurável e registra `lease_expires_at`. Toda operação que altera o estado de uma interação retomada valida `interaction_id`, `lease_id`, `execution_id`, a versão esperada e a validade temporal da Lease, comparando o instante atual com `lease_expires_at`. Lease expirado não autoriza atualizações posteriores. Sua renovação é explícita e atômica; renovações não podem prolongar indefinidamente execuções abandonadas sem evidências de atividade.
+
+Lease vencido inicia avaliação, não prova falha. Lifecycle coordena essa avaliação; o componente proprietário da operação verifica os efeitos externos. Se repetição for comprovadamente segura:
 
 1. identificar claim original e mensagem de retomada;
 2. substituir atomicamente o lease;
@@ -130,9 +160,9 @@ Aplicação preserva ou recupera dados validados necessários à reconstrução.
 
 ## 8. TTL e Execution Lease
 
-TTL limita o tempo em `AwaitingClarification`: começa ao entrar nesse estado, renova quando retomada produz outro `NeedsInputResult`, não renova ao terminar e é configurável pela aplicação. Ao vencer, a interação passa a `Expired` e a referência deixa de ser válida. Expiração pode ser efetivada durante validação ou por outro mecanismo da aplicação, sempre protegendo a concorrência com claims. Expiração lógica não exige remoção física; retenção e limpeza são responsabilidades separadas.
+TTL limita o tempo em `AwaitingClarification`, independentemente do Execution Lease. É configurável, começa ao entrar nesse estado e renova ao criar nova etapa de esclarecimento; não renova ao terminar. A Application Layer fornece uma fonte de tempo controlada e injetável; timestamps persistidos usam UTC. A verificação ocorre sob demanda e a regra de expiração é `now >= expires_at`. A transição atômica para `Expired` invalida a referência. Expiração lógica não exige remoção física; retenção física segue política da infraestrutura ainda não definida.
 
-Execution Lease aplica-se somente a interação persistida retomada e reivindicada; representa validade da posse da execução e sua duração é configurável. Ao expirar, inicia avaliação de recuperação. Só se substitui/renova atomicamente e repete se for comprovadamente seguro, mantendo `InExecution`, claim e dados da mensagem original sem novo incremento. Operação externa insegura ou de resultado desconhecido leva a `RecoveryRequired`. Na dúvida sobre segurança, prevalece reconciliação; não se repetem automaticamente operações não idempotentes ou de resultado desconhecido.
+Execution Lease aplica-se somente a interação persistida retomada e reivindicada; sua duração também é configurável. Sua expiração inicia avaliação de recuperação, não altera o TTL da interação nem comprova falha. Só se substitui/renova atomicamente e repete se for comprovadamente seguro, mantendo `InExecution`, claim e dados da mensagem original sem novo incremento. Operação externa insegura ou de resultado desconhecido leva a `RecoveryRequired`. Na dúvida sobre segurança, prevalece reconciliação; não se repetem automaticamente operações não idempotentes ou de resultado desconhecido.
 
 ## 9. Persistência e cenários de falha
 
@@ -146,9 +176,11 @@ A pergunta não é enviada, o fluxo normal de resposta é interrompido e a falha
 
 ### Falha ao persistir `Completed`
 
-A resposta terminal original não é enviada como encerramento confirmado. Decorator interrompe o fluxo e retorna `ControlledFailureResult` indicando que não foi possível confirmar a transição; a interação fica sujeita à recuperação e não se presume persistida como `Completed`. O resultado produzido pelo Decorator não passa novamente pelo mesmo Observer. A operação externa originária não é repetida automaticamente.
+A resposta terminal original não é enviada como encerramento confirmado. Conforme as regras de D.5 e da ADR-014, o fluxo é interrompido e produz `ControlledFailureResult` indicando que não foi possível confirmar a transição; o resultado do Decorator não passa novamente pelo mesmo Observer. A interação permanece sujeita à recuperação e transita para `RecoveryRequired` quando aplicável, sem presumir que foi persistida como `Completed`. A operação externa originária não é repetida automaticamente; a reconciliação segue a seção 11.
 
-Falhas durante ou após execução de operação externa cujo resultado seja incerto não autorizam repetição automática. O procedimento depende de segurança/idempotência demonstrável ou reconciliação conforme seção 11. Falhas de persistência são observáveis por mecanismo independente do armazenamento do Lifecycle.
+Transações de persistência são curtas e limitadas à consistência dos dados do Lifecycle. Nenhuma Tool ou Business Module é executado dentro de uma transação de persistência; não há transação distribuída entre o Lifecycle e operações externas. A Application Layer coordena essas etapas separadamente.
+
+Se a persistência necessária antes da execução falhar, a operação externa não é iniciada. Se a falha ocorrer após o início da operação externa, não se presume sucesso nem falha e não há repetição automática; aplica-se a avaliação e reconciliação da seção 11. Se a persistência do resultado/transição falhar, a transição não é considerada confirmada, a interação retomada permanece no estado operacional não terminal aplicável e uma resposta terminal não é enviada como encerramento confirmado. Falhas de persistência são observáveis por mecanismo independente do armazenamento do Lifecycle.
 
 ### Falha durante uma retomada
 
@@ -164,21 +196,30 @@ Não se presume que uma operação externa deixou de ocorrer apenas porque houve
 
 ## 10. Falhas de entrega pelo canal
 
-Persistência e envio são operações independentes. Se `AwaitingClarification` estiver persistido e o envio falhar, mantém-se estado e associação da referência à etapa pendente; não há rollback. O envio pode ser repetido idempotentemente. Não se cria interação nem referência nova para a mesma etapa por falha de entrega.
+Persistência e envio são operações independentes. Se `AwaitingClarification` estiver persistido e o envio falhar, mantém-se estado e associação da referência à etapa pendente; não há rollback nem nova execução. O envio pode ser repetido idempotentemente sem nova execução ou geração de referência. Não se cria interação nem referência nova para a mesma etapa por falha de entrega.
 
 ## 11. RecoveryRequired e reconciliação
 
-`RecoveryRequired` aplica-se somente a interação persistida que já passou por retomada e impede repetir operação de resultado desconhecido sem avaliação de segurança.
+`RecoveryRequired` aplica-se somente a interação persistida que já passou por retomada e impede repetir operação de resultado desconhecido sem avaliação de segurança. A reconciliação é explícita e sob demanda na primeira versão, sem workers ou repetição automática obrigatória. O Lifecycle coordena a recuperação; a Application Layer coordena a comunicação; o componente proprietário da operação verifica os efeitos externos; e o Repository persiste atomicamente o resultado.
 
-O componente ou Executor responsável pela operação externa verifica seu resultado. Lifecycle registra a reconciliação e aplica a transição:
+O componente proprietário apresenta um dos resultados conceituais:
 
-| Verificação | Ação |
+| Resultado | Significado |
 |---|---|
-| Operação confirmada concluída | `Completed`. |
-| Confirmada não executada e segura para repetir | `InExecution`. |
-| Resultado desconhecido | Permanece `RecoveryRequired`. |
+| `Operation Completed` | Operação externa confirmada como concluída. |
+| `Operation Not Performed` | Operação externa confirmada como não realizada. |
+| `Operation Unknown` | Não foi possível determinar o resultado externo. |
 
-O processo inicial de reconciliação é explícito e manual, coordenado pela camada de aplicação. Não são introduzidos nesta decisão workers automáticos, filas de reconciliação, processamento assíncrono obrigatório ou repetição automática de operações incertas. A arquitetura não garante recuperação global de falhas na primeira execução. Não se presume repetição segura quando ela não puder ser demonstrada.
+Lifecycle registra a reconciliação e aplica a transição:
+
+| Resultado e segurança | Ação |
+|---|---|
+| `Operation Completed` | `Completed`. |
+| `Operation Not Performed` e repetição comprovadamente segura | `InExecution`. |
+| `Operation Not Performed` e repetição não segura | Permanece `RecoveryRequired`. |
+| `Operation Unknown` | Permanece `RecoveryRequired`. |
+
+Segurança para nova execução é avaliada pelo componente proprietário da operação. Cada reconciliação tem um registro persistente conceitualmente append-only com `reconciliation_id`, `interaction_id`, `execution_id`, `outcome`, `evidence_reference` e `created_at`; estrutura física e retenção definitiva não estão definidas. Falha durante a reconciliação, ou falha ao persistir seu resultado, não confirma transição: a interação permanece em `RecoveryRequired` até uma reconciliação concluída. A arquitetura não garante recuperação global de falhas na primeira execução.
 
 ## 12. Integração com componentes
 
@@ -200,7 +241,7 @@ Operações do Lifecycle devem ser observáveis, incluindo falhas de persistênc
 
 ## 14. Decisões adiadas
 
-Não definidos pela ADR: assinaturas e estruturas de interfaces; tecnologia de armazenamento; formato concreto da `continuation_reference`; estrutura concreta de Application Output Contract; mecanismo de composição da aplicação; prazos configurados de TTL e lease; mecanismo de retenção/limpeza; estratégia de workers, filas, eventos ou Outbox; recuperação automática/global; detalhes de implementação do reenvio idempotente. Este documento não escolhe essas alternativas.
+Permanecem pendentes as assinaturas das interfaces e os resultados físicos do Repository; schema físico e tecnologia de armazenamento; algoritmo, tamanho ou biblioteca específica para geração da `continuation_reference`; local e mecanismo concretos da `execution_reference`; valores padrão e parâmetros operacionais de TTL e lease; retenção de dados após estados terminais e política de limpeza física; estratégia de workers, filas, eventos ou Outbox; recuperação automática/global; implementação do reenvio idempotente; e estrutura concreta do Application Output Contract. A fonte de tempo, os timestamps UTC, a regra de expiração sob demanda e as propriedades de segurança do token estão definidos conceitualmente neste documento. Nenhuma alternativa física ou tecnológica é escolhida aqui.
 
 ## Referências
 

@@ -70,7 +70,7 @@ Representa a mensagem recebida de um canal de comunicação.
 
 A partir desse momento, o Core deixa de conhecer o canal de origem.
 
-`Message.id` identifica internamente a entidade Message. É distinto do identificador da mensagem recebida na origem, usado pela Application Layer / Interaction Lifecycle para deduplicação; esse identificador de origem não integra `Request`.
+`Message.id` identifica internamente a entidade Message. É distinto de `source_message_id`, o identificador original da mensagem fornecido pelo canal e utilizado pela Application Layer / Interaction Lifecycle na deduplicação de retomadas. A chave de deduplicação é composta por `channel_id + conversation_id + source_message_id`; nenhum desses identificadores de origem substitui `Message.id` ou integra `Request`.
 
 ---
 
