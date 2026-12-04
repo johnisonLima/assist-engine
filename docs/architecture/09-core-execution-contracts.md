@@ -52,15 +52,21 @@ A estrutura concreta de `Context` e seus campos ainda não estão aprovados. A i
 
 ## 4. Result[T]
 
-`Result[T]` é o contrato abstrato genérico para o resultado controlado produzido por uma estratégia de execução do Core. Ele possui:
+`Result[T]` é o contrato abstrato genérico para o resultado controlado produzido por uma estratégia de execução do Core. Utiliza Generics (`TypeVar`/`Generic`) para tipar `data` e possui as seguintes propriedades comuns:
 
-- `content` obrigatório e não vazio;
-- `data: T | None`, para dados tipados opcionais associados ao tipo genérico `T`;
-- metadados de execução obrigatórios.
+- `content`: obrigatório e não vazio;
+- `data: T | None`: opcional, tipado e disponível em qualquer uma das quatro variantes;
+- `metadata`: obrigatório, tipado, explicitamente estruturado e pode estar vazio.
+
+`data` transporta informações tipadas relacionadas ao resultado produzido pela estratégia. `metadata` transporta informações operacionais associadas à execução, destinadas à rastreabilidade, ao diagnóstico e à observabilidade. Essas propriedades não são intercambiáveis.
+
+O Executor pode fornecer informações operacionais relacionadas à produção do resultado. A infraestrutura de execução pode complementar `metadata` com informações sob sua responsabilidade, respeitando seu contrato tipado. O Orchestrator não interpreta as variantes nem preenche indiscriminadamente os metadados.
+
+`execution_id` e a identidade do Executor não são campos obrigatórios de `Result`. Correlação e identificação da execução pertencem à Application Layer e à infraestrutura de observabilidade; `Result` não duplica essas responsabilidades.
 
 O contrato é abstrato e é realizado pelas variantes tipadas descritas a seguir. As variantes são tipos distintos; não se define um único modelo concreto com um discriminador comum para representar todos os resultados.
 
-O tipo e a estrutura dos metadados obrigatórios não estão formalizados. Também não estão aprovados campos específicos adicionais das variantes.
+Os campos concretos de `metadata` ainda não estão definidos. A estrutura tipada não é um recipiente genérico de dados. Além das propriedades comuns, somente campos específicos expressamente aprovados para uma variante integram seu contrato.
 
 `Result` é o resultado da estratégia do Core. Não é o resultado técnico individual de uma Tool; essa distinção é definida em [Tool Result Contract](10-tool-result-contract.md).
 
@@ -68,14 +74,14 @@ O tipo e a estrutura dos metadados obrigatórios não estão formalizados. Tamb�
 
 | Variante | Semântica aprovada |
 |---|---|
-| `SuccessResult` | Indica que a estratégia concluiu sua execução com sucesso. É um resultado terminal da execução. |
-| `NegativeResult` | Indica um resultado negativo controlado da estratégia. No contexto da política de esclarecimentos do Tool Engine, é terminal quando o limite de esclarecimentos é atingido e não há nova solicitação de informação. |
-| `NeedsInputResult` | Indica que são necessárias informações adicionais. A execução atual termina; a interação pode aguardar uma resposta e continuar por outra execução. Pode iniciar ou continuar um ciclo de interação. |
-| `ControlledFailureResult` | Indica uma falha controlada da execução e possui código estável para observabilidade. Continua sendo um resultado controlado, não uma exceção inesperada. |
+| `SuccessResult` | Indica uma conclusão positiva da estratégia. Pode carregar `data` opcional e encerra a execução atual. |
+| `NegativeResult` | Indica uma conclusão negativa, válida e controlada. Não representa falha técnica nem solicitação de esclarecimento; encerra a execução atual, mas não determina sozinho o encerramento da interação. |
+| `NeedsInputResult` | Indica uma solicitação controlada de informações adicionais. Encerra a execução atual e permite continuidade em uma nova execução. `content` comunica a informação necessária; `data` pode transportar informações estruturadas complementares. Não exige campos específicos obrigatórios além das propriedades comuns. |
+| `ControlledFailureResult` | Indica uma falha conhecida e explicitamente tratada. Exige `code` estável como único campo específico obrigatório, destinado à identificação e observabilidade. Não substitui exceções inesperadas nem determina políticas de retry ou recuperação. |
 
-ADR-014 classifica `SuccessResult`, `NegativeResult` e `ControlledFailureResult` como resultados terminais para a transição de uma interação persistida. `NeedsInputResult` inicia ou mantém a interação pendente. Um `ControlledFailureResult` produzido pelo Decorator após falha de persistência não confirma que a interação foi concluída; o estado segue as regras de recuperação da ADR-014.
+As quatro variantes encerram a execução atual. `NeedsInputResult` permite que a interação aguarde informação e continue em outra execução. A variante do resultado, por si só, não determina o encerramento de uma interação persistida: o Interaction Lifecycle decide suas transições conforme o estado e as regras aplicáveis. No fluxo de esclarecimento, ao atingir o limite definido, o Lifecycle encerra a interação conforme suas regras e o Tool Engine retorna `NegativeResult`. Um `ControlledFailureResult` produzido pelo Decorator após falha de persistência não confirma que a interação foi concluída; o estado segue as regras de recuperação da ADR-014.
 
-Os campos específicos de cada variante — além das propriedades comuns aprovadas de `Result[T]` — permanecem pendentes. O código estável de `ControlledFailureResult` não implica, por si só, um nome ou posição de campo ainda não definidos.
+`NeedsInputResult` mantém referências de continuidade e estado operacional sob responsabilidade da Application Layer e do Interaction Lifecycle. `ControlledFailureResult.code` é um campo específico obrigatório; nenhum outro campo específico obrigatório está aprovado para essa variante.
 
 ## 6. Fluxos e responsabilidades
 
@@ -85,7 +91,7 @@ Os campos específicos de cada variante — além das propriedades comuns aprova
 Executor → Result → Orchestrator → ResponseBuilder
 ```
 
-O Orchestrator coordena e encaminha o resultado por contrato; não interpreta variantes de `Result` para administrar o Interaction Lifecycle. O ResponseBuilder recebe `Result`, utiliza somente `Result.content` para construir `Response` e não interpreta a variante do resultado.
+O Orchestrator coordena e encaminha o resultado à observabilidade e ao ResponseBuilder por seus mecanismos apropriados; não interpreta variantes de `Result` nem preenche indiscriminadamente seus metadados. O ResponseBuilder recebe `Result`, utiliza somente `Result.content` para construir `Response` e não interpreta a variante do resultado.
 
 Metadados de continuidade não são incorporados a `Response` por esta regra. A Application Layer os transporta separadamente por seu contrato de saída; o Adapter recebe `Response` e os metadados correspondentes, quando existirem, conforme ADR-014.
 
@@ -115,8 +121,8 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 ## 8. Pontos pendentes de definição
 
 - Representação estrutural concreta e tipagem de `Request`.
-- Tipo, campos e estrutura dos metadados obrigatórios de execução.
-- Campos específicos das variantes de `Result` ainda não aprovados.
+- Campos concretos e estrutura de `metadata`, mantendo sua tipagem explícita e sem recipiente genérico.
+- Detalhes de representação dos tipos das variantes, além das propriedades comuns e do `code` obrigatório de `ControlledFailureResult`.
 - Detalhes de como exceções inesperadas são tratadas em cada fronteira, sem convertê-las automaticamente em `Result`.
 
 Esses pontos não devem ser preenchidos por inferência durante a implementação documental ou técnica.

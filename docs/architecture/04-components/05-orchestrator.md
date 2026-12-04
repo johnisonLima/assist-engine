@@ -64,10 +64,10 @@ Compete exclusivamente ao Orchestrator:
 * solicitar ao Decision Engine a estratégia de execução;
 * encaminhar a requisição ao executor escolhido;
 * receber o resultado produzido;
-* encaminhar o resultado ao Response Builder;
+* encaminhar o `Result` à observabilidade e ao Response Builder;
 * finalizar o fluxo da requisição.
 
-O Orchestrator atua como coordenador do processo, nunca como executor da lógica de negócio.
+O Orchestrator atua como coordenador do processo, nunca como executor da lógica de negócio. Encaminha `Result` sem interpretar suas variantes e não assume o preenchimento genérico de `metadata`.
 
 ---
 
@@ -105,9 +105,9 @@ O Orchestrator assume que a requisição está pronta para processamento.
 
 # 6. Saídas
 
-O resultado produzido pelo executor selecionado é encaminhado ao Response Builder.
+O `Result` produzido pelo Executor selecionado é encaminhado à observabilidade e ao Response Builder.
 
-O Orchestrator não modifica o conteúdo da resposta.
+O Orchestrator não interpreta as variantes nem modifica `Result` para preencher indiscriminadamente `metadata`. O Response Builder utiliza exclusivamente `Result.content` para produzir `Response`.
 
 Ele apenas coordena sua passagem entre os componentes.
 
@@ -124,7 +124,8 @@ participant Pipeline
 participant Orchestrator
 participant Decision
 participant Executor
-participant Response
+participant Observability
+participant ResponseBuilder
 
 Pipeline->>Orchestrator: Requisição preparada
 
@@ -134,9 +135,13 @@ Decision-->>Orchestrator: Executor
 
 Orchestrator->>Executor: Executa estratégia
 
-Executor-->>Orchestrator: Resultado
+Executor-->>Orchestrator: Result
 
-Orchestrator->>Response: Constrói resposta
+Orchestrator->>Observability: Expõe Result
+
+Orchestrator->>ResponseBuilder: Result
+
+ResponseBuilder-->>Orchestrator: Response
 ```
 
 Esse fluxo permanece constante independentemente do executor escolhido.

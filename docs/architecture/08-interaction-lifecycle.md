@@ -60,7 +60,7 @@ Transições permitidas:
 | `RecoveryRequired` | Confirmada não executada e segura para repetir | `InExecution`. |
 | `RecoveryRequired` | Resultado desconhecido | Permanece `RecoveryRequired`. |
 
-Transições incompatíveis com o estado ou baseadas em versão desatualizada são rejeitadas. `SuccessResult`, `NegativeResult` e `ControlledFailureResult` são terminais. `Completed` só se aplica a interações já persistidas: uma primeira execução terminal não cria registro retroativo.
+Transições incompatíveis com o estado ou baseadas em versão desatualizada são rejeitadas. As variantes de `Result` encerram a execução atual; nenhuma variante, isoladamente, determina o encerramento da interação. O Lifecycle decide a transição conforme o estado e as regras aplicáveis. `Completed` só se aplica a interações já persistidas: uma primeira execução terminal não cria registro retroativo.
 
 ## 4. Fluxos de execução
 
@@ -107,7 +107,7 @@ Referências inválidas são rejeitadas e não são automaticamente associadas a
 
 Lifecycle é a fonte da verdade operacional. A Application Layer fornece ao adapter específico do Tool Engine um `ToolEngineExecutionContext` auxiliar com informações próprias da política de execução, incluindo `clarification_attempt`. Esse contexto auxiliar não altera o contrato geral `execute(request: Request, context: Context) -> Result`, não adiciona o contador a `Request` nem a `Context` geral e não utiliza estado mutável compartilhado para transportar essas informações. O adapter da Application Layer implementa o Executor geral, obtém o contexto auxiliar específico da execução e chama o contrato especializado do Tool Engine. Orchestrator não conhece essa particularidade.
 
-Se, após uma resposta válida consumida, ainda faltarem informações e o limite da política tiver sido atingido, o Tool Engine não solicita outro esclarecimento e retorna `NegativeResult`. Nesse contexto, significa que a estratégia não continuará solicitando esclarecimentos e é terminal para a interação persistida.
+Se, após uma resposta válida consumida, ainda faltarem informações e o limite da política tiver sido atingido, o Tool Engine não solicita outro esclarecimento e retorna `NegativeResult`, que encerra essa execução. Com base no estado e na política de esclarecimentos, o Lifecycle então aplica a transição terminal da interação persistida. `NegativeResult`, por si só, não determina o encerramento da interação.
 
 ## 7. Concorrência e deduplicação
 
