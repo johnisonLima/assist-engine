@@ -226,11 +226,11 @@ A arquitetura permite diversas evoluções para o Decision Engine.
 Entre elas:
 
 * mecanismos baseados em regras;
-* políticas configuráveis; (Johnison achou interessante)
+* políticas configuráveis;
 * estratégias hierárquicas;
 * seleção baseada em capacidades;
-* aprendizado sobre decisões anteriores;  (Johnison achou interessante)
-* mecanismos de pontuação; (Johnison achou interessante)
+* aprendizado sobre decisões anteriores;
+* mecanismos de pontuação;
 * múltiplos perfis de decisão.
 
 Independentemente da evolução adotada, o contrato arquitetural permanece o mesmo: selecionar exatamente uma estratégia de execução.
