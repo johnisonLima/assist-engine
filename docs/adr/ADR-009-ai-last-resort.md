@@ -1,5 +1,4 @@
-# Decisão 009
-
+# ADR-009 — Utilizar Inteligência Artificial apenas como último recurso
 ## Título
 
 Utilizar Inteligência Artificial apenas como último recurso

@@ -1,5 +1,4 @@
-# Decisão 002
-
+# ADR-002 — Arquitetura Hexagonal
 ## Título
 
 Arquitetura Hexagonal

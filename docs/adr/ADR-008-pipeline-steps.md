@@ -1,5 +1,4 @@
-# Decisão 008
-
+# ADR-008 — Pipeline composto por PipelineSteps
 ## Título
 
 Pipeline composto por PipelineSteps
