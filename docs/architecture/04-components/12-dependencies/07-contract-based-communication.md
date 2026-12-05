@@ -54,7 +54,7 @@ Eles estabelecem limites claros de comunicação e impedem que detalhes internos
 flowchart LR
     Orchestrator --> IDecisionEngine["Contrato de Decision Engine"]
     Orchestrator --> ExecutorContract["Contrato geral de Executor"]
-    Orchestrator --> IResponseBuilder["Contrato de Response Builder"]
+    Orchestrator --> ResponseBuilder["Contrato de Response Builder"]
     DecisionEngine --> ExecutorContract
     BusinessModule -.->|implementa| ExecutorContract
     ToolEngine --> ITool["Contrato de Tool"]
@@ -111,7 +111,7 @@ A arquitetura define contratos para representar as principais capacidades do sis
 | `ITool`            | Representação de uma capacidade do sistema.         |
 | `ToolInvocationPort` | Invocação técnica de Tools individuais por consumidores que já conhecem a capacidade. |
 | `IAIProvider`      | Comunicação com modelos de Inteligência Artificial. |
-| `IResponseBuilder` | Construção da resposta padronizada.                 |
+| `ResponseBuilder` | Construção da resposta padronizada.                 |
 
 Novos contratos poderão ser adicionados à arquitetura sempre que representarem uma capacidade claramente definida.
 

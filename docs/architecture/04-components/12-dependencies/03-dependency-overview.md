@@ -59,7 +59,7 @@ Pipeline --> Orchestrator
 
 Orchestrator --> IDecisionEngine["Contrato de Decision Engine"]
 Orchestrator --> ExecutorContract["Contrato geral de Executor"]
-Orchestrator --> IResponseBuilder["Contrato de Response Builder"]
+Orchestrator --> ResponseBuilder["Contrato de Response Builder"]
 Decision --> ExecutorContract
 Business -.->|implementa| ExecutorContract
 Tool --> ToolContracts["Contratos do subsistema de Tools"]

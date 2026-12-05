@@ -104,7 +104,7 @@ Executor
 
 -->
 
-IResponseBuilder
+ResponseBuilder
 ```
 
 Nenhuma comunicação direta com implementações concretas é permitida.
@@ -124,7 +124,7 @@ IDecisionEngine
 
 Executor
 
-IResponseBuilder
+ResponseBuilder
 ```
 
 Essa abordagem permite substituir qualquer implementação sem modificar o Orchestrator.
