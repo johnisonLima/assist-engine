@@ -47,13 +47,13 @@ Para os códigos de invocação definidos pela ADR-013, retry não é elegível:
 | `invocation.tool_not_found` | `False` |
 | `invocation.invalid_parameters` | `False` |
 
-Falhas controladas durante a execução podem ter `retryable=True` ou `False`, conforme sua natureza. `retryable=True` não comprova que repetir a operação é seguro. A infraestrutura compartilhada de Tools avalia todas as condições da política aprovada na ADR-016; retry permanece desabilitado por padrão.
+Falhas controladas durante a execução podem ter `retryable=True` ou `False`, conforme sua natureza. `retryable=True` indica somente elegibilidade da falha e não comprova que repetir a operação é seguro. A política completa, incluindo o padrão desabilitado, está na [ADR-016 — Política de Retry do Subsistema de Tools](../adr/ADR-016-tool-retry-policy.md).
 
 ## 3. Resultados em ToolFlows
 
 Cada etapa produz seu próprio `ToolResult`, associado ao respectivo `step_id` no contexto de execução do ToolFlow. `ToolResult` não possui campos `tool_id` ou `step_id`; em uma invocação individual, o contexto de execução conhece a Tool responsável. Informações de rastreamento e orquestração permanecem fora do contrato do resultado.
 
-O ToolFlow não introduz um terceiro tipo de resultado. Se uma etapa apresentar uma falha, o subsistema de Tools avalia a elegibilidade e as demais condições da política de retry. Caso uma nova tentativa não seja realizada ou as tentativas aplicáveis sejam esgotadas sem sucesso, a execução do ToolFlow é interrompida e retorna o `ToolFailureResult` correspondente à falha final. Etapas anteriores concluídas não são repetidas. Se todas as etapas forem concluídas, o ToolFlow retorna um `ToolSuccessResult` com os dados consolidados. A consolidação é estrutural e segue a configuração do ToolFlow, sem incorporar regras de negócio.
+O ToolFlow não introduz um terceiro tipo de resultado. A política da ADR-016 determina se uma etapa com falha pode ser tentada novamente. Sem nova tentativa, ou após esgotar as tentativas aplicáveis, a execução é interrompida e retorna o `ToolFailureResult` correspondente à falha final; etapas anteriores concluídas não são repetidas. Se todas as etapas forem concluídas, o ToolFlow retorna um `ToolSuccessResult` com os dados consolidados. A consolidação é estrutural e segue a configuração do ToolFlow, sem incorporar regras de negócio.
 
 ## 4. Relações entre componentes
 
@@ -75,13 +75,7 @@ O Business Module recebe e interpreta `ToolResult` conforme suas próprias regra
 
 ## 5. Retry
 
-A política de retry pertence ao subsistema compartilhado de Tools e se aplica tanto a chamadas do Tool Engine quanto àquelas feitas por `ToolInvocationPort`. Os critérios aprovados, incluindo a separação entre segurança da operação e elegibilidade da falha, estão na [ADR-016 — Política de Retry do Subsistema de Tools](../adr/ADR-016-tool-retry-policy.md).
-
-Uma nova tentativa exige política habilitada, operação comprovadamente segura para repetição, falha específica elegível e ausência de outra condição de insegurança. Retry fica desabilitado por padrão. Falhas de validação e invocações inválidas não provocam retry, e exceções inesperadas não são automaticamente consideradas recuperáveis. Business Modules não implementam retry próprio.
-
-`ToolFailureResult.retryable` expressa somente a elegibilidade daquela falha. A segurança da operação é avaliada independentemente, e a infraestrutura de Tools verifica em conjunto todos os critérios da ADR-016.
-
-Em ToolFlows, a tentativa limita-se à etapa que falhou; etapas anteriores concluídas não são repetidas e não há retry automático do fluxo inteiro. A configuração específica da etapa prevalece sobre a configuração da Tool, seguida pelo padrão desabilitado. Configuração não substitui a comprovação de segurança nem a elegibilidade da falha.
+Este contrato define `ToolFailureResult.retryable` como elegibilidade da falha, não como autorização ou garantia de segurança para repetir a operação. A política completa do subsistema compartilhado de Tools, aplicável ao Tool Engine e ao `ToolInvocationPort`, está na [ADR-016 — Política de Retry do Subsistema de Tools](../adr/ADR-016-tool-retry-policy.md).
 
 ## 6. Distinção em relação a Result
 

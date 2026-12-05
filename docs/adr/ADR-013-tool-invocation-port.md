@@ -56,6 +56,8 @@ Falhas esperadas originadas pela própria invocação, como Tool inexistente (`i
 
 ### Retry
 
+Esta seção registra a decisão original sobre retry no contexto da porta. A política arquitetural completa e vigente está na [ADR-016 — Política de Retry do Subsistema de Tools](ADR-016-tool-retry-policy.md); esta referência preserva o histórico e os limites de responsabilidade estabelecidos nesta ADR.
+
 O retry será responsabilidade exclusiva do subsistema de Tools. Tool Engine e `ToolInvocationPort` usarão o mesmo mecanismo interno de execução e as mesmas políticas:
 
 * retry ficará desabilitado por padrão quando não configurado;

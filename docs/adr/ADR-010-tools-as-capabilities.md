@@ -119,6 +119,8 @@ O `ToolResult` não deve ser encaminhado diretamente ao Orchestrator ou ao Respo
 
 ### 6. Política de Retry
 
+Esta seção preserva o registro da decisão original. A política arquitetural completa e vigente está na [ADR-016 — Política de Retry do Subsistema de Tools](ADR-016-tool-retry-policy.md), que detalha sua aplicação sem substituir os limites de responsabilidade definidos aqui.
+
 A política de Retry pertence ao subsistema compartilhado de Tools, conforme estabelecido na ADR-013.
 
 O Tool Engine pode fornecer a configuração de Retry pertinente à execução, mas não deve implementar seu próprio mecanismo de repetição.
