@@ -24,22 +24,23 @@ As colunas identificadas como **contrato** ou **modelo** não representam compon
 
 As linhas representam o componente consumidor; as colunas representam os componentes, contratos ou modelos dos quais ele depende. A relação é lida da linha para a coluna. Os símbolos indicam dependência arquitetural, não fluxo de dados.
 
-| Componente | Communication | Adapter | Pipeline | Orchestrator | Decision Engine | Rule Engine | Tool Engine | AI Engine | Business Modules | Executor (contrato) | ToolInvocationPort (contrato) | ToolResult (contrato) | Response (modelo) | Response Builder (componente) |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Communication Layer** | — | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Adapter Layer** | ❌ | — | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ |
-| **Pipeline** | ❌ | ❌ | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Orchestrator** | ❌ | ❌ | 🔒 | — | 🔒 | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | 🔒 | 🔒 |
-| **Decision Engine** | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ |
-| **Rule Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ |
-| **Tool Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | 🔒 | ❌ | 🔒 | ❌ | ❌ |
-| **AI Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ |
-| **Business Modules** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | 🔒 | 🔒 | 🔒 | ❌ | ❌ |
-| **Response Builder** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | — |
+| Componente | Communication | Adapter | Pipeline | Orchestrator | Decision Engine | Rule Engine | Tool Engine | AI Engine | Human Handoff | Business Modules | Executor (contrato) | ToolInvocationPort (contrato) | ToolResult (contrato) | Response (modelo) | Response Builder (componente) |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Communication Layer** | — | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Adapter Layer** | ❌ | — | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ |
+| **Pipeline** | ❌ | ❌ | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Orchestrator** | ❌ | ❌ | 🔒 | — | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | 🔒 | 🔒 |
+| **Decision Engine** | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ |
+| **Rule Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ |
+| **Tool Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | 🔒 | ❌ | 🔒 | ❌ | ❌ |
+| **AI Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ |
+| **Human Handoff** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ |
+| **Business Modules** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | 🔒 | 🔒 | 🔒 | ❌ | ❌ |
+| **Response Builder** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | — |
 
 `Adapter Layer → Response (modelo) = 🔒`: o Adapter consome o contrato/modelo `Response`; não depende do componente ou da implementação de `Response Builder`.
 
-O `Executor (contrato)` é utilizado pelo Orchestrator e pelo Decision Engine, e implementado pelas estratégias Rule, Tool, AI e Business Modules. A seleção de uma estratégia não cria dependência do Orchestrator ou do Decision Engine com suas implementações concretas. Business Modules implementam diretamente esse contrato e produzem seu próprio `Result`; não há adaptador intermediário nem contrato alternativo presumido.
+O `Executor (contrato)` é utilizado pelo Orchestrator e pelo Decision Engine, e implementado pelas estratégias Rule, Tool, AI, Human Handoff e Business Modules. `HumanHandoff` implementa diretamente esse contrato e produz `Result`. O Decision Engine seleciona Human Handoff por meio do contrato geral `Executor`; o Orchestrator coordena sua execução pelo mesmo contrato. A seleção e a coordenação em tempo de execução não criam dependências diretas do Decision Engine ou do Orchestrator com Human Handoff. Business Modules também implementam diretamente esse contrato e produzem seu próprio `Result`; não há adaptador intermediário nem contrato alternativo presumido.
 
 `Business Modules → ToolInvocationPort (contrato) = 🔒` e `Business Modules → ToolResult (contrato) = 🔒` representam a invocação opcional de Tools individuais e o tipo de resultado técnico recebido. `Tool Engine → ToolResult (contrato) = 🔒` representa o consumo do resultado técnico produzido pelas Tools. Nenhum outro componente da matriz consome `ToolInvocationPort` ou `ToolResult` conforme as decisões aprovadas.
 
@@ -79,12 +80,13 @@ As relações abaixo explicitam contratos e modelos conhecidos. Fluxos de dados 
 | Pipeline | Contratos de seus PipelineSteps e `Context`; não depende do Orchestrator nem do Adapter. |
 | Orchestrator | Contratos do Pipeline, Decision Engine, `Executor` e Response Builder; modelos `Request`, `Result` e `Response` conforme a coordenação do Core. |
 | Decision Engine | Contrato geral de `Executor`; não conhece as implementações concretas das estratégias. |
-| Rule Engine, Tool Engine e AI Engine | Contrato geral de `Executor` e contratos próprios da estratégia; executores não dependem uns dos outros. |
+| Rule Engine, Tool Engine, AI Engine e Human Handoff | Implementam diretamente o contrato geral de `Executor` e podem depender dos contratos próprios de cada estratégia; executores não dependem uns dos outros. |
 | Tool Engine | Contratos de Tools e modelo `ToolResult`; interpreta os resultados técnicos e os consolida em `Result`. |
+| Human Handoff | Implementa diretamente `Executor`; sua seleção pelo Decision Engine e coordenação pelo Orchestrator ocorrem por meio do contrato geral. |
 | Business Modules | Implementam diretamente o contrato geral `Executor`, aplicam regras de domínio e produzem `Result`. Podem depender de `ToolInvocationPort` para invocar Tools individuais e interpretar o `ToolResult`; não invocam ToolFlows nem dependem diretamente de implementações do subsistema de Tools. |
 | Response Builder | Modelos `Result` e `Response`; utiliza `Result.content` para construir `Response`. |
 
-Business Modules selecionados pelo Decision Engine retornam seu próprio `Result` ao Orchestrator por `Executor`. Essa integração por contrato não cria dependência direta dos módulos com Orchestrator, Decision Engine ou Response Builder.
+Business Modules e Human Handoff selecionados pelo Decision Engine retornam seu `Result` ao Orchestrator por `Executor`. Essa integração por contrato não cria dependência direta das estratégias com Orchestrator, Decision Engine ou Response Builder.
 
 **Fluxo, não dependência:** o retorno de `Result` do Executor ao Orchestrator, o encaminhamento de `Result` ao Response Builder e o retorno de `Response` pelo Adapter até a Communication Layer descrevem passagens de dados. Não criam dependências reversas entre os produtores/consumidores desses dados.
 
@@ -98,6 +100,7 @@ A matriz evidencia que:
 * o Adapter depende do contrato do Pipeline e do modelo `Response`; não depende do componente Response Builder;
 * o Orchestrator depende do contrato do Pipeline; o fluxo de execução Orchestrator → Pipeline não cria dependência inversa;
 * Orchestrator e Decision Engine conhecem o contrato geral de `Executor`, sem depender das implementações concretas das estratégias;
+* Decision Engine seleciona Human Handoff por `Executor`, e Orchestrator coordena sua execução pelo mesmo contrato, sem dependência direta da implementação;
 * executores permanecem independentes entre si;
 * Business Modules não possuem dependência direta de Orchestrator, Decision Engine ou Response Builder;
 * dependências entre componentes seguem direção única, sem ciclos arquiteturais.
@@ -133,3 +136,4 @@ Uma relação não prevista nesta matriz não deve ser considerada permitida at�
 * [ADR-013 — Porta de invocação técnica de Tools](../../../adr/ADR-013-tool-invocation-port.md)
 * [ADR-014 — Ciclo de Vida das Interações](../../../adr/ADR-014-interaction-lifecycle.md)
 * [ADR-015 — Business Modules como estratégias de execução](../../../adr/ADR-015-business-modules-as-executors.md)
+* [ADR-017 — Human Handoff](../../../adr/ADR-017-human-handoff.md)
