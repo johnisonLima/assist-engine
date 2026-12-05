@@ -17,16 +17,12 @@ Nenhum componente pode estabelecer dependências que invertam o fluxo arquitetur
 ```mermaid
 flowchart LR
 
-Communication
-    --> Adapter
-    --> Pipeline
-    --> Orchestrator
-    --> Decision
-    --> Executors
-    --> ResponseBuilder
+Communication --> Adapter --> Pipeline
+Orchestrator -->|contrato| Pipeline
+Orchestrator --> Decision --> Executors --> ResponseBuilder
 ```
 
-A direção apresentada representa a organização lógica da arquitetura.
+As setas representam dependências arquiteturais. O Orchestrator depende do contrato do Pipeline; o fluxo de execução não cria dependência do Pipeline em relação ao Orchestrator.
 
 Novos componentes devem integrar-se a essa estrutura sem alterar seu sentido.
 

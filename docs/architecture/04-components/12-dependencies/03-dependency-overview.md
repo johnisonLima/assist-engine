@@ -55,7 +55,7 @@ Communication --> Adapter
 
 Adapter --> Pipeline
 
-Pipeline --> Orchestrator
+Orchestrator -->|contrato| Pipeline
 
 Orchestrator --> IDecisionEngine["Contrato de Decision Engine"]
 Orchestrator --> ExecutorContract["Contrato geral de Executor"]
@@ -87,9 +87,8 @@ Adapter
         │
         ▼
 Pipeline
-        │
-        ▼
-Orchestrator
+
+Orchestrator ── contrato ──▶ Pipeline
 ```
 
 é permitido.

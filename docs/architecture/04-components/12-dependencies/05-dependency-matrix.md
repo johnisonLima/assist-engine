@@ -28,8 +28,8 @@ As linhas representam o componente consumidor; as colunas representam os compone
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | **Communication Layer** | — | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Adapter Layer** | ❌ | — | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ |
-| **Pipeline** | ❌ | ❌ | — | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Orchestrator** | ❌ | ❌ | ❌ | — | 🔒 | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | 🔒 | 🔒 |
+| **Pipeline** | ❌ | ❌ | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Orchestrator** | ❌ | ❌ | 🔒 | — | 🔒 | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | 🔒 | 🔒 |
 | **Decision Engine** | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ |
 | **Rule Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ |
 | **Tool Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | 🔒 | ❌ | 🔒 | ❌ | ❌ |
@@ -50,10 +50,10 @@ O `Executor (contrato)` é utilizado pelo Orchestrator e pelo Decision Engine, e
 Por exemplo:
 
 ```text
-Pipeline → Orchestrator = 🔒
+Orchestrator → Pipeline (contrato) = 🔒
 ```
 
-O Pipeline conhece o contrato do Orchestrator para entregar a requisição preparada. O fato de, durante uma resposta, dados voltarem por componentes anteriores não cria por si só dependências no sentido inverso.
+O Orchestrator conhece o contrato do Pipeline para coordenar sua execução. O fluxo de execução Orchestrator → Pipeline não cria uma dependência do Pipeline em relação ao Orchestrator.
 
 ```text
 Adapter Layer → Response (modelo) = 🔒
@@ -76,8 +76,8 @@ As relações abaixo explicitam contratos e modelos conhecidos. Fluxos de dados 
 |---|---|
 | Communication Layer | Adapter Layer; integração com o canal permanece na infraestrutura de comunicação. |
 | Adapter Layer | Contrato do Pipeline e modelos internos que adapta, incluindo `Response`; não depende de Orchestrator ou `Response Builder`. |
-| Pipeline | Contrato do Orchestrator e contratos de seus PipelineSteps. Não depende do Adapter, que entrega a entrada no fluxo. |
-| Orchestrator | Contratos de Decision Engine, `Executor` e Response Builder; modelos `Request`, `Result` e `Response` conforme a coordenação do Core. |
+| Pipeline | Contratos de seus PipelineSteps e `Context`; não depende do Orchestrator nem do Adapter. |
+| Orchestrator | Contratos do Pipeline, Decision Engine, `Executor` e Response Builder; modelos `Request`, `Result` e `Response` conforme a coordenação do Core. |
 | Decision Engine | Contrato geral de `Executor`; não conhece as implementações concretas das estratégias. |
 | Rule Engine, Tool Engine e AI Engine | Contrato geral de `Executor` e contratos próprios da estratégia; executores não dependem uns dos outros. |
 | Tool Engine | Contratos de Tools e modelo `ToolResult`; interpreta os resultados técnicos e os consolida em `Result`. |
@@ -96,7 +96,7 @@ A matriz evidencia que:
 
 * a Communication Layer depende do Adapter; a resposta de retorno não cria uma dependência Adapter → Communication;
 * o Adapter depende do contrato do Pipeline e do modelo `Response`; não depende do componente Response Builder;
-* o Pipeline depende do contrato do Orchestrator; o fluxo de entrada não cria uma dependência Orchestrator → Pipeline;
+* o Orchestrator depende do contrato do Pipeline; o fluxo de execução Orchestrator → Pipeline não cria dependência inversa;
 * Orchestrator e Decision Engine conhecem o contrato geral de `Executor`, sem depender das implementações concretas das estratégias;
 * executores permanecem independentes entre si;
 * Business Modules não possuem dependência direta de Orchestrator, Decision Engine ou Response Builder;
