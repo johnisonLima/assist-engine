@@ -5,7 +5,7 @@
 
 ## Contexto
 
-A seção 7.7 de [Assist Engine Architecture v1.0](../architecture/02-architecture-v1.md) descreve um `Intent Engine` responsável por identificar a intenção da solicitação e auxiliar o Decision Engine na escolha da estratégia. A documentação atual define o Decision Engine como responsável por analisar as informações disponíveis e selecionar exatamente um Executor, mas não formaliza um componente `Intent Engine` independente em seus contratos, dependências ou catálogo de componentes.
+Uma versão anterior da documentação arquitetural descrevia um componente denominado Intent Engine, responsável por identificar a intenção da solicitação e auxiliar o Decision Engine na escolha da estratégia. A documentação atual define o Decision Engine como responsável por analisar as informações disponíveis e selecionar exatamente um Executor, mas não formaliza um componente `Intent Engine` independente em seus contratos, dependências ou catálogo de componentes.
 
 É necessário esclarecer se a identificação de intenção constitui um componente separado ou uma responsabilidade interna do componente que seleciona a estratégia. A decisão deve preservar a seleção por `Executor`, a coordenação do Orchestrator por contratos e o princípio de utilizar mecanismos determinísticos sempre que forem suficientes.
 

@@ -63,9 +63,10 @@ Após selecionar a estratégia adequada, o controle retorna ao Orchestrator, res
 
 Compete exclusivamente ao Decision Engine:
 
-* analisar o contexto da requisição;
-* identificar a estratégia mais adequada;
-* selecionar um único executor;
+* identificar a intenção da solicitação;
+* analisar as informações disponíveis;
+* avaliar as estratégias de execução possíveis;
+* selecionar exatamente uma estratégia de execução e o Executor correspondente;
 * devolver essa decisão ao Orchestrator;
 * preservar os princípios arquiteturais de seleção.
 
@@ -77,8 +78,8 @@ O Decision Engine nunca participa da execução da estratégia escolhida.
 
 O Decision Engine nunca deve:
 
-* executar regras determinísticas;
-* consultar modelos de Inteligência Artificial;
+* executar regras de negócio ou regras pertencentes aos componentes responsáveis por sua aplicação;
+* comunicar-se diretamente com provedores de Inteligência Artificial;
 * executar ferramentas;
 * aplicar regras de negócio;
 * construir respostas;
@@ -128,7 +129,11 @@ Essa decisão garante previsibilidade, simplicidade e baixo acoplamento entre os
 
 # 8. Critérios de Decisão
 
-A arquitetura não define como a decisão deve ser implementada.
+A identificação de intenção poderá utilizar mecanismos determinísticos, classificadores ou modelos de Inteligência Artificial, conforme a necessidade. A utilização de IA não é obrigatória; mecanismos determinísticos devem ser priorizados quando forem suficientes.
+
+O uso de modelos não autoriza o Decision Engine a acessar diretamente modelos ou provedores de IA. A comunicação direta com provedores permanece responsabilidade do AI Engine. Esta definição não introduz um contrato ou uma dependência nova para a identificação de intenção.
+
+A arquitetura não define o mecanismo concreto de identificação ou como a decisão deve ser implementada.
 
 O mecanismo utilizado pode evoluir ao longo do tempo, desde que preserve o contrato do componente.
 

@@ -4,7 +4,7 @@
 
 **Status:** Estável
 
-**Última atualização:** Julho de 2026
+**Última atualização:** Dezembro de 2026
 
 ---
 
@@ -200,7 +200,9 @@ Ele apenas organiza o fluxo de processamento.
 
 ## 7.5 Decision Engine
 
-O Decision Engine determina qual estratégia deverá ser utilizada para atender cada solicitação.
+O Decision Engine determina qual estratégia deverá ser utilizada para atender cada solicitação. Como parte dessa decisão, identifica a intenção, analisa as informações disponíveis, avalia as estratégias de execução possíveis e seleciona exatamente uma estratégia de execução e o Executor correspondente.
+
+A identificação de intenção poderá utilizar mecanismos determinísticos, classificadores ou modelos de Inteligência Artificial, conforme a necessidade. A utilização de IA não é obrigatória; mecanismos determinísticos devem ser priorizados quando forem suficientes. O uso de modelos não autoriza o acesso direto do Decision Engine a modelos ou provedores de IA; permanece válida a responsabilidade do AI Engine pela comunicação direta com provedores.
 
 Entre suas possíveis decisões estão:
 
@@ -225,15 +227,7 @@ Sempre que possível, respostas simples devem ser produzidas sem utilização de
 
 ---
 
-## 7.7 Intent Engine
-
-Responsável por identificar a intenção da solicitação e auxiliar o Decision Engine na escolha da estratégia de processamento.
-
-A identificação de intenção poderá utilizar regras, classificadores ou modelos de IA, conforme a necessidade.
-
----
-
-## 7.8 AI Engine
+## 7.7 AI Engine
 
 Responsável exclusivamente pela comunicação com provedores de Inteligência Artificial.
 
@@ -243,7 +237,7 @@ Toda integração ocorrerá através de contratos definidos pelo Core.
 
 ---
 
-## 7.9 Business Modules
+## 7.8 Business Modules
 
 Representam os domínios específicos das aplicações construídas sobre o Assist Engine.
 
@@ -260,7 +254,7 @@ O Core não possui conhecimento sobre esses domínios. Um Business Module implem
 
 ---
 
-## 7.10 Response Builder
+## 7.9 Response Builder
 
 Responsável por transformar o resultado do processamento em uma resposta padronizada.
 

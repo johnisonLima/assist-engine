@@ -155,19 +155,22 @@ O Decision Engine representa o principal ponto de decisão do sistema.
 
 Seu papel é determinar qual estratégia deverá ser utilizada para atender a solicitação.
 
-Essa decisão considera fatores como:
+Como parte desta mesma etapa, o Decision Engine identifica a intenção da solicitação e analisa as informações disponíveis para avaliar as estratégias de execução possíveis. Essa identificação não constitui uma etapa ou componente independente.
+
+Essa avaliação considera fatores como:
 
 * tipo da mensagem;
 * contexto da conversa;
 * estado atual da sessão;
-* intenções identificadas;
 * políticas de negócio;
 * disponibilidade de ferramentas;
 * necessidade de utilização de IA.
 
+Para identificar a intenção, podem ser utilizados mecanismos determinísticos, classificadores ou modelos de IA conforme a necessidade. A utilização de IA não é obrigatória; devem ser priorizados mecanismos determinísticos quando suficientes.
+
 O Decision Engine nunca executa diretamente nenhuma ação.
 
-Ele seleciona a estratégia de execução que será responsável pelo atendimento. As estratégias permanecem independentes; selecionar o Tool Engine não significa que o Decision Engine selecione uma Tool individual.
+Ele seleciona exatamente uma estratégia de execução que será responsável pelo atendimento. As estratégias permanecem independentes; selecionar o Tool Engine não significa que o Decision Engine selecione uma Tool individual.
 
 ---
 
