@@ -114,7 +114,7 @@ Orchestrator
 Response
 ```
 
-O fluxo completo continua documentado em `03-request-flow.md`.
+O fluxo completo continua documentado em [`../03-request-flow.md`](../03-request-flow.md).
 
 ```mermaid
 flowchart LR

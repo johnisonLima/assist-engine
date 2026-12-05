@@ -29,16 +29,16 @@ Representa uma falha controlada de invocação ou uma falha controlada durante a
 - `message: str` — descrição compreensível da falha, destinada aos consumidores técnicos;
 - `retryable: bool` — indica se esta falha específica é elegível para uma tentativa adicional. Não declara se a operação é segura para repetição.
 
-`code` e `message` devem ser não vazios. Consumidores identificam e classificam falhas por `code`, nunca interpretando `message` para esse fim. As falhas precisam ser conhecidas, explicitamente identificadas e tratadas pelo contrato da Tool. Exceções inesperadas não são convertidas automaticamente em `ToolFailureResult`; seguem as regras gerais de exceções da D.5, documentadas em [Core Execution Contracts](09-core-execution-contracts.md).
+`code` e `message` devem ser não vazios. Consumidores identificam e classificam falhas por `code`, nunca interpretando `message` para esse fim. As falhas precisam ser conhecidas, explicitamente identificadas e tratadas pelo contrato da Tool. Exceções inesperadas não são convertidas automaticamente em `ToolFailureResult`; seguem as [regras gerais de resultados e exceções em Core Execution Contracts](09-core-execution-contracts.md#resultados-e-exceções).
 
-`message` não deve ser encaminhada diretamente ao usuário nem conter indiscriminadamente credenciais, senhas, tokens de autenticação, dados pessoais ou sensíveis, ou informação interna cuja exposição represente risco. O Tool Engine interpreta a falha e produz seu próprio `Result`; Business Modules a interpretam segundo suas regras de domínio e produzem seu próprio `Result`. Nenhum consumidor deve presumir que a mensagem seja apropriada para comunicação externa. Aplicam-se as regras de segurança e observabilidade da D.5.
+`message` não deve ser encaminhada diretamente ao usuário nem conter indiscriminadamente credenciais, senhas, tokens de autenticação, dados pessoais ou sensíveis, ou informação interna cuja exposição represente risco. O Tool Engine interpreta a falha e produz seu próprio `Result`; Business Modules a interpretam segundo suas regras de domínio e produzem seu próprio `Result`. Nenhum consumidor deve presumir que a mensagem seja apropriada para comunicação externa. Aplicam-se as [regras gerais de logging, observabilidade e tratamento na fronteira externa](09-core-execution-contracts.md#resultados-e-exceções).
 
 As falhas controladas incluem:
 
 1. **Falhas de invocação**, anteriores à execução, como Tool inexistente ou parâmetros inválidos.
 2. **Falhas durante a execução**, posteriores à validação da invocação, quando uma operação conhecida não pode ser concluída.
 
-Falhas inesperadas permanecem exceções, conforme a D.5.
+Falhas inesperadas permanecem exceções, conforme definido em [Resultados e exceções](09-core-execution-contracts.md#resultados-e-exceções).
 
 Para os códigos de invocação definidos pela ADR-013, retry não é elegível:
 

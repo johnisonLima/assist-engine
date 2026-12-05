@@ -176,7 +176,7 @@ A pergunta não é enviada, o fluxo normal de resposta é interrompido e a falha
 
 ### Falha ao persistir `Completed`
 
-A resposta terminal original não é enviada como encerramento confirmado. Conforme as regras de D.5 e da ADR-014, o fluxo é interrompido e produz `ControlledFailureResult` indicando que não foi possível confirmar a transição; o resultado do Decorator não passa novamente pelo mesmo Observer. A interação permanece sujeita à recuperação e transita para `RecoveryRequired` quando aplicável, sem presumir que foi persistida como `Completed`. A operação externa originária não é repetida automaticamente; a reconciliação segue a seção 11.
+A resposta terminal original não é enviada como encerramento confirmado. Conforme [Resultados e exceções](09-core-execution-contracts.md#resultados-e-exceções) e a ADR-014, o fluxo é interrompido e produz `ControlledFailureResult` indicando que não foi possível confirmar a transição; o resultado do Decorator não passa novamente pelo mesmo Observer. A interação permanece sujeita à recuperação e transita para `RecoveryRequired` quando aplicável, sem presumir que foi persistida como `Completed`. A operação externa originária não é repetida automaticamente; a reconciliação segue a seção 11.
 
 Transações de persistência são curtas e limitadas à consistência dos dados do Lifecycle. Nenhuma Tool ou Business Module é executado dentro de uma transação de persistência; não há transação distribuída entre o Lifecycle e operações externas. A Application Layer coordena essas etapas separadamente.
 
