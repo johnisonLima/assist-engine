@@ -127,16 +127,14 @@ O Tool Engine trabalha exclusivamente com Tools registradas na aplicação.
 ```mermaid
 flowchart LR
 
-ToolEngine
-
---> ToolA
-
---> ToolB
-
---> ToolC
-
---> ToolN
+ToolEngine -->|Consulta capacidades registradas| ToolRegistry["Tool Registry"]
+ToolRegistry -->|Disponibiliza| ToolA["Tool A"]
+ToolRegistry -->|Disponibiliza| ToolB["Tool B"]
+ToolRegistry -->|Disponibiliza| ToolC["Tool C"]
+ToolRegistry -->|Disponibiliza| ToolN["Tool N"]
 ```
+
+O Tool Registry registra e disponibiliza Tools como capacidades técnicas individuais e independentes. As ligações representam capacidades disponíveis, não uma ordem de execução nem uma sequência entre Tools. O Tool Engine seleciona deterministicamente uma Tool ou um ToolFlow para execução, conforme a estratégia.
 
 Novas capacidades podem ser adicionadas registrando novas Tools, sem necessidade de alterar o funcionamento do Tool Engine.
 
