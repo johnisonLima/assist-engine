@@ -14,7 +14,7 @@
 | Tipo          | Executor                  |
 | Estado        | Estável                   |
 | Introduzido   | Architecture v1.0         |
-| Depende de    | Contratos de AI Providers |
+| Depende de    | `IAIProvider`             |
 | Utilizado por | Orchestrator              |
 
 ---
@@ -39,13 +39,17 @@ flowchart LR
 DecisionEngine
     --> AIEngine
 
-AIEngine <--> AIProvider
+AIEngine -->|AIProviderRequest via IAIProvider| IAIProvider
+IAIProvider -. implementado por .-> ProviderAdapter["Adapter do provedor"]
+ProviderAdapter -->|SDK e API específicos| ExternalProvider["Provedor externo\n(OpenAI, Claude, Gemini, Ollama etc.)"]
+CompositionRoot["Composition Root"] -->|Seleciona e instancia| ProviderAdapter
+CompositionRoot -->|Injeta implementação de IAIProvider| AIEngine
 
 AIEngine --> Result[Result]
 Result --> Orchestrator
 ```
 
-Quando selecionado, o AI Engine delega a execução ao provedor configurado e devolve o resultado ao Orchestrator.
+Quando selecionado, o AI Engine constrói `AIProviderRequest` e utiliza exclusivamente o contrato `IAIProvider`. O Adapter implementa esse contrato e encapsula o SDK e os detalhes do provedor externo. O Composition Root seleciona, instancia e injeta o Adapter configurado. O AI Engine devolve o resultado ao Orchestrator sem conhecer o Adapter ou o provedor concreto.
 
 ---
 
@@ -53,11 +57,11 @@ Quando selecionado, o AI Engine delega a execução ao provedor configurado e de
 
 Compete exclusivamente ao AI Engine:
 
-* comunicar-se com provedores de Inteligência Artificial;
-* abstrair diferenças entre modelos e fornecedores;
-* encaminhar solicitações ao provedor configurado;
+* construir `AIProviderRequest` e utilizar o contrato `IAIProvider`;
 * receber e padronizar as respostas produzidas;
 * devolver o resultado ao Orchestrator.
+
+O Adapter que implementa `IAIProvider` encapsula as diferenças entre modelos, fornecedores, SDKs e APIs. A seleção e a injeção dessa implementação pertencem ao Composition Root.
 
 O AI Engine não toma decisões sobre quando utilizar Inteligência Artificial.
 
@@ -88,7 +92,7 @@ O AI Engine recebe do Orchestrator:
 * o contexto preparado pelo Pipeline;
 * as informações necessárias para processamento pelo modelo de IA.
 
-A forma como essas informações serão utilizadas depende exclusivamente do provedor configurado.
+A forma como essas informações serão utilizadas depende do contrato `IAIProvider`; o Adapter encapsula os detalhes do provedor configurado.
 
 ---
 
@@ -102,19 +106,19 @@ O restante da arquitetura permanece completamente independente do formato utiliz
 
 # 7. AI Providers
 
-O AI Engine comunica-se exclusivamente com contratos definidos pelo Core.
+O AI Engine depende exclusivamente do contrato `IAIProvider` para acessar a capacidade de IA.
 
 ```mermaid
 flowchart LR
 
-AIEngine --> OpenAI[OpenAI Provider]
-AIEngine --> Claude[Claude Provider]
-AIEngine --> Gemini[Gemini Provider]
-AIEngine --> Ollama[Ollama Provider]
-AIEngine --> ProviderN[Outro AI Provider]
+CompositionRoot["Composition Root"] -->|Seleciona e instancia| ProviderAdapter["Adapter configurado"]
+CompositionRoot -->|Injeta implementação de IAIProvider| AIEngine
+AIEngine -->|AIProviderRequest| IAIProvider["Contrato IAIProvider"]
+IAIProvider -. implementado por .-> ProviderAdapter
+ProviderAdapter -->|SDK/API específicos| ExternalProvider["OpenAI, Claude, Gemini, Ollama ou outro provedor"]
 ```
 
-Cada provedor implementa o mesmo contrato arquitetural.
+O Adapter implementa `IAIProvider` e traduz o contrato para o provedor externo. O AI Engine conhece apenas `IAIProvider`; o Composition Root seleciona, instancia e injeta o Adapter.
 
 Isso permite substituir modelos sem modificar qualquer outro componente do Assist Engine.
 
@@ -124,7 +128,7 @@ Isso permite substituir modelos sem modificar qualquer outro componente do Assis
 
 O Assist Engine não possui dependência arquitetural de qualquer fornecedor específico de Inteligência Artificial.
 
-Toda integração ocorre por meio de contratos.
+O AI Engine depende exclusivamente de `IAIProvider`. O Adapter implementa esse contrato e encapsula o SDK e os detalhes específicos do provedor externo; o Composition Root seleciona e injeta a implementação configurada.
 
 Essa abordagem permite:
 
@@ -141,10 +145,10 @@ O Core permanece completamente independente dessas decisões.
 
 O AI Engine pode conhecer:
 
-* contratos de AI Providers;
+* o contrato `IAIProvider`;
 * modelos internos da requisição;
 * modelos internos do resultado;
-* componentes auxiliares necessários para comunicação com os provedores.
+* `AIProviderRequest`, construído para utilização do contrato `IAIProvider`.
 
 Nenhuma implementação concreta deve ser conhecida pelo restante do Core.
 
@@ -177,13 +181,23 @@ participant Orchestrator
 
 participant AIEngine
 
-participant Provider
+participant IAIProvider
+participant ProviderAdapter
+participant ExternalProvider
 
 Orchestrator->>AIEngine: Executa estratégia
 
-AIEngine->>Provider: Solicitação
+AIEngine->>IAIProvider: AIProviderRequest
 
-Provider-->>AIEngine: Resposta
+IAIProvider->>ProviderAdapter: Chamada do contrato
+
+ProviderAdapter->>ExternalProvider: Solicitação via SDK/API
+
+ExternalProvider-->>ProviderAdapter: Resposta do provedor
+
+ProviderAdapter-->>IAIProvider: Resposta conforme contrato
+
+IAIProvider-->>AIEngine: Resposta
 
 AIEngine-->>Orchestrator: Resultado padronizado
 ```
@@ -196,8 +210,9 @@ Após devolver o resultado ao Orchestrator, sua participação é encerrada.
 
 O AI Engine deve obedecer às seguintes regras:
 
-* comunicar-se exclusivamente por contratos de AI Providers;
+* depender exclusivamente do contrato `IAIProvider`;
 * nunca conhecer implementações concretas do Core;
+* nunca conhecer Adapters, provedores externos ou SDKs;
 * nunca decidir quando utilizar IA;
 * nunca implementar regras de negócio;
 * devolver resultados padronizados ao Orchestrator;
@@ -209,9 +224,9 @@ Essas regras garantem a substituição transparente dos provedores de IA.
 
 # 13. Relação com os AI Providers
 
-O AI Engine representa a camada arquitetural responsável pelo processamento de linguagem natural.
+O AI Engine representa a camada arquitetural responsável pelo processamento de linguagem natural e depende exclusivamente do contrato `IAIProvider`.
 
-Os AI Providers representam apenas implementações concretas dessa capacidade.
+O Adapter implementa `IAIProvider` e encapsula a integração com o provedor externo e seu SDK. O Composition Root seleciona, instancia e injeta a implementação configurada; o AI Engine não conhece provedores concretos.
 
 Essa separação permite que o Assist Engine evolua tecnologicamente sem comprometer sua arquitetura.
 
