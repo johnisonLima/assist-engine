@@ -107,11 +107,12 @@ Exemplos:
 * Tool Engine;
 * AI Engine;
 * Business Modules que implementam `Executor`;
+* Human Handoff;
 * futuros executores especializados.
 
 O Orchestrator permanece independente da quantidade ou do tipo de executores existentes.
 
-Business Modules implementam diretamente o contrato geral `Executor` para participar do fluxo como estratégias de domínio. O contrato não expõe implementações concretas ao Orchestrator.
+Business Modules e Human Handoff implementam diretamente o contrato geral `Executor`, conforme [ADR-015](../adr/ADR-015-business-modules-as-executors.md) e [ADR-017](../adr/ADR-017-human-handoff.md), respectivamente. O contrato não expõe implementações concretas ao Orchestrator.
 
 ---
 
