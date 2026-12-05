@@ -105,9 +105,9 @@ O Orchestrator assume que a requisição está pronta para processamento.
 
 # 6. Saídas
 
-O `Result` produzido pelo Executor selecionado é encaminhado à observabilidade e ao Response Builder.
+O `Result` produzido pelo Executor selecionado é encaminhado à observabilidade e ao Response Builder. O Orchestrator não recebe a `Response` produzida pelo Response Builder; este a entrega ao Adapter para adaptação ao formato do canal.
 
-O Orchestrator não interpreta as variantes nem modifica `Result` para preencher indiscriminadamente `metadata`. O Response Builder utiliza exclusivamente `Result.content` para produzir `Response`.
+O Orchestrator não interpreta as variantes nem modifica `Result` para preencher indiscriminadamente `metadata`. O Response Builder utiliza exclusivamente `Result.content` para produzir `Response`, que então é encaminhada ao Adapter.
 
 Ele apenas coordena sua passagem entre os componentes.
 
@@ -126,6 +126,7 @@ participant Decision
 participant Executor
 participant Observability
 participant ResponseBuilder
+participant Adapter
 
 Pipeline->>Orchestrator: Requisição preparada
 
@@ -141,10 +142,10 @@ Orchestrator->>Observability: Expõe Result
 
 Orchestrator->>ResponseBuilder: Result
 
-ResponseBuilder-->>Orchestrator: Response
+ResponseBuilder-->>Adapter: Response
 ```
 
-Esse fluxo permanece constante independentemente do executor escolhido.
+Esse fluxo permanece constante independentemente do executor escolhido. O Orchestrator encaminha `Result` ao Response Builder e não recebe a `Response`; o Adapter recebe essa `Response` para adaptá-la ao formato específico do canal.
 
 ---
 
