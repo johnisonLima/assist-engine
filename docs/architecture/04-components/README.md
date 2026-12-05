@@ -64,20 +64,25 @@ A[Communication Layer]
 --> D[Orchestrator]
 --> E[Decision Engine]
 
-E --> F[Rule Engine]
-E --> G[Tool Engine]
-E --> H[AI Engine]
-E --> I[Business Module]
+E --> Executor[Executor contract]
+D -->|coordena por contrato| Executor
 
-F --> Result[Result]
-G --> Result
-H --> Result
-I --> Result
+Rule[Rule Engine] -. implements .-> Executor
+Tool[Tool Engine] -. implements .-> Executor
+AI[AI Engine] -. implements .-> Executor
+Business[Business Modules] -. implements .-> Executor
+Handoff[Human Handoff] -. implements .-> Executor
+
+Rule --> Result[Result]
+Tool --> Result
+AI --> Result
+Business --> Result
+Handoff --> Result
 Result --> D
 D --> J[Response Builder]
 ```
 
-O `Result` representa o resultado consolidado da estratégia selecionada e retorna ao Orchestrator, que o encaminha ao Response Builder. Business Modules implementam diretamente `Executor`, podem ser selecionados como estratégias de domínio e produzem seu próprio `Result`.
+Rule Engine, Tool Engine, AI Engine, Business Modules e Human Handoff implementam diretamente `Executor`. O Decision Engine seleciona uma estratégia por esse contrato, e o Orchestrator coordena sua execução pelo mesmo contrato, sem depender diretamente das implementações. O `Result` consolidado retorna ao Orchestrator, que o encaminha ao Response Builder.
 
 Essa organização permite compreender os componentes seguindo a sequência geral do processamento de uma requisição.
 

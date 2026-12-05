@@ -52,6 +52,8 @@ Orchestrator[Orchestrator]
 
 Decision[Decision Engine]
 
+Executor[Executor contract]
+
 Rule[Rule Engine]
 
 Tool[Tool Engine]
@@ -59,6 +61,8 @@ Tool[Tool Engine]
 AI[AI Engine]
 
 Business[Business Modules]
+
+Handoff[Human Handoff]
 
 Response[Response Builder]
 
@@ -71,15 +75,20 @@ Adapter --> Pipeline
 Pipeline --> Orchestrator
 Orchestrator --> Decision
 
-Decision --> Rule
-Decision --> Tool
-Decision --> AI
-Decision --> Business
+Decision -->|seleciona por contrato| Executor
+Orchestrator -->|coordena por contrato| Executor
+
+Rule -. implements .-> Executor
+Tool -. implements .-> Executor
+AI -. implements .-> Executor
+Business -. implements .-> Executor
+Handoff -. implements .-> Executor
 
 Rule --> Result[Result]
 Tool --> Result
 AI --> Result
 Business --> Result
+Handoff --> Result
 Result --> Orchestrator
 Orchestrator --> Response
 
@@ -89,7 +98,7 @@ Communication --> Channel
 Channel --> User
 ```
 
-Business Modules são extensões de domínio da aplicação e implementam diretamente o contrato geral `Executor`. Quando selecionados pelo Decision Engine, produzem seu próprio `Result`, que retorna ao Orchestrator pelo contrato.
+Rule Engine, Tool Engine, AI Engine, Business Modules e Human Handoff implementam diretamente o contrato geral `Executor`. O Decision Engine seleciona uma estratégia e o Orchestrator coordena sua execução por esse contrato, sem dependência direta das implementações concretas. A estratégia selecionada produz seu `Result`, que retorna ao Orchestrator pelo contrato.
 
 O fluxo dos Executors mostra o resultado consolidado retornando ao Orchestrator antes da construção da resposta. O `Result` é um contrato/modelo, não um componente Executor.
 
@@ -193,8 +202,11 @@ O[AI Engine]
 Q[Business Modules]
 --> R[Executar regras de domínio]
 
-S[Response Builder]
---> T[Padronizar respostas]
+S[Human Handoff]
+--> T[Solicitar transferência para atendimento humano]
+
+U[Response Builder]
+--> V[Padronizar respostas]
 ```
 
 Essa distribuição de responsabilidades é um dos principais mecanismos utilizados para manter baixo acoplamento e alta coesão entre os componentes.

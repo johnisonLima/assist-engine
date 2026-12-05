@@ -112,11 +112,19 @@ ToolEngine
 
 AIEngine
 
+BusinessModules[Business Modules]
+
+HumanHandoff[Human Handoff]
+
 RuleEngine --> Result
 
 ToolEngine --> Result
 
 AIEngine --> Result
+
+BusinessModules --> Result
+
+HumanHandoff --> Result
 
 Result --> Orchestrator
 
