@@ -15,7 +15,6 @@
 | Estado da especificação | Estável                            |
 | Introduzido   | Architecture v1.0                           |
 | Depende de    | Pipeline, Decision Engine, Response Builder |
-| Utilizado por | Pipeline                                    |
 
 ---
 
