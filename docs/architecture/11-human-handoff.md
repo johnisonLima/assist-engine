@@ -25,9 +25,9 @@ O Decision Engine seleciona Human Handoff como a estratégia para uma requisiç�
 
 Human Handoff é uma estratégia de execução do Core. Não é uma Tool, pois não representa uma capacidade técnica individual invocada pelo Tool Engine ou por `ToolInvocationPort`; não é um ToolFlow, que compõe etapas de Tools; e não é um PipelineStep, cuja responsabilidade é preparar tecnicamente a requisição antes da execução.
 
-`HumanHandoff` coordena a estratégia e o processo de transferência. A Application Layer mantém o catálogo centralizado de destinos, mas não é proprietária do controle operacional. Esse controle pertence a um componente próprio da integração do canal, separado do Adapter Layer. Ports expressam as capacidades necessárias; integrações concretas realizam operações em plataformas externas. Essas integrações não são dependências do Core.
+`HumanHandoff` coordena a estratégia e o processo de transferência. A Application Layer mantém o catálogo centralizado de destinos, mas não é proprietária do controle operacional. Esse controle pertence a um componente próprio da integração do canal, separado do Adapter Layer. `HandoffOperationalControlPort` estabelece a comunicação entre a estratégia e esse componente: `HumanHandoff` o consome e a implementação do controle operacional o implementa. O estado operacional e sua autoridade permanecem na integração do canal, fora do Core, do Adapter Layer e do Interaction Lifecycle.
 
-Durante o processo, `HumanHandoff` coordena a estratégia e solicita a operação externa por `HumanHandoffPort`; o componente de controle operacional aplica as condições de suspensão, drenagem, persistência, bloqueio e recuperação. Essas responsabilidades precisam comunicar-se o suficiente para preservar a ordem e as condições de segurança especificadas. O mecanismo concreto de comunicação e composição entre elas permanece indefinido nesta versão e será definido em uma decisão futura de implementação. Isso não cria um novo Port ou altera o contrato geral de `Executor`.
+Durante o processo, `HumanHandoff` solicita a preparação operacional e comunica o resultado da transferência por `HandoffOperationalControlPort`. Em comunicação distinta, solicita a operação externa por `HumanHandoffPort`. O componente de controle operacional aplica as condições de suspensão, drenagem, persistência, bloqueio e recuperação. O novo contrato não substitui nem altera `HumanHandoffPort`, `HandoffReferencePort` ou o contrato geral de `Executor`.
 
 ## 3. Componentes e responsabilidades
 
@@ -36,15 +36,16 @@ Durante o processo, `HumanHandoff` coordena a estratégia e solicita a operaçã
 | `HumanHandoff` | Implementa `Executor`, coordena a estratégia e a sequência do processo de transferência, interpreta os resultados conhecidos da operação e produz o `Result` correspondente. Não coordena o fluxo global da aplicação. |
 | `HumanHandoffPort` | Define o contrato para solicitar a operação externa de transferência ao destino resolvido. Não coordena a estratégia nem o processo operacional. |
 | Implementação concreta de `HumanHandoffPort` | Realiza a operação solicitada na plataforma correspondente e retorna o resultado conforme o contrato. É detalhe de integração fora do Core. |
+| `HandoffOperationalControlPort` | Contrato independente dos ports de transferência externa e de referência. `HumanHandoff` o consome para solicitar preparação operacional e comunicar o resultado da transferência. Não executa a transferência nem gerencia referências. |
 | `HandoffReferencePort` | Gera e valida referências externas, consome-as atomicamente quando usadas, recupera a associação e a vincula ao registro original de Handoff, conforme o fluxo aplicável. |
 | Application Layer | Mantém o catálogo centralizado de destinos e trata a saída da estratégia conforme os contratos gerais. Não é proprietária do controle operacional do Handoff. |
-| Componente de controle operacional da integração do canal | Componente próprio, separado do Adapter Layer. Suspende a admissão de novos processamentos automatizados, controla e aguarda a drenagem dos processamentos já iniciados, mantém bloqueada a conversa após transferência confirmada ou incerta, controla e persiste duravelmente o estado operacional e coordena sua recuperação e reconciliação conforme as decisões aprovadas. Não se define aqui seu nome, interface ou implementação concreta. |
+| Componente de controle operacional da integração do canal | Implementa `HandoffOperationalControlPort`. Componente próprio, separado do Adapter Layer. Suspende a admissão de novos processamentos automatizados e drena as demais execuções já admitidas para a conversa, excluindo a execução coordenadora de `HumanHandoff` sem ignorar outras execuções concorrentes. Mantém bloqueada a conversa após transferência confirmada ou incerta, controla e persiste duravelmente o estado operacional e coordena sua recuperação e reconciliação conforme as decisões aprovadas. Também garante idempotência e exclusão de concorrência nas solicitações de preparação e registros de resultado. |
 | Integração do canal | Transporta mensagens e referências entre o canal e a aplicação, normaliza as identidades fornecidas pelo canal e aplica os comportamentos de entrega suportados por aquele canal. |
 | Adapter Layer | Converte mensagens e respostas entre os modelos internos e os formatos dos canais. É separado do componente de controle operacional e não é proprietário do estado da transferência. |
 
-Não se definem componentes concretos adicionais para catálogo, notificação ou administração. O componente de controle operacional é parte própria da integração do canal; seu nome, interface, composição e tecnologia de armazenamento permanecem indefinidos.
+Não se definem componentes concretos adicionais para catálogo, notificação ou administração. O componente de controle operacional é parte própria da integração do canal; sua composição, tecnologia de armazenamento, métodos, assinaturas e tipos de retorno permanecem indefinidos.
 
-`HumanHandoff` coordena a estratégia; o componente de controle operacional mantém o estado e aplica as condições operacionais. A implementação concreta solicita a transferência externa por `HumanHandoffPort`. A comunicação e a composição entre essas responsabilidades são necessárias para cumprir a sequência definida, mas seu mecanismo será definido em uma decisão futura de implementação.
+`HumanHandoff` coordena a estratégia; o componente de controle operacional mantém o estado e aplica as condições operacionais. `HandoffOperationalControlPort` comunica a solicitação de preparação e o resultado da operação. `HumanHandoffPort` solicita separadamente a transferência externa, e `HandoffReferencePort` permanece responsável pelas referências.
 
 ## 4. Configuração dos destinos humanos
 
@@ -103,18 +104,23 @@ Uma falha de notificação não desfaz nem altera, por si só, o estado da trans
 
 As transições persistem de forma durável e respeitam as regras de concorrência. Esta especificação não adiciona outros estados nem determina a representação física ou os métodos do armazenamento.
 
+O componente de controle operacional é responsável por serializar e tornar idempotentes as solicitações de preparação e os registros de resultado. Repetir ou concorrer a uma preparação não pode iniciar transferências externas duplicadas, criar estados operacionais inconsistentes nem autorizar mais de uma operação para a mesma transferência. Repetir o registro do mesmo resultado não deve provocar nova transição; resultados repetidos ou conflitantes não podem regredir um estado confirmado nem liberar o bloqueio sem que as condições aprovadas estejam satisfeitas. Conflitos e resultados incertos permanecem bloqueados e seguem a recuperação e reconciliação já definidas. As garantias não definem chaves, identificadores, protocolo ou mecanismo de implementação.
+
 ## 7. Fluxo de transferência
 
 A sequência de transferência é:
 
-1. O Decision Engine seleciona `HumanHandoff` como estratégia `Executor`.
-2. O componente de controle operacional da integração do canal suspende a admissão de novos processamentos automatizados para a conversa afetada.
-3. Esse componente controla a drenagem dos processamentos automatizados já iniciados e aguarda sua conclusão.
-4. Se não for possível confirmar a conclusão dentro do limite configurado, o bloqueio permanece e a operação externa de transferência não começa.
-5. Após a conclusão dos processamentos ativos, o componente de controle operacional persiste a intenção `TransferPending`. Falha nessa persistência impede o início da operação externa.
-6. Somente após a persistência bem-sucedida, `HumanHandoff` solicita a operação por `HumanHandoffPort`.
-7. A implementação concreta realiza a operação na plataforma correspondente e retorna seu resultado.
-8. O componente de controle operacional persiste o resultado como `Transferred`, `TransferFailed` ou `TransferUncertain`, conforme seja conhecido. Se a confirmação externa ocorrer, mas a atualização interna falhar, esse componente mantém o bloqueio e a transferência requer reconciliação.
+1. O Decision Engine seleciona `HumanHandoff` como estratégia `Executor` e o Orchestrator encaminha sua execução.
+2. `HumanHandoff` solicita a preparação operacional por `HandoffOperationalControlPort`.
+3. A implementação do controle operacional suspende novas admissões e aguarda a drenagem das demais execuções já admitidas para a conversa. A execução atual de `HumanHandoff`, que coordena a preparação e a transferência, não integra o conjunto que precisa terminar antes da confirmação da preparação. Essa exclusão não dispensa a drenagem de quaisquer outras execuções concorrentes já admitidas. Como essa execução coordenadora será identificada ou representada na comunicação permanece indefinido.
+4. Se não for possível confirmar a drenagem dentro do limite configurado, o controle mantém o bloqueio e não confirma a preparação; a operação externa não começa.
+5. Após a drenagem, o controle persiste `TransferPending`. Falha nessa persistência impede que confirme a preparação e impede o início da operação externa.
+6. O controle confirma a preparação a `HumanHandoff` somente após as condições operacionais necessárias estarem satisfeitas.
+7. `HumanHandoff` solicita a transferência externa, separadamente, por `HumanHandoffPort`.
+8. A implementação concreta realiza a operação na plataforma correspondente e retorna seu resultado.
+9. `HumanHandoff` comunica o resultado externo ao controle operacional por `HandoffOperationalControlPort`.
+10. O controle persiste o estado correspondente (`Transferred`, `TransferFailed` ou `TransferUncertain`) e, como autoridade única, mantém ou libera o bloqueio conforme as regras aprovadas.
+11. Se a persistência do resultado falhar ou o resultado externo for incerto, o controle mantém o bloqueio e a transferência requer reconciliação; não há repetição automática.
 
 ```mermaid
 sequenceDiagram
@@ -128,26 +134,31 @@ sequenceDiagram
 
     DE-->>ORCH: seleciona HumanHandoff pela estrategia Executor
     ORCH->>HH: encaminha a execucao pelo contrato Executor
-    Note over HH,CTRL: HumanHandoff coordena a estrategia; CTRL controla o estado operacional. A comunicacao e composicao entre eles sao necessarias, mas o mecanismo concreto nao esta definido.
-    CTRL->>CTRL: suspende novos processamentos automatizados
-    CTRL->>CTRL: drena processamentos ja iniciados
+    Note over HH,CTRL: CTRL implementa HandoffOperationalControlPort; a autoridade sobre bloqueio e estado operacional permanece em CTRL.
+    HH->>CTRL: solicita preparacao via HandoffOperationalControlPort
+    CTRL->>CTRL: suspende novas admissoes e drena outras execucoes admitidas da conversa
+    Note over HH,CTRL: A execucao atual de HumanHandoff nao integra a drenagem; outras execucoes concorrentes continuam sujeitas a ela. A forma de identificar ou transportar essa distincao permanece indefinida.
     alt conclusao nao confirmada no limite configurado
-        CTRL->>CTRL: mantem bloqueio; nao inicia transferencia
+        CTRL->>CTRL: mantem bloqueio; nao confirma preparacao
+        CTRL-->>HH: preparacao nao confirmada pelo contrato
     else processamentos concluidos
         CTRL->>CTRL: persiste TransferPending
         alt falha de persistencia
-            CTRL->>CTRL: mantem bloqueio; nao inicia transferencia
+            CTRL->>CTRL: mantem bloqueio; nao confirma preparacao
+            CTRL-->>HH: preparacao nao confirmada pelo contrato
         else persistencia confirmada
+            CTRL-->>HH: preparacao confirmada pelo contrato
             HH->>PORT: solicita operacao de transferencia pelo contrato
             PORT->>INT: delega a operacao externa
             INT->>EXT: realiza transferencia
             EXT-->>INT: resultado da operacao
             INT-->>PORT: resultado da integracao
             PORT-->>HH: retorna resultado conhecido ou incerto
-            Note over HH,CTRL: O resultado e coordenado com a atualizacao operacional; nao se presume metodo ou contrato adicional entre HH e CTRL.
+            HH->>CTRL: comunica resultado via HandoffOperationalControlPort
+            CTRL->>CTRL: persiste estado operacional correspondente
             alt atualizacao interna confirmada
-                CTRL->>CTRL: persiste estado correspondente
-            else transferencia externa confirmada e atualizacao falha
+                CTRL->>CTRL: mantem ou libera bloqueio conforme o estado
+            else falha ao persistir estado operacional
                 CTRL->>CTRL: mantem bloqueio para reconciliacao
             end
             HH-->>ORCH: retorna Result ou propaga excecao
@@ -155,7 +166,7 @@ sequenceDiagram
     end
 ```
 
-O diagrama descreve responsabilidades e ordem lógica, não define chamadas de método, mecanismo de comunicação ou composição entre `HumanHandoff` e o componente de controle operacional, tecnologia de persistência ou mecanismo de espera. Essa comunicação e composição serão definidas em decisão futura de implementação, sem comprometer as garantias arquiteturais. Uma transferência confirmada ou incerta não é repetida automaticamente.
+O diagrama descreve as duas comunicações contratuais e a ordem lógica; não define métodos, assinaturas, tipos de retorno, protocolo ou tecnologia de persistência e espera. A implementação concreta do controle operacional é a única autoridade sobre o bloqueio e o estado persistido. Uma transferência confirmada ou incerta não é repetida automaticamente.
 
 ## 8. Resultados e contratos de execução
 

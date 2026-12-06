@@ -39,13 +39,19 @@ Human Handoff termina a execução atual conforme as semânticas do resultado pr
 
 ### Limites de integração
 
-`HumanHandoff` coordena a estratégia e o processo de transferência. `HumanHandoffPort` define o contrato para solicitar a operação de transferência. A implementação concreta desse contrato realiza a operação na plataforma correspondente e permanece fora do Core. `HumanHandoff` depende do contrato, não da implementação concreta.
+`HumanHandoff` coordena a estratégia e o processo de transferência. `HumanHandoffPort` define o contrato para solicitar a operação de transferência externa. A implementação concreta desse contrato realiza a operação na plataforma correspondente e permanece fora do Core. `HumanHandoff` depende do contrato, não da implementação concreta.
 
 `HandoffReferencePort` é a abstração responsável pelas referências externas de transferência: sua emissão, validação e associação segura ao registro correspondente de Handoff. A referência permite que uma interação iniciada em um canal seja vinculada ao atendimento humano, inclusive quando o canal de destino difere do canal de origem. Ela não expõe identificadores internos nem substitui a validação das identidades de conversa, participante e canal aplicáveis.
 
 As referências de Handoff são conceitualmente opacas e não devem conceder acesso além da transferência a que pertencem. Propriedades de uso único, validade, concorrência e tratamento de referência inválida, expirada ou consumida devem ser preservadas pela arquitetura. Algoritmo, formato físico e tecnologia de armazenamento não são determinados por esta decisão.
 
 As referências de Handoff são distintas de `continuation_reference`, que pertence ao Interaction Lifecycle e à retomada de uma etapa de esclarecimento. Uma referência não é reutilizada como a outra.
+
+### Comunicação com o controle operacional
+
+Como decisão complementar aprovada em 2026-12-06, `HandoffOperationalControlPort` estabelece a comunicação entre `HumanHandoff` e o componente de controle operacional da integração do canal. `HumanHandoff` consome o contrato para solicitar a preparação operacional da transferência e comunicar o resultado da operação externa; o componente de controle operacional o implementa. O contrato é independente de `HumanHandoffPort` e `HandoffReferencePort`: não executa a transferência externa nem gerencia referências.
+
+O componente de controle operacional permanece como única autoridade sobre a suspensão e liberação da automação e sobre a persistência dos estados operacionais. A definição do contrato integra a capacidade necessária a `HumanHandoff`; sua implementação e o estado operacional permanecem fora do Core, do Adapter Layer e do Interaction Lifecycle. Métodos, assinaturas, tipos de retorno, protocolo e detalhes de falha permanecem por definir.
 
 ### Configuração dos destinos
 
@@ -57,7 +63,9 @@ A arquitetura define a responsabilidade e a separação da configuração, mas n
 
 O estado operacional do Human Handoff é independente do Interaction Lifecycle. Ele registra e controla a transferência, incluindo sua associação às identidades relevantes, o bloqueio de processamento automatizado enquanto a transferência estiver ativa, a concorrência e a recuperação de resultados incertos. Esse controle não é armazenado no `Context`, no Memory Provider ou no estado do Interaction Lifecycle.
 
-O controle operacional e os registros necessários à recuperação devem ser duráveis. A operação precisa preservar exclusão de concorrência para impedir transferências duplicadas ou processamento automatizado conflitante. Ao iniciar uma transferência, novos processamentos automatizados são suspensos; os processamentos já iniciados devem terminar antes de a transferência externa começar. A intenção de transferência, identificada como `TransferPending`, deve ser persistida antes da operação externa. Se essa persistência falhar, a operação externa não começa.
+O controle operacional e os registros necessários à recuperação devem ser duráveis. A operação precisa preservar exclusão de concorrência para impedir transferências duplicadas ou processamento automatizado conflitante. Ao iniciar uma transferência, novos processamentos automatizados são suspensos; as demais execuções já admitidas para a conversa devem terminar antes de a transferência externa começar. A execução atual de `HumanHandoff`, que coordena a preparação e a transferência, não integra o conjunto a drenar, mas sua exclusão não dispensa a drenagem de outras execuções concorrentes. A forma de identificar ou transportar essa distinção permanece por definir. A intenção de transferência, identificada como `TransferPending`, deve ser persistida antes da operação externa. Se essa persistência falhar, a operação externa não começa. Por `HandoffOperationalControlPort`, `HumanHandoff` solicita a preparação e, após a operação via `HumanHandoffPort`, comunica o resultado ao controle operacional. A implementação do controle confirma se a transferência pode prosseguir e persiste o estado correspondente; mantém ou libera o bloqueio conforme as regras desta decisão.
+
+A implementação do controle operacional também é responsável por garantir idempotência e exclusão de concorrência para as solicitações de preparação e os registros de resultado. Repetições não podem provocar transferências duplicadas, estados inconsistentes ou transições indevidas; resultados incertos ou conflitantes mantêm o bloqueio até recuperação ou reconciliação segura. Chaves, identificadores e protocolos para essas garantias não são definidos por esta decisão.
 
 A suspensão permanece vigente até que uma conclusão ou liberação seja confirmada pelas regras aplicáveis. Se a transferência for confirmada externamente, mas a atualização interna falhar, o bloqueio permanece. Timeout ou ausência de resposta, isoladamente, não comprova que seja seguro liberar o bloqueio.
 
@@ -75,7 +83,8 @@ O mecanismo de auditoria administrativa é separado do estado e das transições
 
 Esta decisão não define:
 
-- implementação concreta de `HumanHandoffPort` ou `HandoffReferencePort`;
+- assinaturas, tipos de retorno e detalhes de falha de `HandoffOperationalControlPort`;
+- implementação concreta de `HumanHandoffPort`, `HandoffReferencePort` ou `HandoffOperationalControlPort`;
 - tecnologia de persistência, formato de configuração, protocolo ou fornecedor de integração;
 - algoritmo, tamanho ou biblioteca criptográfica para referências;
 - parâmetros operacionais de espera, validade, lease ou retentativa;
@@ -99,7 +108,7 @@ A decisão arquitetural não afirma que Human Handoff, seus ports, armazenamento
 
 ### Custos e limitações
 
-- A aplicação precisa compor `HumanHandoff`, seus ports, configuração de destinos e implementações externas.
+- A aplicação precisa compor `HumanHandoff`, seus ports, configuração de destinos e implementações externas, incluindo o controle operacional na integração do canal.
 - Persistência durável, concorrência e recuperação precisam ser implementadas antes de depender do Handoff em produção.
 - A operação em estado incerto exige reconciliação explícita e pode manter suspenso o processamento automatizado até haver evidência segura para prosseguir.
 - A decisão define garantias e responsabilidades, mas deixa tecnologias e parâmetros operacionais para decisões de implementação.

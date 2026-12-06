@@ -111,6 +111,7 @@ A arquitetura define contratos para representar as principais capacidades do sis
 | `ITool`            | Representação de uma capacidade do sistema.         |
 | `ToolInvocationPort` | Invocação técnica de Tools individuais por consumidores que já conhecem a capacidade. |
 | `IAIProvider`      | Comunicação com modelos de Inteligência Artificial. |
+| `HandoffOperationalControlPort` | Solicitação da preparação operacional do Handoff e comunicação do resultado da transferência ao controle operacional da integração do canal, cuja implementação garante idempotência e exclusão de concorrência. |
 | `ResponseBuilder` | Construção da resposta padronizada.                 |
 
 Novos contratos poderão ser adicionados à arquitetura sempre que representarem uma capacidade claramente definida.
@@ -124,6 +125,8 @@ O fluxo geral de execução é `Orchestrator → Decision Engine → Executor se
 Na estratégia Tool Engine, `Tool → ToolResult → Tool Engine → Result → Orchestrator → ResponseBuilder`. Tool Engine interpreta `ToolResult` e o consolida em `Result`; `ToolResult` não segue diretamente ao Orchestrator ou ao ResponseBuilder.
 
 Quando um Business Module invoca uma Tool individual, o fluxo interno é `Business Module → ToolInvocationPort → Tool → ToolResult → Business Module`. O módulo interpreta o resultado conforme o domínio e retorna seu `Result` ao fluxo geral por `Executor`. O Adapter recebe `Response` do ResponseBuilder e faz a conversão para o canal.
+
+No Human Handoff, `HumanHandoff` solicita a preparação operacional e comunica o resultado externo por `HandoffOperationalControlPort`; separadamente, solicita a operação externa por `HumanHandoffPort`. A implementação do controle operacional na integração do canal é a única autoridade sobre o bloqueio e a persistência do estado. O contrato não transfere essas responsabilidades ao Core, ao Adapter ou ao Interaction Lifecycle.
 
 ---
 
