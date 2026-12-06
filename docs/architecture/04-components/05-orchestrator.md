@@ -90,15 +90,7 @@ Sempre que uma dessas responsabilidades surgir, ela deve ser delegada ao compone
 
 # 5. Entradas
 
-O Orchestrator recebe exclusivamente uma requisição preparada pelo Pipeline.
-
-Nesse momento:
-
-* a mensagem já está normalizada;
-* o contexto já foi construído;
-* todas as etapas técnicas já foram executadas.
-
-O Orchestrator assume que a requisição está pronta para processamento.
+O Orchestrator coordena o Pipeline sobre o `Context` inicial e recebe o `Context` final. O `Request`, construído separadamente pela aplicação com a mensagem normalizada e, quando aplicável, o `interaction_id` validado, não é recebido nem transformado pelo Pipeline. O Orchestrator encaminha ambos, como argumentos independentes, ao Executor selecionado.
 
 ---
 
@@ -127,7 +119,7 @@ participant Observability
 participant ResponseBuilder
 participant Adapter
 
-Pipeline->>Orchestrator: Requisição preparada
+Pipeline->>Orchestrator: Context final devolvido
 
 Orchestrator->>Decision: Solicita estratégia
 

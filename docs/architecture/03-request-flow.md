@@ -129,13 +129,13 @@ Entre elas podem estar:
 
 Cada etapa possui responsabilidade única e pode ser adicionada, removida ou reorganizada sem alterar o restante do sistema.
 
-Ao término do Pipeline, a solicitação encontra-se preparada para processamento.
+Ao término do Pipeline, o `Context` está preparado para processamento e é devolvido ao Orchestrator; o `Request` permanece separado e não é transformado pelo Pipeline.
 
 ---
 
 ## 4.4 Orquestração
 
-O Orchestrator recebe a solicitação preparada pelo Pipeline.
+O Orchestrator recebe do fluxo coordenado o `Request` e o `Context` final produzido pelo Pipeline.
 
 Sua função é coordenar o fluxo interno do Assist Engine.
 
