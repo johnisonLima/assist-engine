@@ -35,7 +35,7 @@ Cada provedor será implementado como um adaptador independente, responsável po
 
 Essa abordagem permite integrar diferentes provedores, como OpenAI, Anthropic, Google, Azure OpenAI, Ollama ou modelos futuros, sem alterações na lógica central da aplicação.
 
-A seleção do provedor a ser utilizado será responsabilidade da camada de configuração ou da lógica de orquestração, nunca do Core.
+A seleção do provedor configurado é responsabilidade da composição da aplicação: o Composition Root seleciona e instancia o Adapter do provedor e injeta sua implementação de `IAIProvider` no AI Engine. Essa seleção de implementação é distinta da seleção da estratégia de execução pelo Decision Engine. O AI Engine não seleciona nem instancia provedores.
 
 ## Consequências
 

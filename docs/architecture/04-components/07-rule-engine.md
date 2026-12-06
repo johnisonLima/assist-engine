@@ -118,20 +118,19 @@ Essa característica garante previsibilidade e facilita testes automatizados.
 
 # 8. Tipos de Regras
 
-A arquitetura não limita quais regras podem ser implementadas.
+O Rule Engine executa regras determinísticas genéricas do Core, sem conhecimento de um domínio específico da aplicação. A natureza determinística de uma regra, por si só, não a torna apropriada para este componente: regras específicas de domínio pertencem aos Business Modules, que implementam `Executor`.
 
-Entre os exemplos mais comuns estão:
+Entre os exemplos mais comuns, desde que permaneçam genéricos e sem semântica específica de domínio, estão:
 
 * validações técnicas;
 * comandos conhecidos;
 * respostas estáticas;
 * verificações de permissões;
-* políticas de acesso;
+* políticas técnicas de acesso;
 * redirecionamentos;
 * decisões configuráveis;
-* regras de negócio determinísticas.
 
-Cada regra deve possuir responsabilidade única e ser independente das demais.
+Cada regra deve possuir responsabilidade única e ser independente das demais. Regras que expressem políticas, processos ou conceitos específicos do domínio da aplicação permanecem nos Business Modules.
 
 ---
 
@@ -224,7 +223,7 @@ A arquitetura permite diversas evoluções para o Rule Engine.
 Entre elas:
 
 * mecanismos de priorização de regras;
-* agrupamento de regras por domínio;
+* agrupamento de regras determinísticas genéricas por finalidade;
 * carregamento dinâmico de regras;
 * versionamento de conjuntos de regras;
 * cache de avaliações;

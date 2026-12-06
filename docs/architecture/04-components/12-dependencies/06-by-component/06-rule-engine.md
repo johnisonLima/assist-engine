@@ -45,7 +45,7 @@ O Rule Engine pode conhecer apenas os seguintes elementos.
 | Contrato do Executor                             | Contrato | Implementação da estratégia de execução.            |
 | Contratos de Regras                              | Contrato | Execução das regras determinísticas.                |
 | Modelos internos (Request, Context e Result)     | Contrato | Processamento da requisição e retorno do resultado. |
-| Componentes auxiliares de domínio determinístico | Contrato | Suporte à avaliação das regras.                     |
+| Componentes auxiliares para avaliação determinística | Contrato | Suporte à avaliação de regras genéricas do Core, sem conhecimento de domínio da aplicação. |
 
 Todas as dependências devem permanecer independentes da infraestrutura.
 
@@ -149,7 +149,7 @@ O Rule Engine deve obedecer às seguintes restrições.
 * Nunca comunicar-se com infraestrutura.
 * Nunca acessar canais de comunicação.
 
-Sua responsabilidade limita-se exclusivamente à execução de regras determinísticas.
+Sua responsabilidade limita-se à execução de regras determinísticas genéricas do Core. Regras específicas de domínio pertencem aos Business Modules, que implementam diretamente o contrato geral `Executor`.
 
 ---
 

@@ -48,8 +48,9 @@ O AI Engine pode conhecer apenas os seguintes elementos.
 | -------------------------------------------- | -------- | --------------------------------------------------- |
 | Contrato do Executor                         | Contrato | Implementação da estratégia de execução.            |
 | Contrato de AI Provider (`IAIProvider`)      | Contrato | Processamento por Inteligência Artificial.          |
-| Registro de AI Providers                     | Contrato | Localização do provedor configurado.                |
 | Modelos internos (Request, Context e Result) | Contrato | Processamento da requisição e retorno do resultado. |
+
+O AI Engine depende exclusivamente do contrato `IAIProvider` para acessar essa capacidade. O Composition Root seleciona o provedor configurado, instancia o Adapter que implementa o contrato e injeta essa implementação no AI Engine. Essa composição não é uma dependência do AI Engine nem se confunde com a seleção da estratégia de execução pelo Decision Engine.
 
 Todas as dependências devem permanecer independentes da implementação dos provedores.
 
@@ -112,8 +113,6 @@ Exemplos:
 Executor
 
 IAIProvider
-
-IAIProviderRegistry
 
 Request
 
