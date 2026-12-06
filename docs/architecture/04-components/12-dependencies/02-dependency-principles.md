@@ -17,7 +17,7 @@ Nenhum componente pode estabelecer dependências que invertam o fluxo arquitetur
 ```mermaid
 flowchart LR
 
-Communication --> Adapter --> Pipeline
+Communication --> Adapter --> Application
 Orchestrator -->|contrato| Pipeline
 Orchestrator --> Decision --> Executors --> ResponseBuilder
 ```

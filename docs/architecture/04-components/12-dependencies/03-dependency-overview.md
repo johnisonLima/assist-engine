@@ -53,7 +53,7 @@ end
 
 Communication --> Adapter
 
-Adapter --> Pipeline
+Adapter --> Application
 
 Orchestrator -->|contrato| Pipeline
 

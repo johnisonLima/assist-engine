@@ -71,8 +71,10 @@ end
 User --> Channel
 Channel --> Communication
 Communication --> Adapter
-Adapter --> Pipeline
-Pipeline --> Orchestrator
+Adapter --> Application
+Application --> ContextBuilder
+Application --> Orchestrator
+Orchestrator --> Pipeline
 Orchestrator --> Decision
 
 Decision -->|seleciona por contrato| Executor

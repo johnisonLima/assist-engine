@@ -41,12 +41,10 @@ flowchart LR
 Executor --> Result
 Result --> Orchestrator
 Orchestrator --> ResponseBuilder
-
-ResponseBuilder
-    --> AdapterLayer
+ResponseBuilder -->|Response| Caller[Chamador]
 ```
 
-Independentemente do executor responsável pelo processamento da requisição, toda saída obrigatoriamente passa pelo Response Builder antes de retornar ao Adapter Layer.
+Independentemente do executor responsável pelo processamento, o Response Builder recebe o `Result` encaminhado pelo Orchestrator e retorna a `Response` ao seu chamador. A Application Layer associa os metadados de continuidade por contrato de saída separado e transporta a saída até o Adapter. O contrato concreto permanece indefinido.
 
 ---
 
@@ -57,7 +55,7 @@ Seu contrato é `build(result: Result[T]) -> Response`. Compete exclusivamente a
 * receber `Result` produzido pela estratégia de execução;
 * utilizar exclusivamente `Result.content` para construir uma `Response` padronizada;
 * garantir consistência entre todas as respostas produzidas pelo Core;
-* preparar a resposta para retorno ao Adapter Layer.
+* retornar a resposta padronizada ao chamador.
 
 O Response Builder não interpreta regras de negócio, não inspeciona o tipo concreto de `Result` e não altera os demais dados do resultado.
 
@@ -93,9 +91,7 @@ Seu único compromisso é construir uma `Response` utilizando `Result.content`; 
 
 O Response Builder produz exclusivamente um objeto Response.
 
-Esse objeto representa o contrato oficial de saída do Core.
-
-A partir desse momento, todos os componentes da infraestrutura passam a trabalhar apenas com essa representação padronizada.
+Esse objeto representa o contrato oficial de saída do Core e é retornado ao chamador do Response Builder. A Application Layer associa os metadados de continuidade por contrato de saída separado e encaminha a saída ao Adapter; a estrutura concreta desse contrato permanece indefinida.
 
 ---
 
@@ -189,11 +185,8 @@ participant Orchestrator
 
 participant ResponseBuilder
 
-participant Adapter
-
 Orchestrator->>ResponseBuilder: Result
-
-ResponseBuilder-->>Adapter: Response
+ResponseBuilder-->>Orchestrator: Response
 ```
 
 Após construir a Response, sua participação é encerrada.

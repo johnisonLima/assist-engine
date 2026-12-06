@@ -39,7 +39,7 @@ O Orchestrator representa o ponto central de coordenação do Core.
 ```mermaid
 flowchart LR
 
-Pipeline --> Orchestrator
+Orchestrator --> Pipeline
 
 Orchestrator --> DecisionEngine
 
@@ -96,9 +96,9 @@ O Orchestrator coordena o Pipeline sobre o `Context` inicial e recebe o `Context
 
 # 6. Saídas
 
-O `Result` produzido pelo Executor selecionado é encaminhado à observabilidade e ao Response Builder. O Orchestrator não recebe a `Response` produzida pelo Response Builder; este a entrega ao Adapter para adaptação ao formato do canal.
+O `Result` produzido pelo Executor selecionado é encaminhado à observabilidade e ao Response Builder. O Response Builder retorna a `Response` ao seu chamador. A Application Layer associa os metadados de continuidade por meio de um contrato de saída separado e transporta a Response e esses metadados até o Adapter. A estrutura concreta desse contrato permanece indefinida.
 
-O Orchestrator não interpreta as variantes nem modifica `Result` para preencher indiscriminadamente `metadata`. O Response Builder utiliza exclusivamente `Result.content` para produzir `Response`, que então é encaminhada ao Adapter.
+O Orchestrator não interpreta as variantes nem modifica `Result` para preencher indiscriminadamente `metadata`. O Response Builder utiliza exclusivamente `Result.content` para produzir `Response` e a retorna ao chamador.
 
 Ele apenas coordena sua passagem entre os componentes.
 
@@ -117,6 +117,7 @@ participant Decision
 participant Executor
 participant Observability
 participant ResponseBuilder
+participant Application
 participant Adapter
 
 Pipeline->>Orchestrator: Context final devolvido
@@ -133,10 +134,13 @@ Orchestrator->>Observability: Expõe Result
 
 Orchestrator->>ResponseBuilder: Result
 
-ResponseBuilder-->>Adapter: Response
+ResponseBuilder-->>Orchestrator: Response
+Orchestrator-->>Application: Response
+Application->>Application: Associa metadados de continuidade
+Application-->>Adapter: Response e metadados de continuidade
 ```
 
-Esse fluxo permanece constante independentemente do executor escolhido. O Orchestrator encaminha `Result` ao Response Builder e não recebe a `Response`; o Adapter recebe essa `Response` para adaptá-la ao formato específico do canal.
+Esse fluxo permanece constante independentemente do executor escolhido. O Response Builder retorna a `Response` ao seu chamador; a Application Layer associa os metadados de continuidade e encaminha a saída ao Adapter. O contrato concreto dessa saída permanece indefinido.
 
 ---
 

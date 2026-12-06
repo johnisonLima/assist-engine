@@ -15,7 +15,7 @@
 | Estado        | Estável             |
 | Introduzido   | Architecture v1.0   |
 | Depende de    | Communication Layer |
-| Utilizado por | Pipeline            |
+| Utilizado por | Application Layer  |
 
 ---
 
@@ -40,25 +40,25 @@ Communication[Communication Layer]
 
 Adapter[Adapter Layer]
 
-Pipeline[Pipeline]
+Application[Application Layer]
 
-Communication --> Adapter --> Pipeline
+Communication --> Adapter --> Application
 ```
 
-Toda requisição obrigatoriamente atravessa essa camada antes de entrar no Core.
+Toda requisição atravessa essa camada antes de chegar à Application Layer, que prepara o `Request` e aciona o ContextBuilder. O Adapter não prepara Request ou Context, não aciona o ContextBuilder nem o Pipeline.
 
 No retorno da resposta, o processo ocorre no sentido inverso.
 
 ```mermaid
 flowchart LR
 
-Response[Response Builder]
+Application[Application Layer]
 
 Adapter[Adapter Layer]
 
 Communication[Communication Layer]
 
-Response --> Adapter --> Communication
+Application -->|Response e metadados de continuidade| Adapter --> Communication
 ```
 
 O Adapter Layer é o único componente autorizado a conhecer simultaneamente o formato externo e o formato interno das mensagens.
@@ -176,21 +176,22 @@ Esse princípio garante independência tecnológica e reduz significativamente o
 
 # 8. Dependências Permitidas
 
-O Adapter Layer pode conhecer:
+O Adapter Layer pode interagir com:
 
 * Communication Layer;
+* fronteira de entrada e saída da Application Layer, para entregar a mensagem normalizada e receber a saída preparada;
 * modelos internos do Assist Engine;
 * estruturas de dados específicas dos canais;
 * contratos de conversão;
 * bibliotecas necessárias para transformação de formatos.
 
-Essas dependências existem exclusivamente para permitir a tradução entre modelos.
+Essa interação limita-se à passagem da mensagem normalizada para a entrada da Application Layer e ao recebimento da saída preparada para adaptação. Ela não dá ao Adapter conhecimento sobre a implementação interna da Application Layer, seus serviços ou componentes do Core.
 
 ---
 
 # 9. Dependências Proibidas
 
-O Adapter Layer nunca deve conhecer diretamente:
+O Adapter Layer não deve conhecer diretamente a implementação interna, os serviços ou os componentes do Core coordenados pela Application Layer, incluindo:
 
 * Pipeline;
 * Orchestrator;
@@ -203,13 +204,13 @@ O Adapter Layer nunca deve conhecer diretamente:
 * regras de negócio;
 * políticas de decisão.
 
-Após produzir o modelo interno, toda responsabilidade passa ao Pipeline.
+O Adapter interage com a Application Layer somente na fronteira de entrada e saída: entrega a mensagem normalizada e recebe a saída preparada. Não conhece como a Application Layer prepara o `Request`, aciona o ContextBuilder ou coordena a interação com componentes do Core.
 
 ---
 
 # 10. Ciclo de Vida
 
-O Adapter participa apenas do início e do fim de cada requisição.
+O diagrama representa o ciclo completo da requisição. O Adapter participa na entrada e na saída, permanecendo fora do processamento interno.
 
 ```mermaid
 sequenceDiagram
@@ -218,13 +219,32 @@ participant Communication
 
 participant Adapter
 
+participant Application
+participant ContextBuilder
 participant Pipeline
+participant Orchestrator
+participant DecisionEngine
+participant Executor
+participant ResponseBuilder
 
 Communication->>Adapter: Evento externo
 
-Adapter->>Pipeline: Modelo interno
+Adapter->>Application: Mensagem normalizada e dados de origem
+Application->>ContextBuilder: Constrói Context inicial
+ContextBuilder-->>Application: Context inicial
+Application->>Orchestrator: Request e Context inicial
+Orchestrator->>Pipeline: Context inicial
+Pipeline-->>Orchestrator: Context final
 
-Pipeline-->>Adapter: Resposta padronizada
+Orchestrator->>DecisionEngine: Solicita estratégia
+DecisionEngine-->>Orchestrator: Executor selecionado
+Orchestrator->>Executor: Request e Context final
+Executor-->>Orchestrator: Result
+Orchestrator->>ResponseBuilder: Result
+ResponseBuilder-->>Orchestrator: Response
+Orchestrator-->>Application: Response
+Application->>Application: Associa metadados de continuidade
+Application-->>Adapter: Response e metadados de continuidade
 
 Adapter-->>Communication: Resposta convertida
 ```

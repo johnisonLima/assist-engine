@@ -30,9 +30,9 @@ Communication["Communication Layer"]
 
 Adapter["Adapter Layer"]
 
-Pipeline["Pipeline"]
+Application["Application Layer"]
 
-Communication --> Adapter --> Pipeline
+Communication --> Adapter --> Application
 ```
 
 ---
@@ -44,7 +44,7 @@ O Adapter Layer pode conhecer apenas os seguintes elementos.
 | Dependência                                | Tipo           | Justificativa                               |
 | ------------------------------------------ | -------------- | ------------------------------------------- |
 | Communication Layer                        | Direta         | Recebimento e envio de mensagens.           |
-| Pipeline                                   | Contrato       | Encaminhamento da requisição normalizada.   |
+| Application Layer                          | Fronteira de entrada e saída | Recebe a mensagem normalizada e fornece a saída preparada; o Adapter não conhece sua implementação interna. |
 | Modelos internos (Message, Response, etc.) | Contrato       | Conversão entre formatos externo e interno. |
 | Estruturas específicas dos canais          | Infraestrutura | Conversão dos eventos recebidos.            |
 
@@ -54,7 +54,7 @@ Toda dependência adicional deve ser considerada proibida até que uma decisão 
 
 # Dependências Proibidas
 
-O Adapter Layer nunca deve conhecer diretamente:
+O Adapter Layer não deve conhecer a implementação interna da Application Layer, seus serviços ou os componentes do Core que ela coordena. Em particular, não deve conhecer diretamente:
 
 | Componente       | Motivo                                          |
 | ---------------- | ----------------------------------------------- |
@@ -77,15 +77,8 @@ O Adapter Layer comunica-se apenas com os componentes imediatamente adjacentes a
 ```mermaid
 flowchart LR
 
-Communication
-
-<-->
-
-Adapter
-
-<-->
-
-Pipeline
+Communication[Communication Layer] <--> Adapter[Adapter Layer]
+Adapter --> Application[Application Layer]
 ```
 
 Nenhuma comunicação direta com componentes do Core é permitida.
@@ -102,7 +95,7 @@ Exemplos:
 Adapter Layer
         │
         ▼
-IPipeline
+Mensagem normalizada para a Application Layer
 ```
 
 ```text
@@ -119,7 +112,7 @@ Adapter Layer
 Response
 ```
 
-Essa abordagem garante que alterações na implementação do Pipeline ou dos modelos internos não afetem o processo de adaptação.
+O Adapter interage com a Application Layer somente na fronteira de entrada e saída: entrega a mensagem normalizada e recebe a saída preparada. Não conhece a implementação interna, os serviços ou os componentes do Core coordenados pela Application Layer. O Pipeline não é dependência direta do Adapter.
 
 ---
 
@@ -129,9 +122,13 @@ O Adapter Layer participa exclusivamente da entrada e da saída de uma requisiç
 
 ```mermaid
 flowchart LR
-    Communication --> Adapter --> Pipeline
-    Pipeline -. processamento interno .-> ResponseBuilder["Response Builder"]
-    ResponseBuilder --> Adapter --> Communication
+    Communication --> Adapter --> Application["Application Layer"]
+    Application --> Orchestrator
+    Orchestrator --> Pipeline
+    Orchestrator --> ResponseBuilder["Response Builder"]
+    ResponseBuilder -->|Response ao chamador| Orchestrator
+    Application -->|Response e metadados de continuidade| Adapter
+    Adapter --> Communication
 ```
 
 Durante o processamento interno do Assist Engine, o Adapter permanece completamente desacoplado do Core.

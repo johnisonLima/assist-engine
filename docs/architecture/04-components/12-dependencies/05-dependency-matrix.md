@@ -76,7 +76,7 @@ As relações abaixo explicitam contratos e modelos conhecidos. Fluxos de dados 
 | Consumidor | Dependência arquitetural ou limite |
 |---|---|
 | Communication Layer | Adapter Layer; integração com o canal permanece na infraestrutura de comunicação. |
-| Adapter Layer | Contrato do Pipeline e modelos internos que adapta, incluindo `Response`; não depende de Orchestrator ou `Response Builder`. |
+| Adapter Layer | Communication Layer e modelos internos que adapta, incluindo `Message` e `Response`; entrega mensagem normalizada à Application Layer e não depende diretamente do Pipeline, Orchestrator ou Response Builder. |
 | Pipeline | Contratos de seus PipelineSteps e `Context`; não depende do Orchestrator nem do Adapter. No nível interno, o PipelineStep especializado de recuperação de memória utiliza a abstração de Memory Provider aprovada na ADR-005, conforme a ADR-019; a dependência é do PipelineStep, e a implementação concreta do provedor é selecionada pela configuração da aplicação ou Composition Layer. Isso não representa dependência estrutural direta do componente Pipeline com uma implementação concreta de Memory Provider. |
 | Orchestrator | Contratos do Pipeline, Decision Engine, `Executor` e Response Builder; modelos `Request`, `Result` e `Response` conforme a coordenação do Core. |
 | Decision Engine | Contrato geral de `Executor`; não conhece as implementações concretas das estratégias. |
@@ -88,7 +88,7 @@ As relações abaixo explicitam contratos e modelos conhecidos. Fluxos de dados 
 
 Business Modules e Human Handoff selecionados pelo Decision Engine retornam seu `Result` ao Orchestrator por `Executor`. Essa integração por contrato não cria dependência direta das estratégias com Orchestrator, Decision Engine ou Response Builder.
 
-**Fluxo, não dependência:** o retorno de `Result` do Executor ao Orchestrator, o encaminhamento de `Result` ao Response Builder e o retorno de `Response` pelo Adapter até a Communication Layer descrevem passagens de dados. Não criam dependências reversas entre os produtores/consumidores desses dados.
+**Fluxo, não dependência:** o retorno de `Result` do Executor ao Orchestrator, o encaminhamento de `Result` ao Response Builder, o retorno de `Response` ao chamador e seu transporte pela Application Layer ao Adapter descrevem passagens de dados. Não criam dependências reversas entre os produtores/consumidores desses dados.
 
 ---
 
@@ -97,7 +97,7 @@ Business Modules e Human Handoff selecionados pelo Decision Engine retornam seu 
 A matriz evidencia que:
 
 * a Communication Layer depende do Adapter; a resposta de retorno não cria uma dependência Adapter → Communication;
-* o Adapter depende do contrato do Pipeline e do modelo `Response`; não depende do componente Response Builder;
+* o Adapter adapta modelos internos e entrega a mensagem normalizada à Application Layer; não depende do Pipeline nem do Response Builder;
 * o Orchestrator depende do contrato do Pipeline; o fluxo de execução Orchestrator → Pipeline não cria dependência inversa;
 * Orchestrator e Decision Engine conhecem o contrato geral de `Executor`, sem depender das implementações concretas das estratégias;
 * Decision Engine seleciona Human Handoff por `Executor`, e Orchestrator coordena sua execução pelo mesmo contrato, sem dependência direta da implementação;

@@ -27,39 +27,19 @@ O fluxo descreve a sequência pela qual uma requisição percorre os componentes
 ```mermaid id="yl3crz"
 flowchart LR
 
-Communication
+Communication --> Adapter --> ApplicationLayer[Application Layer]
+ApplicationLayer --> ContextBuilder
+ApplicationLayer --> Orchestrator
+Orchestrator --> Pipeline --> PipelineSteps
+Pipeline -->|Context final| Orchestrator
+Orchestrator --> Decision --> Executor
+Executor -->|Result| Orchestrator
+Orchestrator --> ResponseBuilder
+ResponseBuilder -->|Response ao chamador| Orchestrator
+Orchestrator --> ApplicationLayer
+ApplicationLayer -->|Response e metadados de continuidade| Adapter
+Adapter --> Communication
 
--->
-
-Adapter
-
--->
-
-Pipeline
-
--->
-
-Orchestrator
-
--->
-
-Decision
-
--->
-
-Executor
-
--->
-
-ResponseBuilder
-
--->
-
-Adapter
-
--->
-
-Communication
 ```
 
 Esse diagrama representa apenas a ordem de execução da requisição.
@@ -294,24 +274,24 @@ O Response Builder continua completamente independente do AI Engine.
 Fluxo:
 
 ```text id="8dnx3w"
-Pipeline
+Orchestrator
 
 ↓
 
-Orchestrator
+Pipeline
 ```
 
 Dependência:
 
 ```text id="2ikvlg"
-Pipeline
+Orchestrator
 
 ↓
 
-IOrchestrator
+Contrato do Pipeline
 ```
 
-O Pipeline conhece apenas a abstração responsável pela coordenação do Core.
+O Orchestrator conhece o contrato do Pipeline. O retorno do Context final ao Orchestrator é fluxo de dados e não cria dependência estrutural inversa.
 
 ---
 
