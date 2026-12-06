@@ -153,6 +153,8 @@ Exemplos proibidos:
 * Decision Engine executando Tools.
 * Rule Engine construindo Responses.
 * Response Builder interpretando linguagem natural.
+* Interaction Lifecycle interpretando regras semânticas, selecionando estratégias ou resolvendo composição.
+* Adapter validando continuidade ou decidindo transições do Lifecycle.
 
 Essas situações caracterizam violação da responsabilidade arquitetural dos componentes.
 
@@ -227,7 +229,53 @@ Caso qualquer resposta seja positiva (exceto a última), a implementação deve 
 
 ---
 
-# 9.10 Considerações Finais
+# 9.10 Dependências Proibidas na Retomada de Esclarecimentos
+
+A retomada possui responsabilidades próprias da Application Layer e não transfere conhecimento de composição, continuidade ou semântica para o Core. São proibidas relações como:
+
+```text id="resume-orch-catalog"
+Orchestrator
+        │
+        ▼
+Composition Catalog
+```
+
+```text id="resume-orch-continuity"
+Orchestrator
+        │
+        ▼
+Estado de continuidade / pré-validação
+```
+
+```text id="resume-decision-catalog"
+Decision Engine
+        │
+        ▼
+Composition Catalog / estado de continuidade
+```
+
+```text id="resume-lifecycle-strategy"
+Interaction Lifecycle
+        │
+        ▼
+Estratégia concreta / Decision Engine / Composition Catalog
+```
+
+O Interaction Lifecycle também não deve conhecer:
+
+* conteúdo da pergunta de esclarecimento;
+* payload normalizado;
+* regras semânticas de validação;
+* políticas de limite de tentativas;
+* mecanismos de composição ou resolução de estratégia.
+
+O Adapter não deve validar referências, consultar o Lifecycle, acessar o estado de continuidade ou decidir transições. O Typed Observer não deve assumir armazenamento, políticas de negócio ou coordenação do fluxo de retomada.
+
+A Application Layer não é adicionada como dependência interna do Core. Ela coordena o estado de continuidade, a pré-validação, o claim, a reconstrução de `Context`, a resolução no Composition Catalog e o `ApplicationOutput`; o Orchestrator recebe o Executor já resolvido e o contexto preparado.
+
+---
+
+# 9.11 Considerações Finais
 
 As dependências proibidas representam limites arquiteturais fundamentais do Assist Engine.
 

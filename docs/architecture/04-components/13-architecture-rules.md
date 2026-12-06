@@ -122,6 +122,8 @@ Essa distinção estabelece um contrato único de saída para o Core e elimina d
 
 `Result` e `ToolResult` são contratos independentes. O Orchestrator encaminha `Result` sem interpretar suas variantes; o Response Builder recebe `Result` e utiliza exclusivamente `Result.content`. O Adapter recebe `Response` e a converte para o formato do canal, sem receber `Result` ou `ToolResult`.
 
+Na retomada de esclarecimentos, a Application Layer pode entregar ao Adapter, por `ApplicationOutput`, uma `ApplicationMessage` produzida diretamente pela Application Layer. Isso não altera a exclusividade do Response Builder na produção de `Response`: a `ApplicationMessage` não é resultado de execução e não é produzida pelo Response Builder. A `Response` pode ser acompanhada de metadados de continuidade, incluindo a nova `continuation_reference` de uma próxima etapa, sem alterar essa exclusividade, conforme a [ADR-020](../../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md).
+
 ---
 
 # 11. Componentes Não Conhecem o Fluxo Completo

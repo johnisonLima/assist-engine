@@ -18,7 +18,9 @@ O fluxo apresentado é independente de linguagem de programação, frameworks ou
 
 # 2. Visão Geral
 
-Toda solicitação segue um fluxo único e previsível.
+A execução inicial de uma solicitação segue o fluxo previsível descrito neste documento.
+
+A retomada de uma interação que aguardava esclarecimento possui um caminho próprio, definido na seção 4.6. Ela não reexecuta o Pipeline nem o Decision Engine e reutiliza a estratégia original.
 
 Cada componente possui responsabilidade exclusiva e executa apenas uma parte do processamento.
 
@@ -28,7 +30,7 @@ Essa divisão permite que novas funcionalidades sejam incorporadas sem alterar o
 
 ---
 
-# 3. Fluxo Geral
+# 3. Fluxo Geral da Execução Inicial
 
 ```text
 Usuário
@@ -71,13 +73,17 @@ Communication Layer
 Usuário
 ```
 
-Todo atendimento percorre obrigatoriamente esse fluxo.
+Todo atendimento inicial percorre obrigatoriamente esse fluxo.
 
 A estratégia escolhida pelo Decision Engine pode variar, mas a estrutura geral permanece a mesma.
+
+A retomada de esclarecimento é a exceção explícita: ela não percorre novamente Pipeline e Decision Engine e está descrita na seção 4.6.
 
 ---
 
 # 4. Etapas do Processamento
+
+As etapas a seguir descrevem a execução inicial. A retomada é detalhada separadamente na seção 4.6.
 
 ## 4.1 Recebimento da Mensagem
 
@@ -112,7 +118,7 @@ Esse processo é conhecido como normalização.
 
 ## 4.3 Pipeline
 
-Após a normalização, a Application Layer prepara o `Request` e aciona o ContextBuilder para construir separadamente o `Context` inicial. O Orchestrator coordena o Pipeline sobre esse contexto.
+Após a normalização, na execução inicial, a Application Layer prepara o `Request` e aciona o ContextBuilder para construir separadamente o `Context` inicial. O Orchestrator coordena o Pipeline sobre esse contexto.
 
 O Pipeline executa tarefas técnicas de preparação e enriquecimento do `Context`. Seus PipelineSteps não recebem nem modificam o `Request`.
 
@@ -131,11 +137,15 @@ Cada etapa possui responsabilidade única e pode ser adicionada, removida ou reo
 
 Ao término do Pipeline, o `Context` está preparado para processamento e é devolvido ao Orchestrator; o `Request` permanece separado e não é transformado pelo Pipeline.
 
+O Pipeline pertence ao caminho de execução inicial e não é executado novamente na retomada de esclarecimentos.
+
 ---
 
 ## 4.4 Orquestração
 
 O Orchestrator recebe do fluxo coordenado o `Request` e o `Context` final produzido pelo Pipeline.
+
+Na execução inicial, ele coordena o Pipeline e solicita ao Decision Engine a estratégia de execução. Na retomada de esclarecimento, recebe da Application Layer o Executor já resolvido e o `Context` preparado, sem executar Pipeline nem Decision Engine.
 
 Sua função é coordenar o fluxo interno do Assist Engine.
 
@@ -172,11 +182,67 @@ O Decision Engine nunca executa diretamente nenhuma ação.
 
 Ele seleciona exatamente uma estratégia de execução que será responsável pelo atendimento. As estratégias permanecem independentes; selecionar o Tool Engine não significa que o Decision Engine selecione uma Tool individual.
 
+O Decision Engine participa somente da execução inicial. Na retomada de esclarecimento, a estratégia original é recuperada pela Application Layer e o Decision Engine não é executado novamente nem seleciona estratégia alternativa.
+
+---
+
+## 4.6 Retomada de Esclarecimentos
+
+A retomada ocorre quando uma interação persistida em `AwaitingClarification` recebe uma resposta. Ela possui caminho próprio:
+
+```text
+Adapter
+    │
+    ▼
+Application Layer
+    ├── valida a continuation_reference
+    ├── recupera o estado de continuidade
+    ├── executa a pré-validação semântica
+    ├── solicita o claim atômico
+    ├── reconstrói o Context
+    ├── resolve o Executor decorado no Composition Catalog
+    └── persiste execution_start_committed_at
+    │
+    ▼
+Orchestrator
+    │
+    ▼
+Executor
+    │
+    ▼
+Result
+    │
+    ▼
+Typed Observer
+    │
+    ▼
+Orchestrator
+    │
+    ▼
+Response Builder
+    │
+    ▼
+Adapter
+```
+
+Na retomada:
+
+* o Pipeline não é executado novamente;
+* o Decision Engine não é executado novamente;
+* nenhuma estratégia alternativa é selecionada;
+* a Application Layer valida a referência, coordena a pré-validação semântica, coordena o claim, reconstrói o `Context` e resolve o Executor original pelo Composition Catalog;
+* o Orchestrator recebe o Executor já resolvido e o contexto preparado, sem conhecer o Composition Catalog;
+* o contrato geral do Executor permanece `execute(request: Request, context: Context) -> Result`.
+
+Uma resposta semanticamente inválida não consome a referência, não incrementa tentativas, não altera o estado e não executa o Executor. A orientação para correção é transportada pela Application Layer como `ApplicationMessage`, sem passar pelo ResponseBuilder como resultado de execução.
+
+A operação detalhada, o snapshot de claim, o marcador `execution_start_committed_at`, a compensação e as falhas estão em [Interaction Lifecycle](08-interaction-lifecycle.md). As decisões arquiteturais estão na [ADR-020 — Retomada de esclarecimentos e pré-validação semântica](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md).
+
 ---
 
 # 5. Estratégias de Atendimento
 
-Após a tomada de decisão, diferentes caminhos podem ser seguidos.
+Após a tomada de decisão na execução inicial, diferentes caminhos podem ser seguidos. A retomada reutiliza a estratégia original, sem nova seleção.
 
 ---
 
@@ -248,6 +314,8 @@ Essa decisão também é responsabilidade do Decision Engine.
 
 Independentemente da estratégia utilizada, o fluxo geral é `Executor → Result → Orchestrator → ResponseBuilder`. No caminho de Tools, o Executor é o Tool Engine e o `Result` é consolidado a partir de `ToolResult`. Quando selecionado, o Business Module implementa `Executor` e produz seu próprio `Result` conforme suas regras de domínio.
 
+O mesmo contrato de construção de resposta é preservado na retomada: o Executor original produz `Result`, o Typed Observer o observa antes de devolvê-lo ao Orchestrator, o Orchestrator o encaminha ao ResponseBuilder, e o ResponseBuilder produz a `Response`. A Application Layer transporta a `Response` e os metadados de continuidade aplicáveis ao Adapter por `ApplicationOutput`.
+
 Esse componente possui duas responsabilidades:
 
 * padronizar a resposta produzida pelos diferentes componentes;
@@ -255,7 +323,9 @@ Esse componente possui duas responsabilidades:
 
 Dessa forma, o restante do sistema não precisa conhecer particularidades dos canais de comunicação.
 
-Os contratos principais de `Result` e `ToolResult` estão definidos, respectivamente, em [Core Execution Contracts](09-core-execution-contracts.md) e [Tool Result Contract](10-tool-result-contract.md).
+Somente o ResponseBuilder produz `Response`. A `Response` pode ser acompanhada de metadados de continuidade, incluindo a nova `continuation_reference` gerada para uma próxima etapa de esclarecimento. Mensagens produzidas diretamente pela Application Layer que não resultam de execução, como a orientação para corrigir um esclarecimento inválido, são transportadas como `ApplicationMessage` no mesmo contrato de saída, não passam pelo ResponseBuilder e não criam um `Result` artificial.
+
+Os contratos principais de `Result` e `ToolResult` estão definidos, respectivamente, em [Core Execution Contracts](09-core-execution-contracts.md) e [Tool Result Contract](10-tool-result-contract.md). Os contratos específicos da retomada e do contrato de saída estão em [Core Execution Contracts](09-core-execution-contracts.md#7-contratos-específicos-da-application-layer-para-retomada).
 
 ---
 
@@ -273,7 +343,7 @@ O canal então envia a resposta ao usuário, encerrando o ciclo da requisição.
 
 O Request Flow do Assist Engine foi projetado para possuir as seguintes propriedades:
 
-* fluxo único e previsível;
+* fluxo previsível, com caminho inicial e caminho de retomada explicitamente separados;
 * responsabilidades claramente definidas;
 * baixo acoplamento entre componentes;
 * alta extensibilidade;
@@ -291,8 +361,17 @@ Essas características permitem que novos componentes sejam adicionados ao siste
 
 O Request Flow representa um dos pilares do Assist Engine.
 
-Toda solicitação percorre exatamente o mesmo caminho arquitetural, independentemente do canal de origem ou da tecnologia utilizada.
+A execução inicial percorre o caminho arquitetural descrito neste documento, independentemente do canal de origem ou da tecnologia utilizada.
 
-A principal diferença entre dois atendimentos não está no fluxo percorrido, mas na estratégia escolhida pelo Decision Engine.
+A retomada de esclarecimento é um caminho próprio: não reexecuta Pipeline nem Decision Engine, reutiliza a estratégia original e preserva o contrato `Executor → Result → ResponseBuilder`. A principal diferença entre dois atendimentos iniciais permanece na estratégia escolhida pelo Decision Engine.
 
 Esse modelo garante consistência, previsibilidade e desacoplamento, permitindo que o Assist Engine evolua continuamente sem comprometer a arquitetura definida na versão 1.0.
+
+---
+
+# 10. Referências
+
+* [Interaction Lifecycle](08-interaction-lifecycle.md)
+* [Core Execution Contracts](09-core-execution-contracts.md)
+* [ADR-014 — Ciclo de Vida das Interações](../adr/ADR-014-interaction-lifecycle.md)
+* [ADR-020 — Retomada de esclarecimentos e pré-validação semântica](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md)

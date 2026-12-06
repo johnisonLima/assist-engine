@@ -245,17 +245,17 @@ Essas decisões pertencem exclusivamente à camada de infraestrutura.
 
 ---
 
-## Fluxo Único
+## Fluxo Previsível
 
-Toda requisição percorre a arquitetura seguindo o fluxo definido no documento **Request Flow**.
+Toda requisição percorre um dos caminhos definidos no documento **Request Flow**: a execução inicial ou a retomada de esclarecimento.
 
-Componentes individuais nunca alteram esse fluxo.
+Componentes individuais nunca alteram esses fluxos.
 
 ---
 
 ## Estratégia Única de Execução
 
-Conforme definido na arquitetura versão 1.0, cada requisição é atendida por exatamente uma estratégia de execução, escolhida pelo Decision Engine.
+Conforme definido na arquitetura versão 1.0, cada execução inicial é atendida por exatamente uma estratégia de execução, escolhida pelo Decision Engine. A retomada de esclarecimento reutiliza a estratégia original, sem nova seleção.
 
 Esse princípio garante previsibilidade, simplicidade e facilidade de manutenção.
 

@@ -80,8 +80,8 @@ As relações abaixo explicitam contratos e modelos conhecidos. Fluxos de dados 
 | Communication Layer | Adapter Layer; integração com o canal permanece na infraestrutura de comunicação. |
 | Adapter Layer | Communication Layer e modelos internos que adapta, incluindo `Message` e `Response`; entrega mensagem normalizada à Application Layer e não depende diretamente do Pipeline, Orchestrator ou Response Builder. |
 | Pipeline | Contratos de seus PipelineSteps e `Context`; não depende do Orchestrator nem do Adapter. No nível interno, o PipelineStep especializado de recuperação de memória utiliza a abstração de Memory Provider aprovada na ADR-005, conforme a ADR-019; a dependência é do PipelineStep, e a implementação concreta do provedor é selecionada pela configuração da aplicação ou Composition Layer. Isso não representa dependência estrutural direta do componente Pipeline com uma implementação concreta de Memory Provider. |
-| Orchestrator | Contratos do Pipeline, Decision Engine, `Executor` e Response Builder; modelos `Request`, `Result` e `Response` conforme a coordenação do Core. |
-| Decision Engine | Contrato geral de `Executor`; não conhece as implementações concretas das estratégias. |
+| Orchestrator | Contratos do Pipeline, Decision Engine, `Executor` e Response Builder; modelos `Request`, `Result` e `Response` conforme a coordenação do Core. Na retomada de esclarecimento, recebe da Application Layer o Executor já resolvido e o `Context` preparado; não executa Pipeline nem Decision Engine e não conhece o Composition Catalog, o estado de continuidade ou a pré-validação. |
+| Decision Engine | Contrato geral de `Executor`; não conhece as implementações concretas das estratégias nem participa da retomada de esclarecimento, que reutiliza a estratégia original. |
 | Rule Engine, Tool Engine, AI Engine e Human Handoff | Implementam diretamente o contrato geral de `Executor` e podem depender dos contratos próprios de cada estratégia; executores não dependem uns dos outros. |
 | Tool Engine | Contratos de Tools e modelo `ToolResult`; interpreta os resultados técnicos e os consolida em `Result`. |
 | Human Handoff | Implementa diretamente `Executor`; sua seleção pelo Decision Engine e coordenação pelo Orchestrator ocorrem por meio do contrato geral. Consome `HandoffOperationalControlPort` para preparar a transferência e comunicar seu resultado; a implementação pertence ao controle operacional da integração do canal. |
@@ -91,6 +91,8 @@ As relações abaixo explicitam contratos e modelos conhecidos. Fluxos de dados 
 Business Modules e Human Handoff selecionados pelo Decision Engine retornam seu `Result` ao Orchestrator por `Executor`. Essa integração por contrato não cria dependência direta das estratégias com Orchestrator, Decision Engine ou Response Builder.
 
 **Fluxo, não dependência:** o retorno de `Result` do Executor ao Orchestrator, o encaminhamento de `Result` ao Response Builder, o retorno de `Response` ao chamador e seu transporte pela Application Layer ao Adapter descrevem passagens de dados. Não criam dependências reversas entre os produtores/consumidores desses dados.
+
+**Retomada de esclarecimento:** a Application Layer coordena o estado durável de continuidade, a pré-validação semântica, o claim, a reconstrução de `Context`, a resolução no Composition Catalog e o `ApplicationOutput`. Essas responsabilidades não são adicionadas como dependências internas do Core. O Orchestrator recebe o Executor já resolvido e o contexto preparado; o Lifecycle permanece restrito ao estado operacional e não conhece estratégias, Decision Engine, Composition Catalog, conteúdo da pergunta, payload normalizado ou regras semânticas. A matriz não representa a Application Layer como componente interno do Core.
 
 ---
 
@@ -102,6 +104,8 @@ A matriz evidencia que:
 * o Adapter adapta modelos internos e entrega a mensagem normalizada à Application Layer; não depende do Pipeline nem do Response Builder;
 * o Orchestrator depende do contrato do Pipeline; o fluxo de execução Orchestrator → Pipeline não cria dependência inversa;
 * Orchestrator e Decision Engine conhecem o contrato geral de `Executor`, sem depender das implementações concretas das estratégias;
+* a retomada de esclarecimento não cria dependência do Orchestrator com o Composition Catalog, o estado de continuidade ou a pré-validação: a Application Layer resolve e prepara o Executor, e o Orchestrator coordena somente por contrato;
+* o Decision Engine participa apenas da execução inicial; a retomada reutiliza a estratégia original sem nova seleção;
 * Decision Engine seleciona Human Handoff por `Executor`, e Orchestrator coordena sua execução pelo mesmo contrato, sem dependência direta da implementação;
 * executores permanecem independentes entre si;
 * Human Handoff conhece somente o contrato do controle operacional; a implementação e a autoridade sobre bloqueio e estado permanecem na integração do canal;
@@ -140,3 +144,4 @@ Uma relação não prevista nesta matriz não deve ser considerada permitida at�
 * [ADR-014 — Ciclo de Vida das Interações](../../../adr/ADR-014-interaction-lifecycle.md)
 * [ADR-015 — Business Modules como estratégias de execução](../../../adr/ADR-015-business-modules-as-executors.md)
 * [ADR-017 — Human Handoff](../../../adr/ADR-017-human-handoff.md)
+* [ADR-020 — Retomada de esclarecimentos e pré-validação semântica](../../../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md)

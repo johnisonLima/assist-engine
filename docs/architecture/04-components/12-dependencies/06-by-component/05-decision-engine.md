@@ -50,6 +50,8 @@ O Decision Engine pode conhecer apenas os seguintes elementos.
 
 Nenhuma implementação concreta de executor deve ser conhecida.
 
+A seleção ocorre exclusivamente na execução inicial. Na retomada de esclarecimento, a Application Layer recupera a estratégia original e o Decision Engine não participa; por isso ele não depende do Composition Catalog, do estado de continuidade nem da capacidade de pré-validação.
+
 ---
 
 # Dependências Proibidas
@@ -69,6 +71,8 @@ O Decision Engine nunca deve conhecer diretamente:
 | Response Builder    | A construção da resposta ocorre após a execução. |
 | AI Providers        | Implementações pertencem à infraestrutura.       |
 | Tools               | Capacidades concretas pertencem ao Tool Engine.  |
+| Composition Catalog | A retomada resolve o Executor original na Application Layer, sem nova decisão. |
+| Estado de continuidade e pré-validação | Pertencem à Application Layer e não participam da seleção de estratégia. |
 
 Essas restrições garantem que a decisão permaneça independente da implementação da estratégia escolhida.
 
@@ -141,6 +145,8 @@ O Decision Engine deve obedecer às seguintes restrições.
 * Nunca acessar Tools.
 * Nunca construir respostas.
 * Nunca coordenar o fluxo arquitetural.
+* Nunca participar da retomada de esclarecimento.
+* Nunca selecionar estratégia alternativa após a execução inicial.
 
 Sua única responsabilidade é selecionar uma estratégia de execução.
 

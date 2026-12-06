@@ -45,7 +45,7 @@ Toda implementação do Assist Engine deverá respeitar os seguintes princípios
 * Facilidade para testes.
 * Escalabilidade horizontal.
 * Componentes substituíveis por meio de contratos.
-* Cada requisição é atendida por uma única estratégia de execução, escolhida pelo Decision Engine.
+* Cada execução inicial é atendida por uma única estratégia de execução, escolhida pelo Decision Engine; a retomada de esclarecimento reutiliza a estratégia original.
 
 Esses princípios possuem prioridade sobre decisões tecnológicas específicas.
 
@@ -87,7 +87,7 @@ A arquitetura do Assist Engine está organizada em camadas independentes.
 
 Cada camada possui responsabilidades específicas e depende apenas dos contratos definidos pelo Core.
 
-O fluxo geral de processamento ocorre na seguinte ordem:
+O fluxo geral da execução inicial ocorre na seguinte ordem:
 
 ```text
 Communication Layer
@@ -131,6 +131,8 @@ Business Modules (domínios de aplicação que implementam Executor)
 ```
 
 Cada componente possui responsabilidades específicas descritas nas próximas seções.
+
+A retomada de esclarecimento possui caminho próprio: não reexecuta o Pipeline nem o Decision Engine e reutiliza a estratégia original, conforme [Request Flow](03-request-flow.md) e [ADR-020 — Retomada de esclarecimentos e pré-validação semântica](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md).
 
 ---
 
@@ -200,7 +202,7 @@ Ele apenas organiza o fluxo de processamento.
 
 ## 7.5 Decision Engine
 
-O Decision Engine determina qual estratégia deverá ser utilizada para atender cada solicitação. Como parte dessa decisão, identifica a intenção, analisa as informações disponíveis, avalia as estratégias de execução possíveis e seleciona exatamente uma estratégia de execução e o Executor correspondente.
+O Decision Engine determina qual estratégia deverá ser utilizada para atender cada solicitação na execução inicial. Como parte dessa decisão, identifica a intenção, analisa as informações disponíveis, avalia as estratégias de execução possíveis e seleciona exatamente uma estratégia de execução e o Executor correspondente. A retomada de esclarecimento não reabre a decisão: reutiliza a estratégia original já selecionada.
 
 A identificação de intenção integra a decisão do Decision Engine e não constitui um componente independente. Os mecanismos permitidos e seus limites estão registrados na [ADR-018 — Identificação de Intenção no Decision Engine](../adr/ADR-018-intent-identification-in-decision-engine.md) e detalhados em [Decision Engine](04-components/06-decision-engine.md).
 

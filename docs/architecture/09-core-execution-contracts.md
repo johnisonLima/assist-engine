@@ -19,6 +19,8 @@ Business Modules implementam diretamente este contrato, sem adaptador intermedi�
 
 O Decision Engine seleciona a estratégia. O Orchestrator coordena o fluxo por contratos, encaminha a execução selecionada e encaminha o `Result` ao ResponseBuilder. O contrato não atribui ao Executor responsabilidades adicionais de orquestração, construção de `Response` ou gerenciamento geral do Interaction Lifecycle.
 
+A capacidade de pré-validação semântica necessária à retomada de esclarecimentos é independente deste contrato geral. Ela pertence à estratégia, é verificada pela Application Layer e não introduz parâmetros, dependências ou responsabilidades de retomada em `execute(request: Request, context: Context) -> Result`. Estratégias que possam retornar `NeedsInputResult` devem oferecê-la, conforme a [ADR-020](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md).
+
 ### Resultados e exceções
 
 Resultados controlados da execução são representados por uma variante de `Result`. Exceções inesperadas de programação ou infraestrutura não são variantes de `Result`.
@@ -53,6 +55,8 @@ Quando uma exceção inesperada alcançar a fronteira externa, esta a captura pa
 `Context` não é memória, histórico conversacional nem estado persistido. A memória conversacional pertence à abstração definida na ADR-005; o estado operacional de continuidade pertence ao Interaction Lifecycle da Application Layer, conforme ADR-014. `clarification_attempt` pertence ao `ToolEngineExecutionContext`, auxiliar e específico do Tool Engine. Política de retry permanece no subsistema de Tools, e configurações específicas permanecem sob responsabilidade dos componentes correspondentes.
 
 Resultados de Memory ou validações podem integrar o `Context` quando precisarem ser compartilhados na execução. Resultados de RAG poderão ser considerados caso essa capacidade futura seja definida e implementada. Isso não os torna campos obrigatórios nem autoriza antecipar campos sem necessidade comprovada.
+
+O payload normalizado pela pré-validação de esclarecimentos não integra o `Context` geral. A Application Layer o preserva e o fornece à estratégia em um contexto específico da estratégia, após o claim e antes da execução retomada, conforme a [ADR-020](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md).
 
 ### ContextBuilder
 
@@ -95,7 +99,7 @@ As quatro variantes encerram a execução atual. `NeedsInputResult` permite que 
 
 ## 6. Fluxos e responsabilidades
 
-### Execução e construção da resposta
+### Execução inicial e construção da resposta
 
 ```text
 Executor → Result → Orchestrator → ResponseBuilder
@@ -103,7 +107,29 @@ Executor → Result → Orchestrator → ResponseBuilder
 
 O Orchestrator coordena e encaminha o resultado à observabilidade e ao ResponseBuilder por seus mecanismos apropriados; não interpreta variantes de `Result` nem preenche indiscriminadamente seus metadados. O ResponseBuilder recebe `Result`, utiliza somente `Result.content` para construir `Response` e não interpreta a variante do resultado.
 
-Metadados de continuidade não são incorporados a `Response` por esta regra. A Application Layer os transporta separadamente por seu contrato de saída; o Adapter recebe `Response` e os metadados correspondentes, quando existirem, conforme ADR-014.
+O Pipeline e o Decision Engine participam da execução inicial. A retomada de uma interação que aguardava esclarecimento possui caminho próprio e não os reexecuta.
+
+Metadados de continuidade não são incorporados ao objeto `Response` por esta regra. A Application Layer os transporta separadamente em `ApplicationOutput`, acompanhando a `Response` quando necessário; esses metadados incluem, por exemplo, a nova `continuation_reference` gerada para uma próxima etapa de esclarecimento. O Adapter recebe a `Response` e os metadados correspondentes, conforme ADR-014.
+
+### Retomada de esclarecimentos
+
+```text
+Application Layer (validação, pré-validação, claim, reconstrução) → Orchestrator → Executor Decorator → Executor
+Executor → Result → Typed Observer → Orchestrator → ResponseBuilder → ApplicationOutput → Adapter
+```
+
+A Application Layer valida a `continuation_reference`, recupera o estado de continuidade, coordena a pré-validação semântica, coordena o claim, reconstrói o `Context`, resolve o Executor decorado no Composition Catalog e persiste `execution_start_committed_at`. O Orchestrator recebe o Executor já resolvido e o contexto preparado; não executa Pipeline, não consulta o Decision Engine, não seleciona estratégia alternativa e não conhece o Composition Catalog. O Executor continua implementando `execute(request: Request, context: Context) -> Result`. O detalhamento operacional está em [Interaction Lifecycle](08-interaction-lifecycle.md#42-retomada) e na [ADR-020](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md).
+
+O payload normalizado pela pré-validação é fornecido à estratégia em contexto específico, não em `Request` ou `Context` geral. O Executor Decorator executa o Executor e obtém o `Result`; o Typed Observer observa o `Result` antes de devolvê-lo ao Orchestrator, que o encaminha ao ResponseBuilder. A Application Layer coordena a persistência e o fluxo de retomada.
+
+### ApplicationOutput
+
+A Application Layer entrega ao Adapter um contrato de saída com duas categorias distintas:
+
+- `Response`: produzida exclusivamente pelo ResponseBuilder a partir de `Result`. Pode ser acompanhada de metadados de continuidade quando necessário, incluindo a nova `continuation_reference` gerada para uma próxima etapa de esclarecimento. O Adapter adapta a resposta e os metadados correspondentes ao canal.
+- `ApplicationMessage`: produzida diretamente pela Application Layer. Não é resultado de execução, não passa pelo ResponseBuilder e não cria um `Result` artificial. O Adapter a adapta ao canal.
+
+O Adapter adapta as duas categorias sem conhecer as variantes internas de `Result`. A exclusividade do ResponseBuilder na produção de `Response` permanece. O formato concreto de `ApplicationMessage` e a estrutura física do contrato podem permanecer abertos.
 
 ### Continuidade de interação
 
@@ -113,7 +139,39 @@ NeedsInputResult → Executor Decorator → Typed Observer → Interaction Lifec
 
 O Decorator observa o resultado sincronamente por meio do Typed Observer. O Lifecycle mantém o estado operacional e aplica as transições aprovadas. O Orchestrator não assume essa responsabilidade.
 
-## 7. Arquitetura-alvo e implementação
+## 7. Contratos específicos da Application Layer para retomada
+
+Esta seção descreve contratos conceituais específicos da retomada. Eles não integram `Executor`, `Request`, `Context`, `Result` ou `Response` e não transferem responsabilidades da Application Layer para o Core. A fonte das decisões é a [ADR-020](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md); a operação está em [Interaction Lifecycle](08-interaction-lifecycle.md).
+
+### Capacidade de pré-validação semântica
+
+Toda estratégia que possa retornar `NeedsInputResult` deve oferecer uma capacidade de pré-validação semântica. Ela determina se a resposta recebida é válida para a etapa atual, pode produzir payload normalizado e orientações para nova tentativa, não executa a estratégia, não produz efeitos colaterais, não consome a interação e não altera o estado do Lifecycle. A Application Layer verifica sua disponibilidade e compatibilidade; a ausência ou incompatibilidade impede consumo e execução. As regras semânticas permanecem na estratégia. Assinaturas e tipos concretos não estão definidos.
+
+### Estado durável de continuidade
+
+A Application Layer mantém um estado durável com somente o necessário para recuperar a estratégia original, identificar a etapa pendente e reconstruir o contexto da execução retomada. Ele não duplica `Request`, `Context`, histórico ou resultados temporários de Tools. O Lifecycle mantém apenas o `execution_reference` como referência opaca. O estado identifica sua versão de schema e a versão do contrato da estratégia. Estrutura, armazenamento e política de retenção não estão definidos.
+
+### Referências de continuidade
+
+`continuation_reference` é a referência externa, opaca e utilizável como credencial de continuidade, associada à etapa atual, validada pela Application Layer, consumida pelo claim e restaurada atomicamente em compensação válida. `execution_reference` é a referência interna e opaca ao estado de continuidade, criada e administrada pela Application Layer, não exposta ao canal, não consumida pelo claim e mantida durante a execução retomada e a compensação. Nenhuma delas integra `Request` ou `Context`.
+
+### Snapshot, claim e marcador de início
+
+O claim utiliza um snapshot imutável com `interaction_id`, `clarification_id`, versão do registro, `clarification_attempt`, `expires_at` e `execution_reference`. Ele valida atomicamente estado, versão, etapa, TTL, identidade/deduplicação da mensagem e condições de lease; consome a `continuation_reference`, incrementa a tentativa uma única vez, transita para `InExecution`, adquire o lease e atualiza a versão. O Lifecycle não interpreta o conteúdo semântico da validação.
+
+`execution_start_committed_at` registra o compromisso durável de iniciar a execução retomada. Nenhuma invocação do Executor pode ocorrer antes de sua persistência e confirmação. A ausência do marcador permite considerar compensação sob lease e TTL válidos; sua presença impede compensação automática; resultado incerto após o marcador leva a `RecoveryRequired`. O marcador não integra `Result` nem o contrato geral do Executor.
+
+Falhas ocorridas depois do claim e antes da persistência do marcador — incluindo falha na reconstrução do `Context`, na resolução do Executor pelo Composition Catalog e na preparação da execução antes de entregar o controle ao Orchestrator — não autorizam a invocação do Executor. A compensação pode ser considerada somente quando o marcador estiver ausente, o Executor comprovadamente não tiver sido invocado, o lease e o TTL ainda forem válidos e a versão e os identificadores corresponderem ao estado atual. Caso alguma condição não seja atendida, aplicam-se as regras existentes de expiração, avaliação de lease ou recuperação, sem restauração automática em situação incerta.
+
+### Payload normalizado
+
+O payload produzido pela pré-validação é preservado pela Application Layer e fornecido à estratégia após o claim em contexto específico da estratégia. Ele não é incorporado a `Request` ou `Context` geral. Sua persistência durável e recuperação após falhas permanecem pendentes.
+
+### ApplicationOutput
+
+O contrato de saída da Application Layer transporta duas categorias distintas: `Response`, produzida exclusivamente pelo ResponseBuilder e que pode ser acompanhada de metadados de continuidade, incluindo a nova `continuation_reference` de uma próxima etapa de esclarecimento; e `ApplicationMessage`, produzida diretamente pela Application Layer, sem ser resultado de execução e sem passar pelo ResponseBuilder. O Adapter adapta ambas as categorias, incluindo a resposta e seus metadados quando existirem, sem conhecer variantes de `Result`. A estrutura concreta e o formato de `ApplicationMessage` permanecem pendentes.
+
+## 8. Arquitetura-alvo e implementação
 
 As definições deste documento formalizam contratos arquiteturais aprovados; não afirmam implementação existente.
 
@@ -127,13 +185,19 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 | Response | Implementada; valida que `content` não seja vazio. |
 | ResponseBuilder | Implementação placeholder; recebe e retorna `Context`, divergindo do contrato arquitetural que recebe `Result` e produz `Response`. |
 | Executor Decorator, Typed Observer e Interaction Lifecycle | Não implementados. |
+| Capacidade de pré-validação semântica | Não implementada; contrato conceitual definido na ADR-020. |
+| Estado durável de continuidade e Composition Catalog | Não implementados; responsabilidades conceituais da Application Layer e da composição. |
+| `ApplicationOutput` | Não implementado; `Response` permanece produzida exclusivamente pelo ResponseBuilder. |
+| `execution_start_committed_at` | Não implementado; pertence ao estado operacional da retomada. |
 
-## 8. Pontos pendentes de definição
+## 9. Pontos pendentes de definição
 
 - Representação estrutural concreta e tipagem de `Request`.
 - Campos concretos e estrutura de `metadata`, mantendo sua tipagem explícita e sem recipiente genérico.
 - Detalhes de representação dos tipos das variantes, além das propriedades comuns e do `code` obrigatório de `ControlledFailureResult`.
+- Forma concreta da capacidade de pré-validação, do estado durável de continuidade, do `execution_reference`, do snapshot de claim e do contrato `ApplicationOutput`, incluindo o formato de `ApplicationMessage`.
 - Detalhes de implementação das fronteiras, do mecanismo para identificar um registro principal anterior e dos mecanismos concretos de logging permanecem pendentes. Consequências específicas para o Lifecycle estão descritas em [Interaction Lifecycle](08-interaction-lifecycle.md).
+- Os refinamentos adiados pela ADR-020 permanecem fora deste documento e não devem ser decididos por inferência.
 
 Esses pontos não devem ser preenchidos por inferência durante a implementação documental ou técnica.
 
@@ -146,4 +210,5 @@ Esses pontos não devem ser preenchidos por inferência durante a implementaçã
 - [ADR-013 — Porta de invocação técnica de Tools](../adr/ADR-013-tool-invocation-port.md)
 - [ADR-014 — Ciclo de Vida das Interações](../adr/ADR-014-interaction-lifecycle.md)
 - [ADR-015 — Business Modules como estratégias de execução](../adr/ADR-015-business-modules-as-executors.md)
+- [ADR-020 — Retomada de esclarecimentos e pré-validação semântica](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md)
 - [Tool Result Contract](10-tool-result-contract.md)

@@ -127,9 +127,11 @@ flowchart LR
     Orchestrator --> Pipeline
     Orchestrator --> ResponseBuilder["Response Builder"]
     ResponseBuilder -->|Response ao chamador| Orchestrator
-    Application -->|Response e metadados de continuidade| Adapter
+    Application -->|ApplicationOutput| Adapter
     Adapter --> Communication
 ```
+
+A saída da Application Layer é transportada por `ApplicationOutput`, que carrega duas categorias distintas: uma `Response`, produzida exclusivamente pelo Response Builder e acompanhada dos metadados de continuidade quando existirem, incluindo a nova `continuation_reference` de uma próxima etapa; ou uma `ApplicationMessage`, produzida diretamente pela Application Layer, sem ser resultado de execução e sem passar pelo Response Builder. A estrutura física do contrato permanece aberta.
 
 Durante o processamento interno do Assist Engine, o Adapter permanece completamente desacoplado do Core.
 

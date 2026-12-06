@@ -65,6 +65,8 @@ Executor -.-> AIProvider
 
 Cada extensão é incorporada por meio de contratos definidos pelo Core.
 
+A retomada de esclarecimentos acrescenta pontos de extensão próprios — pré-validação semântica, Composition Catalog, reconstrução de contexto, estado durável de continuidade e saídas da Application Layer — sem alterar o contrato geral `Executor` nem o caminho de execução inicial.
+
 ---
 
 # PipelineSteps
@@ -89,7 +91,7 @@ A inclusão de novos `PipelineStep`s não altera o funcionamento dos demais comp
 
 O Decision Engine pode evoluir pela inclusão de novas políticas de decisão.
 
-Essas políticas definem os critérios utilizados para selecionar a estratégia de execução mais adequada para cada requisição.
+Essas políticas definem os critérios utilizados para selecionar a estratégia de execução mais adequada na execução inicial.
 
 Novas políticas podem ser adicionadas sem modificar o mecanismo de coordenação do Core.
 
@@ -113,6 +115,56 @@ Exemplos:
 O Orchestrator permanece independente da quantidade ou do tipo de executores existentes.
 
 Business Modules e Human Handoff implementam diretamente o contrato geral `Executor`, conforme [ADR-015](../adr/ADR-015-business-modules-as-executors.md) e [ADR-017](../adr/ADR-017-human-handoff.md), respectivamente. O contrato não expõe implementações concretas ao Orchestrator.
+
+---
+
+# Pré-validação Semântica
+
+Estratégias que possam retornar `NeedsInputResult` devem oferecer uma capacidade de pré-validação semântica, independente do contrato geral `Executor`.
+
+Essa capacidade determina se uma resposta de esclarecimento é válida para a etapa atual, pode produzir payload normalizado e orientações para nova tentativa e não executa a estratégia, não consome a interação e não altera o estado do Lifecycle. A Application Layer verifica sua disponibilidade e compatibilidade antes de permitir a continuidade.
+
+As regras semânticas pertencem à estratégia; a capacidade é registrada e resolvida pelo Composition Catalog. A decisão está na [ADR-020](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md) e a operação em [Interaction Lifecycle](08-interaction-lifecycle.md).
+
+---
+
+# Composition Catalog
+
+O Composition Catalog é o ponto de extensão que associa uma chave lógica estável de estratégia a uma composição coerente de recursos:
+
+* Executor já decorado;
+* capacidade de pré-validação semântica;
+* recursos de reconstrução de contexto, quando necessários;
+* versão do contrato da estratégia.
+
+O Composition Root aplica os Decorators durante a composição da aplicação. O catálogo não usa nomes de classes Python como identificadores persistentes e verifica a compatibilidade de versões antes da retomada. A Application Layer resolve o Executor decorado; o Orchestrator não conhece o catálogo. Estratégias concretas permanecem substituíveis por novas entradas de composição.
+
+---
+
+# Reconstrução de Contexto
+
+A retomada reconstrói o `Context` necessário à execução a partir do estado de continuidade e dos recursos registrados no Composition Catalog. A reconstrução pertence à Application Layer e não reexecuta o Pipeline.
+
+O `Context` reconstruído continua sendo transitório e imutável, restrito a uma execução. Ele não incorpora o estado durável de continuidade nem o payload normalizado, que permanece em contexto específico da estratégia.
+
+---
+
+# Estado Durável de Continuidade
+
+O estado durável de continuidade é mantido pela Application Layer e contém somente os dados necessários para recuperar a estratégia original, identificar a etapa pendente e reconstruir o contexto. Ele não duplica `Request`, `Context`, histórico conversacional ou resultados temporários de Tools.
+
+O estado identifica sua versão de schema e a versão do contrato da estratégia. O Lifecycle mantém apenas o `execution_reference` como referência opaca. A tecnologia de armazenamento, o schema físico e a política de retenção permanecem abertos.
+
+---
+
+# Saídas da Application Layer
+
+A Application Layer utiliza o contrato `ApplicationOutput` para entregar ao Adapter duas categorias distintas:
+
+* `Response`, produzida exclusivamente pelo ResponseBuilder a partir de um `Result`; pode ser acompanhada de metadados de continuidade quando necessário, incluindo a nova `continuation_reference` gerada para uma próxima etapa de esclarecimento;
+* `ApplicationMessage`, produzida diretamente pela Application Layer, sem ser resultado de execução, sem passar pelo ResponseBuilder e sem criar um `Result` artificial; exemplo: a orientação para corrigir um esclarecimento semanticamente inválido.
+
+O Adapter adapta as duas categorias ao canal sem conhecer as variantes internas de `Result`, incluindo a resposta e seus metadados quando existirem. A extensão não cria um `Result` artificial nem transfere ao ResponseBuilder a produção de mensagens que não resultam de execução. O formato concreto de `ApplicationMessage` permanece aberto.
 
 ---
 

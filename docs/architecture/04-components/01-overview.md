@@ -130,7 +130,7 @@ Componentes:
 
 O Core representa o núcleo arquitetural do Assist Engine.
 
-É responsável por coordenar o processamento das requisições, selecionar estratégias de execução e garantir que os princípios arquiteturais sejam respeitados.
+É responsável por coordenar o processamento das requisições, selecionar estratégias de execução na execução inicial e garantir que os princípios arquiteturais sejam respeitados.
 
 O Core não depende de tecnologias específicas nem conhece detalhes dos canais de comunicação.
 
@@ -259,8 +259,8 @@ Todos os componentes descritos nesta documentação seguem os mesmos princípios
 * Independência tecnológica.
 * Independência dos canais de comunicação.
 * Independência dos provedores de IA.
-* Fluxo único de processamento.
-* Estratégia única de execução por requisição.
+* Fluxo previsível de processamento, com execução inicial e retomada de esclarecimento.
+* Estratégia única de execução, escolhida na execução inicial e reutilizada na retomada.
 * Evolução incremental da arquitetura.
 
 Esses princípios possuem caráter normativo e devem ser respeitados por qualquer implementação do Assist Engine.

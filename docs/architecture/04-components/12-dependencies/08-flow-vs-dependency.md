@@ -22,7 +22,7 @@ As dependências são definidas exclusivamente pelos contratos arquiteturais.
 
 # 8.2 O Fluxo Representa a Execução
 
-O fluxo descreve a sequência pela qual uma requisição percorre os componentes do sistema.
+O fluxo abaixo descreve a sequência da execução inicial de uma requisição pelos componentes do sistema. A retomada de esclarecimento possui caminho próprio, sem reexecutar Pipeline nem Decision Engine.
 
 ```mermaid id="yl3crz"
 flowchart LR
@@ -37,7 +37,7 @@ Executor -->|Result| Orchestrator
 Orchestrator --> ResponseBuilder
 ResponseBuilder -->|Response ao chamador| Orchestrator
 Orchestrator --> ApplicationLayer
-ApplicationLayer -->|Response e metadados de continuidade| Adapter
+ApplicationLayer -->|ApplicationOutput| Adapter
 Adapter --> Communication
 
 ```

@@ -57,10 +57,13 @@ O Orchestrator pode conhecer apenas os seguintes elementos.
 | Executor                                     | Contrato | Execução da estratégia selecionada.    |
 | Response Builder                             | Contrato | Construção da resposta padronizada.    |
 | Modelos internos (Request, Result, Response) | Contrato | Coordenação do fluxo arquitetural.     |
+| Executor já resolvido e `Context` preparado  | Contrato | Recebidos da Application Layer no modo de retomada, sem nova seleção de estratégia. |
 
 O Orchestrator nunca deve depender de implementações concretas.
 
 A Application Layer prepara o `Request` separadamente e aciona o ContextBuilder para construir o `Context` inicial. O Orchestrator coordena o Pipeline sobre esse contexto e recebe o `Context` final devolvido por ele. O Pipeline não recebe nem modifica o `Request`; o Orchestrator encaminha `Request` e `Context` como argumentos independentes ao Executor selecionado.
+
+Na execução inicial, o Orchestrator coordena o Pipeline e consulta o Decision Engine. Na retomada de esclarecimento, recebe o Executor já resolvido e o `Context` preparado, não executa Pipeline nem Decision Engine e não acessa o Composition Catalog.
 
 ---
 
@@ -78,6 +81,8 @@ O Orchestrator nunca deve conhecer diretamente:
 | Business Modules concretos | O Orchestrator coordena somente por `Executor`, sem conhecer implementações ou domínios concretos. |
 | AI Providers        | Implementações pertencem à infraestrutura.       |
 | Tools               | Capacidades são abstraídas pelo Tool Engine.     |
+| Composition Catalog | A resolução do Executor pertence à Application Layer; o Orchestrator recebe o Executor já resolvido. |
+| Estado de continuidade e pré-validação | Pertencem à Application Layer e não integram a coordenação do Orchestrator. |
 
 Essas restrições preservam o baixo acoplamento entre o Core e suas implementações.
 
@@ -178,6 +183,8 @@ O Orchestrator deve obedecer às seguintes restrições.
 * Nunca construir respostas.
 * Nunca conhecer implementações concretas.
 * Nunca modificar a estratégia selecionada pelo Decision Engine.
+* Nunca resolver o Executor no Composition Catalog.
+* Nunca executar Pipeline ou Decision Engine no modo de retomada.
 
 Sua única responsabilidade é coordenar o fluxo do Core.
 

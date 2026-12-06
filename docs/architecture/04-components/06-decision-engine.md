@@ -27,6 +27,8 @@ Sua responsabilidade consiste em analisar o contexto disponível e selecionar ex
 
 O Decision Engine não executa a estratégia escolhida. Sua responsabilidade termina no momento em que a decisão é tomada.
 
+A seleção ocorre na execução inicial. Na retomada de esclarecimento, a estratégia original é recuperada pela Application Layer; o Decision Engine não participa, não é executado novamente e não seleciona estratégia alternativa.
+
 ---
 
 # 2. Papel na Arquitetura
@@ -90,7 +92,9 @@ O Decision Engine nunca deve:
 * construir respostas;
 * coordenar o fluxo arquitetural;
 * comunicar-se com canais externos;
-* modificar a requisição.
+* modificar a requisição;
+* participar da retomada de esclarecimento ou selecionar estratégia alternativa;
+* acessar o Composition Catalog, o estado de continuidade ou a capacidade de pré-validação.
 
 Seu papel limita-se exclusivamente à tomada de decisão.
 
@@ -116,9 +120,9 @@ Nenhuma lógica de processamento é executada nesta etapa.
 
 # 7. Estratégia Única de Execução
 
-O Assist Engine estabelece como princípio arquitetural que cada requisição seja atendida por uma única estratégia de execução.
+O Assist Engine estabelece como princípio arquitetural que cada execução inicial seja atendida por uma única estratégia de execução.
 
-Assim, para cada requisição, o Decision Engine seleciona exatamente um dos seguintes executores:
+Assim, para cada execução inicial, o Decision Engine seleciona exatamente um dos seguintes executores:
 
 * Rule Engine;
 * Tool Engine;
@@ -127,6 +131,8 @@ Assim, para cada requisição, o Decision Engine seleciona exatamente um dos seg
 * Human Handoff.
 
 O Decision Engine seleciona a estratégia por meio do contrato geral `Executor`, sem depender de implementações concretas. A invocação de Tools por um Business Module ocorre internamente e não constitui estratégia adicional. Após a seleção, nenhuma outra estratégia é avaliada durante o processamento da mesma requisição.
+
+A retomada de esclarecimento não reabre a decisão: ela continua a execução da estratégia originalmente selecionada. O Decision Engine não participa desse caminho.
 
 Essa decisão garante previsibilidade, simplicidade e baixo acoplamento entre os componentes do Core.
 
@@ -165,7 +171,7 @@ O Decision Engine pode conhecer:
 * estratégias de seleção;
 * modelos internos necessários para a análise.
 
-Essas dependências existem exclusivamente para permitir a tomada de decisão.
+Essas dependências existem exclusivamente para permitir a tomada de decisão na execução inicial. O Decision Engine não conhece o Composition Catalog, o estado de continuidade, a capacidade de pré-validação ou o mecanismo de retomada.
 
 ---
 
@@ -179,7 +185,9 @@ O Decision Engine nunca deve conhecer diretamente:
 * APIs externas;
 * canais de comunicação;
 * regras específicas de domínio;
-* infraestrutura do sistema.
+* infraestrutura do sistema;
+* Composition Catalog e estado durável de continuidade;
+* capacidade de pré-validação semântica e mecanismos de retomada da Application Layer.
 
 Sua comunicação deve ocorrer exclusivamente por contratos arquiteturais.
 
@@ -187,7 +195,7 @@ Sua comunicação deve ocorrer exclusivamente por contratos arquiteturais.
 
 # 11. Ciclo de Vida
 
-O Decision Engine participa de apenas um momento do processamento da requisição.
+O Decision Engine participa de apenas um momento do processamento da requisição inicial.
 
 ```mermaid
 sequenceDiagram
@@ -200,7 +208,7 @@ Orchestrator->>DecisionEngine: Solicita estratégia
 DecisionEngine-->>Orchestrator: Executor selecionado
 ```
 
-Após retornar sua decisão, o componente encerra sua participação.
+Após retornar sua decisão, o componente encerra sua participação. A retomada de esclarecimento não reativa o Decision Engine.
 
 ---
 
@@ -211,6 +219,8 @@ O Decision Engine deve obedecer às seguintes regras:
 * selecionar exatamente uma estratégia;
 * nunca executar a estratégia escolhida;
 * nunca coordenar o fluxo arquitetural;
+* participar somente da execução inicial;
+* nunca reavaliar estratégia na retomada de esclarecimento;
 * comunicar-se apenas por contratos;
 * manter independência das implementações concretas;
 * produzir decisões determinísticas quando aplicável.
@@ -253,7 +263,7 @@ O Decision Engine atua entre o Orchestrator e os executores.
 
 Ele não recebe mensagens diretamente do Pipeline nem envia respostas ao Response Builder.
 
-Sua única responsabilidade é fornecer ao Orchestrator a decisão necessária para continuidade do fluxo.
+Sua única responsabilidade é fornecer ao Orchestrator a decisão necessária para a continuidade da execução inicial. A retomada de esclarecimento não passa pelo Decision Engine e reutiliza o Executor original resolvido pela Application Layer.
 
 Essa posição garante que o mecanismo de decisão permaneça isolado da coordenação e da execução.
 

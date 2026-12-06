@@ -30,6 +30,8 @@ O Orchestrator não interpreta mensagens, não aplica regras de negócio e não 
 
 Sua única responsabilidade é coordenar o fluxo arquitetural.
 
+A coordenação admite dois modos: a execução inicial, em que o Orchestrator coordena o Pipeline e solicita a estratégia ao Decision Engine; e a retomada de esclarecimento, em que recebe da Application Layer o Executor já resolvido e o `Context` preparado, sem executar Pipeline nem Decision Engine.
+
 ---
 
 # 2. Papel na Arquitetura
@@ -60,11 +62,12 @@ Compete exclusivamente ao Orchestrator:
 
 * iniciar o processamento interno da requisição;
 * coordenar a sequência de execução do Core;
-* solicitar ao Decision Engine a estratégia de execução;
+* solicitar ao Decision Engine a estratégia de execução na execução inicial;
 * encaminhar a requisição ao executor escolhido;
 * receber o resultado produzido;
 * encaminhar o `Result` à observabilidade e ao Response Builder;
-* finalizar o fluxo da requisição.
+* finalizar o fluxo da requisição;
+* no modo de retomada, receber o Executor já resolvido e o `Context` preparado e coordenar sua execução sem nova seleção de estratégia.
 
 O Orchestrator atua como coordenador do processo, nunca como executor da lógica de negócio. Encaminha `Result` sem interpretar suas variantes e não assume o preenchimento genérico de `metadata`.
 
@@ -92,11 +95,13 @@ Sempre que uma dessas responsabilidades surgir, ela deve ser delegada ao compone
 
 O Orchestrator coordena o Pipeline sobre o `Context` inicial e recebe o `Context` final. O `Request`, construído separadamente pela aplicação com a mensagem normalizada e, quando aplicável, o `interaction_id` validado, não é recebido nem transformado pelo Pipeline. O Orchestrator encaminha ambos, como argumentos independentes, ao Executor selecionado.
 
+Na retomada de esclarecimento, a Application Layer valida a continuidade, realiza a pré-validação e o claim, reconstrói o `Context` e resolve o Executor decorado no Composition Catalog. O Orchestrator recebe esse Executor já resolvido e o contexto preparado. Ele não conhece o Composition Catalog, o estado de continuidade, a pré-validação ou as regras semânticas da estratégia.
+
 ---
 
 # 6. Saídas
 
-O `Result` produzido pelo Executor selecionado é encaminhado à observabilidade e ao Response Builder. O Response Builder retorna a `Response` ao seu chamador. A Application Layer associa os metadados de continuidade por meio de um contrato de saída separado e transporta a Response e esses metadados até o Adapter. A estrutura concreta desse contrato permanece indefinida.
+O `Result` produzido pelo Executor selecionado é encaminhado à observabilidade e ao Response Builder. O Response Builder retorna a `Response` ao seu chamador. A Application Layer transporta a saída ao Adapter por `ApplicationOutput`, que pode conter a `Response` e, quando existirem, metadados de continuidade — incluindo a nova `continuation_reference` de uma próxima etapa —, ou uma `ApplicationMessage` produzida diretamente pela Application Layer e não resultante de execução. A estrutura física desse contrato permanece indefinida.
 
 O Orchestrator não interpreta as variantes nem modifica `Result` para preencher indiscriminadamente `metadata`. O Response Builder utiliza exclusivamente `Result.content` para produzir `Response` e a retorna ao chamador.
 
@@ -106,7 +111,7 @@ Ele apenas coordena sua passagem entre os componentes.
 
 # 7. Fluxo de Coordenação
 
-O fluxo coordenado pelo Orchestrator segue sempre a mesma sequência.
+O fluxo de execução inicial coordenado pelo Orchestrator segue a sequência abaixo. A retomada de esclarecimento possui um fluxo próprio, descrito adiante.
 
 ```mermaid
 sequenceDiagram
@@ -136,11 +141,35 @@ Orchestrator->>ResponseBuilder: Result
 
 ResponseBuilder-->>Orchestrator: Response
 Orchestrator-->>Application: Response
-Application->>Application: Associa metadados de continuidade
-Application-->>Adapter: Response e metadados de continuidade
+Application->>Application: Prepara a saída
+Application-->>Adapter: ApplicationOutput
 ```
 
-Esse fluxo permanece constante independentemente do executor escolhido. O Response Builder retorna a `Response` ao seu chamador; a Application Layer associa os metadados de continuidade e encaminha a saída ao Adapter. O contrato concreto dessa saída permanece indefinido.
+Esse fluxo permanece constante independentemente do executor escolhido. O Response Builder retorna a `Response` ao seu chamador; a Application Layer prepara a saída e a encaminha ao Adapter por `ApplicationOutput`. A estrutura física desse contrato permanece indefinida.
+
+### Retomada de esclarecimento
+
+Na retomada, o fluxo coordenado pelo Orchestrator começa após a Application Layer ter validado a `continuation_reference`, recuperado o estado de continuidade, executado a pré-validação semântica, realizado o claim, reconstruído o `Context`, resolvido o Executor decorado e persistido `execution_start_committed_at`.
+
+```mermaid
+sequenceDiagram
+
+participant Application
+participant Orchestrator
+participant Executor
+participant ResponseBuilder
+participant Adapter
+
+Application->>Orchestrator: Executor resolvido e Context preparado
+Orchestrator->>Executor: execute(Request, Context)
+Executor-->>Orchestrator: Result
+Orchestrator->>ResponseBuilder: Result
+ResponseBuilder-->>Orchestrator: Response
+Orchestrator-->>Application: Response
+Application-->>Adapter: ApplicationOutput
+```
+
+Nesse modo, o Orchestrator não executa o Pipeline, não consulta o Decision Engine, não seleciona estratégia alternativa e não acessa o Composition Catalog. O Typed Observer continua observando o `Result` antes do ResponseBuilder por meio do Executor decorado.
 
 ---
 
@@ -156,13 +185,15 @@ O Orchestrator nunca substitui decisões do Decision Engine, assim como o Decisi
 
 Essa separação preserva a responsabilidade única de ambos os componentes.
 
+A consulta ao Decision Engine ocorre somente na execução inicial. Na retomada de esclarecimento, a estratégia original é recuperada pela Application Layer; o Decision Engine não participa e nenhuma nova decisão é solicitada.
+
 ---
 
 # 9. Estratégia Única de Execução
 
-O Assist Engine adota como princípio arquitetural que cada requisição seja atendida por uma única estratégia de execução.
+O Assist Engine adota como princípio arquitetural que cada execução inicial seja atendida por uma única estratégia de execução, escolhida pelo Decision Engine; a retomada de esclarecimento reutiliza a estratégia original.
 
-Após consultar o Decision Engine, o Orchestrator executa exatamente um dos seguintes componentes:
+Na execução inicial, após consultar o Decision Engine, o Orchestrator executa exatamente um dos seguintes componentes:
 
 * Rule Engine;
 * Tool Engine;
@@ -174,6 +205,8 @@ O Orchestrator coordena a estratégia por meio do contrato geral `Executor`, rec
 
 O Orchestrator não executa múltiplas estratégias em sequência na versão 1.0 da arquitetura.
 
+Na retomada de esclarecimento, o Orchestrator coordena exatamente o Executor original já resolvido pela Application Layer. Ele não reavalia estratégias nem substitui a decisão inicial.
+
 ---
 
 # 10. Dependências Permitidas
@@ -184,9 +217,10 @@ O Orchestrator pode conhecer:
 * contratos do Decision Engine;
 * contratos dos executores;
 * contratos do Response Builder;
-* modelos internos da requisição e da resposta.
+* modelos internos da requisição e da resposta;
+* no modo de retomada, o Executor já resolvido e o `Context` preparado fornecidos pela Application Layer.
 
-Ele depende apenas de contratos, nunca de implementações específicas.
+Ele depende apenas de contratos, nunca de implementações específicas. O Orchestrator não conhece o Composition Catalog, o estado de continuidade nem a capacidade de pré-validação.
 
 ---
 
@@ -199,7 +233,9 @@ O Orchestrator nunca deve conhecer:
 * provedores de IA;
 * regras específicas de domínio;
 * implementações internas dos executores;
-* lógica de infraestrutura.
+* lógica de infraestrutura;
+* Composition Catalog, estado de continuidade, capacidade de pré-validação e regras semânticas da estratégia;
+* mecanismos internos de validação, claim ou compensação da Application Layer.
 
 Toda comunicação ocorre exclusivamente por meio de contratos.
 
@@ -237,6 +273,8 @@ O Orchestrator deve obedecer às seguintes regras:
 * coordenar todo o fluxo do Core;
 * nunca executar lógica de negócio;
 * nunca selecionar estratégias;
+* nunca resolver o Executor no Composition Catalog;
+* nunca executar Pipeline ou Decision Engine no modo de retomada;
 * nunca construir respostas;
 * nunca conhecer implementações concretas;
 * comunicar-se exclusivamente por contratos;
