@@ -41,7 +41,7 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 - **Estado:** Planejada
 - **Pergunta:** O Assist Engine consegue lembrar da conversa?
-- **Missões:** `IMemoryProvider`; Conversation Memory; Context Recovery; persistência inicial; integração com Orchestrator.
+- **Missões:** `IMemoryProvider`; Conversation Memory; Context Recovery; persistência inicial; PipelineStep de recuperação de memória usando a abstração de Memory Provider; coordenação do Pipeline pelo Orchestrator.
 - **Entrega esperada:** Memória conversacional funcionando.
 
 ## Fase 4 — Conhecimento
