@@ -100,18 +100,22 @@ O Pipeline é composto por uma sequência ordenada de `PipelineStep` independent
 
 O Pipeline controla a ordem de execução e a propagação do `Context`.
 
-O diagrama abaixo representa a arquitetura-alvo: o Orchestrator coordena o Context Builder, o Pipeline, o Decision Engine e o Response Builder. Não representa uma integração já implementada. O Pipeline executa suas etapas sequencialmente e não depende do Orchestrator. O desenho é conceitual e não pretende representar a sequência detalhada das chamadas internas.
+O diagrama abaixo representa conceitualmente a construção separada do `Request` e do `Context` inicial e o processamento deste último pelo Pipeline. A Application Layer prepara o `Request` e aciona o ContextBuilder; o ContextBuilder produz o `Context` inicial. O Orchestrator recebe ambos separadamente e coordena a execução do Pipeline sobre o Context. O Pipeline executa seus PipelineSteps e devolve o Context final ao Orchestrator. O diagrama descreve a arquitetura-alvo, não uma integração já implementada.
 
-```text
-Request
-  ↓
-Orchestrator
-  ├── Context Builder
-  ├── Pipeline
-  ├── Decision Engine → Executor → Result
-  └── Response Builder
-  ↓
-Response
+```mermaid
+flowchart LR
+
+ApplicationLayer[Application Layer] -->|prepara| Request[Request]
+ApplicationLayer -->|aciona| ContextBuilder[ContextBuilder]
+ContextBuilder -->|constrói| InitialContext[Context inicial]
+
+Request -->|encaminha separadamente| Orchestrator
+InitialContext -->|encaminha| Orchestrator
+Orchestrator -->|coordena Pipeline sobre Context inicial| Pipeline
+Pipeline -->|executa| PipelineSteps[PipelineSteps]
+PipelineSteps -->|enriquecem| FinalContext[Context final]
+FinalContext -->|devolvido ao| Pipeline
+Pipeline -->|devolve| Orchestrator
 ```
 
 O fluxo completo continua documentado em [`../03-request-flow.md`](../03-request-flow.md).
