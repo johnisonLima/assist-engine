@@ -81,7 +81,6 @@ O Decision Engine nunca deve:
 * executar regras de negócio ou regras pertencentes aos componentes responsáveis por sua aplicação;
 * comunicar-se diretamente com provedores de Inteligência Artificial;
 * executar ferramentas;
-* aplicar regras de negócio;
 * construir respostas;
 * coordenar o fluxo arquitetural;
 * comunicar-se com canais externos;
