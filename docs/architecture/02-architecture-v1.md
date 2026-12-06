@@ -202,7 +202,7 @@ Ele apenas organiza o fluxo de processamento.
 
 O Decision Engine determina qual estratégia deverá ser utilizada para atender cada solicitação. Como parte dessa decisão, identifica a intenção, analisa as informações disponíveis, avalia as estratégias de execução possíveis e seleciona exatamente uma estratégia de execução e o Executor correspondente.
 
-A identificação de intenção poderá utilizar mecanismos determinísticos, classificadores ou modelos de Inteligência Artificial, conforme a necessidade. A utilização de IA não é obrigatória; mecanismos determinísticos devem ser priorizados quando forem suficientes. O uso de modelos não autoriza o acesso direto do Decision Engine a modelos ou provedores de IA; permanece válida a responsabilidade do AI Engine pela comunicação direta com provedores.
+A identificação de intenção integra a decisão do Decision Engine e não constitui um componente independente. Os mecanismos permitidos e seus limites estão registrados na [ADR-018 — Identificação de Intenção no Decision Engine](../adr/ADR-018-intent-identification-in-decision-engine.md) e detalhados em [Decision Engine](04-components/06-decision-engine.md).
 
 Entre suas possíveis decisões estão:
 

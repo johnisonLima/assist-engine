@@ -166,7 +166,7 @@ Essa avaliação considera fatores como:
 * disponibilidade de ferramentas;
 * necessidade de utilização de IA.
 
-Para identificar a intenção, podem ser utilizados mecanismos determinísticos, classificadores ou modelos de IA conforme a necessidade. A utilização de IA não é obrigatória; devem ser priorizados mecanismos determinísticos quando suficientes.
+Os mecanismos permitidos e seus limites estão registrados na [ADR-018 — Identificação de Intenção no Decision Engine](../adr/ADR-018-intent-identification-in-decision-engine.md) e detalhados em [Decision Engine](04-components/06-decision-engine.md).
 
 O Decision Engine nunca executa diretamente nenhuma ação.
 

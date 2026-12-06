@@ -128,7 +128,7 @@ Essa decisão garante previsibilidade, simplicidade e baixo acoplamento entre os
 
 # 8. Critérios de Decisão
 
-A identificação de intenção poderá utilizar mecanismos determinísticos, classificadores ou modelos de Inteligência Artificial, conforme a necessidade. A utilização de IA não é obrigatória; mecanismos determinísticos devem ser priorizados quando forem suficientes.
+A identificação de intenção poderá utilizar mecanismos determinísticos, classificadores ou modelos de Inteligência Artificial, conforme a necessidade. A utilização de IA não é obrigatória; mecanismos determinísticos devem ser utilizados sempre que forem suficientes.
 
 O uso de modelos não autoriza o Decision Engine a acessar diretamente modelos ou provedores de IA. A comunicação direta com provedores permanece responsabilidade do AI Engine. Esta definição não introduz um contrato ou uma dependência nova para a identificação de intenção.
 
