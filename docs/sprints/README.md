@@ -24,16 +24,16 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 ### Sprint 3 — AI Provider
 
 - **Estado:** Planejada
-- **Pergunta:** O Core consegue conversar com um modelo de IA?
-- **Missões:** `IAIProvider`; OpenAI Provider; configuração; integração com Orchestrator; testes básicos.
-- **Entrega esperada:** Primeira conversa utilizando IA.
+- **Pergunta:** O AI Engine consegue atender uma requisição selecionada pelo Decision Engine usando um provedor de IA?
+- **Missões:** AI Engine como implementação de `Executor`; contrato existente `IAIProvider` (`generate(request: AIProviderRequest) -> AIProviderResponse`); Adapter do provedor OpenAI; seleção, instanciação e injeção do Adapter pelo Composition Root; integração do AI Engine ao fluxo coordenado pelo Orchestrator; testes básicos.
+- **Entrega esperada:** AI Engine executa uma requisição selecionada pelo Decision Engine por meio do `IAIProvider` injetado pelo Composition Root e retorna `Result`.
 
 ### Sprint 4 — Tool Engine
 
 - **Estado:** Planejada
-- **Pergunta:** A IA consegue executar ferramentas?
-- **Missões:** `ITool`; Tool Registry; Tool Engine; primeira Tool; Tool Result.
-- **Entrega esperada:** A IA chama uma Tool e utiliza seu resultado na resposta.
+- **Pergunta:** O Tool Engine consegue executar deterministicamente uma capacidade selecionada dentro da estratégia de Tools?
+- **Missões:** Tool Engine como implementação de `Executor`; contrato de Tool e primeira Tool como capacidade técnica atômica; Tool Registry; seleção e execução determinísticas de uma Tool ou ToolFlow linear; `ToolResult`; `ToolInvocationPort` para invocação de Tools individuais por consumidores autorizados; mecanismo compartilhado do subsistema de Tools para validação, execução, retry conforme política aprovada e tratamento de falhas técnicas.
+- **Entrega esperada:** Tool Engine, selecionado pelo Decision Engine como estratégia, seleciona deterministicamente uma Tool ou ToolFlow linear, executa as capacidades e retorna `Result`. A invocação por `ToolInvocationPort` reutiliza o mecanismo técnico compartilhado e retorna `ToolResult`; regras de domínio permanecem nos Business Modules.
 
 ## Fase 3 — Memória
 
@@ -50,7 +50,7 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 - **Estado:** Planejada
 - **Pergunta:** O Assist Engine consegue responder utilizando conhecimento externo?
-- **Missões:** `IRagProvider`; Embeddings; Vector Store; Retrieval; Context Injection.
+- **Missões:** Definir a arquitetura, as responsabilidades e os contratos necessários para a capacidade de RAG; implementar a recuperação de conhecimento externo e disponibilizar o contexto recuperado para uso na resposta, conforme as decisões tomadas no planejamento da Sprint.
 - **Entrega esperada:** Primeira resposta utilizando documentos externos.
 
 ## Fase 5 — Providers
