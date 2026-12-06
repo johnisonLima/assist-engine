@@ -19,11 +19,10 @@ Essa relação deve existir apenas quando for indispensável para o funcionament
 ```mermaid
 flowchart LR
 
-A[Pipeline]
-    --> B[Orchestrator]
+Orchestrator --> Pipeline
 ```
 
-Nesse exemplo, o Pipeline pode conhecer o contrato do Orchestrator porque sua responsabilidade termina ao entregar a requisição preparada para o Core.
+Nesse exemplo, o Orchestrator conhece o contrato do Pipeline para coordená-lo. O Pipeline não depende do Orchestrator. O retorno do Context final e de outras informações do Pipeline ao Orchestrator representa fluxo de dados, não dependência estrutural inversa.
 
 A existência dessa dependência está prevista pela arquitetura.
 
