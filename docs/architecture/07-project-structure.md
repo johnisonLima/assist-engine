@@ -81,7 +81,7 @@ Contains pytest tests for `ContextBuilder`, Pipeline behavior, a Pipeline integr
 
 The `docs/` tree contains architectural specifications, ADRs, project status, and Sprint records. These documents describe approved architecture and planned capabilities as well as the current implementation. Their presence does not indicate that every described component has source code in `system/src/`.
 
-In particular, the architecture documents cover components and contracts not yet implemented, including Decision Engine, Rule Engine, Tool Engine and Tools, AI Engine and providers, adapters, memory, RAG, Business Modules, and the Interaction Lifecycle.
+In particular, the architecture documents cover components and contracts not yet implemented, including Decision Engine, Rule Engine, Tool Engine and Tools, AI Engine and providers, adapters, memory, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
 
 ## Current Flows
 

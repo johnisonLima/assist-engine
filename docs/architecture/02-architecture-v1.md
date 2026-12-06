@@ -75,7 +75,7 @@ A arquitetura foi projetada para responder às seguintes necessidades:
 * Facilitar a criação de novos módulos de negócio.
 * Permitir integração com bancos de dados, APIs e sistemas externos.
 * Suportar memória conversacional.
-* Integrar mecanismos de Retrieval-Augmented Generation (RAG).
+* Manter a possibilidade futura de integrar mecanismos de Retrieval-Augmented Generation (RAG), cuja integração e responsabilidades serão definidas quando essa capacidade entrar no escopo de implementação.
 * Permitir testes isolados de cada componente.
 * Favorecer manutenção e evolução contínua.
 
@@ -208,10 +208,10 @@ Entre suas possíveis decisões estão:
 
 * Responder diretamente por regras.
 * Selecionar o Tool Engine como estratégia de execução.
-* Consultar memória.
-* Consultar um mecanismo de RAG.
 * Acionar um modelo de IA.
 * Encaminhar para atendimento humano.
+
+A recuperação de memória ocorre por meio de um PipelineStep especializado, conforme a [ADR-019 — Memory Retrieval as Pipeline Step](../adr/ADR-019-memory-retrieval-as-pipeline-step.md); não constitui uma decisão ou estratégia de execução do Decision Engine. RAG é uma capacidade futura: ainda não há contrato aprovado para sua integração, nem está definida como estratégia selecionável pelo Decision Engine. Sua integração e suas responsabilidades serão discutidas quando essa capacidade entrar no escopo de implementação.
 
 Esse componente é responsável por minimizar chamadas desnecessárias aos modelos de linguagem.
 

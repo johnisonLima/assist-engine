@@ -52,11 +52,11 @@ Quando uma exceção inesperada alcançar a fronteira externa, esta a captura pa
 
 `Context` não é memória, histórico conversacional nem estado persistido. A memória conversacional pertence à abstração definida na ADR-005; o estado operacional de continuidade pertence ao Interaction Lifecycle da Application Layer, conforme ADR-014. `clarification_attempt` pertence ao `ToolEngineExecutionContext`, auxiliar e específico do Tool Engine. Política de retry permanece no subsistema de Tools, e configurações específicas permanecem sob responsabilidade dos componentes correspondentes.
 
-Resultados de Memory, RAG ou validações podem integrar o `Context` quando precisarem ser compartilhados na execução. Isso não os torna campos obrigatórios nem autoriza antecipar campos sem necessidade comprovada.
+Resultados de Memory ou validações podem integrar o `Context` quando precisarem ser compartilhados na execução. Resultados de RAG poderão ser considerados caso essa capacidade futura seja definida e implementada. Isso não os torna campos obrigatórios nem autoriza antecipar campos sem necessidade comprovada.
 
 ### ContextBuilder
 
-O `ContextBuilder` constrói deterministicamente o `Context` inicial a partir de informações explicitamente fornecidas e as organiza conforme o contrato. Ele não consulta diretamente Memory, RAG, bancos de dados ou outros serviços externos, não valida continuidade e não recupera histórico.
+O `ContextBuilder` constrói deterministicamente o `Context` inicial a partir de informações explicitamente fornecidas e as organiza conforme o contrato. Ele não consulta diretamente Memory, bancos de dados ou outros serviços externos, não valida continuidade e não recupera histórico. RAG permanece uma capacidade futura, sem contrato aprovado para integração.
 
 A estrutura concreta de `Context` e seus campos ainda não estão aprovados. A implementação atual é intencionalmente vazia.
 
