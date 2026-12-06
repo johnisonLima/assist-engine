@@ -42,6 +42,8 @@ O Pipeline pode conhecer apenas os seguintes elementos.
 | `Context`                           | Contrato      | Entrada e saída imutável propagada entre as etapas.                            |
 | Serviços técnicos de infraestrutura | Contrato      | Operações técnicas necessárias durante o processamento de uma etapa.           |
 
+O Pipeline executa seus PipelineSteps por meio dos contratos estabelecidos. Conforme a [ADR-019 — Memory Retrieval as Pipeline Step](../../../../adr/ADR-019-memory-retrieval-as-pipeline-step.md), o PipelineStep especializado de recuperação de memória utiliza a abstração de Memory Provider aprovada pela [ADR-005 — Abstração de Provedores de Memória](../../../../adr/ADR-005-memory-abstraction.md). Essa relação pertence ao PipelineStep especializado; não representa uma dependência direta do componente Pipeline com uma implementação concreta de Memory Provider. A implementação concreta do provedor permanece selecionada pela configuração da aplicação ou pela Composition Layer.
+
 O Pipeline não recebe `Request` como objeto de processamento de seus PipelineSteps. `Request` e `Context` são argumentos independentes do fluxo geral de execução.
 
 ---

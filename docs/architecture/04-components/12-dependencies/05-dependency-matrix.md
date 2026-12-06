@@ -77,7 +77,7 @@ As relações abaixo explicitam contratos e modelos conhecidos. Fluxos de dados 
 |---|---|
 | Communication Layer | Adapter Layer; integração com o canal permanece na infraestrutura de comunicação. |
 | Adapter Layer | Contrato do Pipeline e modelos internos que adapta, incluindo `Response`; não depende de Orchestrator ou `Response Builder`. |
-| Pipeline | Contratos de seus PipelineSteps e `Context`; não depende do Orchestrator nem do Adapter. |
+| Pipeline | Contratos de seus PipelineSteps e `Context`; não depende do Orchestrator nem do Adapter. No nível interno, o PipelineStep especializado de recuperação de memória utiliza a abstração de Memory Provider aprovada na ADR-005, conforme a ADR-019; a dependência é do PipelineStep, e a implementação concreta do provedor é selecionada pela configuração da aplicação ou Composition Layer. Isso não representa dependência estrutural direta do componente Pipeline com uma implementação concreta de Memory Provider. |
 | Orchestrator | Contratos do Pipeline, Decision Engine, `Executor` e Response Builder; modelos `Request`, `Result` e `Response` conforme a coordenação do Core. |
 | Decision Engine | Contrato geral de `Executor`; não conhece as implementações concretas das estratégias. |
 | Rule Engine, Tool Engine, AI Engine e Human Handoff | Implementam diretamente o contrato geral de `Executor` e podem depender dos contratos próprios de cada estratégia; executores não dependem uns dos outros. |
