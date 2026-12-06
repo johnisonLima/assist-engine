@@ -52,13 +52,15 @@ O Orchestrator pode conhecer apenas os seguintes elementos.
 
 | Dependência                                  | Tipo     | Justificativa                          |
 | -------------------------------------------- | -------- | -------------------------------------- |
-| Pipeline                                     | Contrato | Recebimento da requisição preparada.   |
+| Pipeline                                     | Contrato | Coordenação sobre o Context inicial e recebimento do Context final. |
 | Decision Engine                              | Contrato | Solicitação da estratégia de execução. |
 | Executor                                     | Contrato | Execução da estratégia selecionada.    |
 | Response Builder                             | Contrato | Construção da resposta padronizada.    |
 | Modelos internos (Request, Result, Response) | Contrato | Coordenação do fluxo arquitetural.     |
 
 O Orchestrator nunca deve depender de implementações concretas.
+
+A Application Layer prepara o `Request` separadamente e aciona o ContextBuilder para construir o `Context` inicial. O Orchestrator coordena o Pipeline sobre esse contexto e recebe o `Context` final devolvido por ele. O Pipeline não recebe nem modifica o `Request`; o Orchestrator encaminha `Request` e `Context` como argumentos independentes ao Executor selecionado.
 
 ---
 

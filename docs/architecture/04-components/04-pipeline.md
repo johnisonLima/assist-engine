@@ -147,8 +147,8 @@ Entre as etapas previstas estão:
 * autenticação;
 * autorização;
 * identificação da conversa;
-* recuperação de memória;
-* construção do contexto;
+* recuperação de memória por meio de um PipelineStep especializado, conforme a [ADR-019 — Memory Retrieval as Pipeline Step](../../adr/ADR-019-memory-retrieval-as-pipeline-step.md);
+* enriquecimento do contexto com informações técnicas;
 * correlação da requisição;
 * logging;
 * métricas;
@@ -167,22 +167,24 @@ O Pipeline é um componente composto.
 
 Sua responsabilidade consiste em coordenar uma sequência de pequenas etapas independentes.
 
+O ContextBuilder constrói o `Context` inicial fora do Pipeline. O Orchestrator coordena o Pipeline sobre esse contexto; seus PipelineSteps podem enriquecê-lo, e o Pipeline devolve o `Context` final ao Orchestrator.
+
 ```mermaid
 flowchart LR
 
-Pipeline
+ContextBuilder[ContextBuilder, fora do Pipeline]
+--> InitialContext[Context inicial]
 
---> Authentication
+subgraph Pipeline
+    Authentication[PipelineStep]
+    Authentication --> MemoryStep[PipelineStep especializado de recuperação de memória]
+    MemoryStep --> Logging[PipelineStep]
+    Logging --> Metrics[PipelineStep]
+    Metrics --> Validation[PipelineStep]
+end
 
---> Context
-
---> Memory
-
---> Logging
-
---> Metrics
-
---> Validation
+InitialContext --> Authentication
+Validation --> FinalContext[Context final]
 ```
 
 Cada `PipelineStep` deve possuir responsabilidade única e ser reutilizável sempre que possível.

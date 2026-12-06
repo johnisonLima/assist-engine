@@ -168,7 +168,7 @@ Da mesma forma, as respostas produzidas pelo Core serão convertidas novamente p
 
 ## 7.3 Pipeline
 
-O Pipeline representa a sequência de etapas pelas quais toda solicitação deverá passar antes de ser processada.
+O Pipeline representa a sequência de etapas técnicas que prepara e enriquece o `Context` antes da decisão e execução da estratégia. A Application Layer aciona o ContextBuilder para construir o `Context` inicial, separado do `Request`; o Pipeline atua sobre esse contexto.
 
 Cada etapa possui responsabilidade única e pode ser adicionada, removida ou reorganizada sem modificar os demais componentes.
 
@@ -176,13 +176,13 @@ Exemplos de etapas:
 
 * Autenticação
 * Rate Limiting
-* Construção do Contexto
-* Recuperação da Memória
+* Enriquecimento do Contexto
+* Recuperação da Memória por meio de um PipelineStep especializado, conforme a [ADR-019 — Memory Retrieval as Pipeline Step](../adr/ADR-019-memory-retrieval-as-pipeline-step.md)
 * Logging
 * Observabilidade
 * Validações
 
-O Pipeline não toma decisões de negócio; ele apenas prepara a solicitação para processamento.
+O Pipeline não toma decisões de negócio, não constrói o `Context` inicial e não transforma o `Request`; seus PipelineSteps preparam e enriquecem o `Context`.
 
 ---
 

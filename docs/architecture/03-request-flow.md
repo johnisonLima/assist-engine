@@ -112,16 +112,16 @@ Esse processo é conhecido como normalização.
 
 ## 4.3 Pipeline
 
-Após a normalização, a solicitação percorre o Pipeline.
+Após a normalização, a Application Layer prepara o `Request` e aciona o ContextBuilder para construir separadamente o `Context` inicial. O Orchestrator coordena o Pipeline sobre esse contexto.
 
-O Pipeline é responsável por executar tarefas técnicas que antecedem o processamento da solicitação.
+O Pipeline executa tarefas técnicas de preparação e enriquecimento do `Context`. Seus PipelineSteps não recebem nem modificam o `Request`.
 
 Entre elas podem estar:
 
 * autenticação;
 * identificação da conversa;
-* construção do contexto;
-* recuperação da memória;
+* enriquecimento do contexto;
+* recuperação da memória por meio de um PipelineStep especializado, conforme a [ADR-019 — Memory Retrieval as Pipeline Step](../adr/ADR-019-memory-retrieval-as-pipeline-step.md);
 * logging;
 * observabilidade;
 * validações;
