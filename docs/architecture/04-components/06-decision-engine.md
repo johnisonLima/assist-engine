@@ -36,26 +36,32 @@ O Decision Engine representa o mecanismo de tomada de decisão do Assist Engine.
 ```mermaid
 flowchart LR
 
-Orchestrator
-    --> Decision
+Orchestrator[Orchestrator]
+Decision[Decision Engine]
+ExecutorContract["Executor contract<br/>execute(Request, Context) -> Result"]
+Result[Result]
 
-Decision
-    --> RuleEngine
+RuleEngine[Rule Engine]
+ToolEngine[Tool Engine]
+AIEngine[AI Engine]
+BusinessModules[Business Modules]
+HumanHandoff[Human Handoff]
 
-Decision
-    --> ToolEngine
+Orchestrator -->|solicita seleção| Decision
+Decision -->|identifica intenção e seleciona exatamente um por contrato| ExecutorContract
+Decision -->|retorna Executor selecionado| Orchestrator
+Orchestrator -->|invoca a execução selecionada por contrato| ExecutorContract
+ExecutorContract -->|produz| Result
+Result -->|retorna ao Orchestrator| Orchestrator
 
-Decision
-    --> AIEngine
-
-Decision
-    --> BusinessModules
-
-Decision
-    --> HumanHandoff
+RuleEngine -.->|implementa| ExecutorContract
+ToolEngine -.->|implementa| ExecutorContract
+AIEngine -.->|implementa| ExecutorContract
+BusinessModules -.->|implementa| ExecutorContract
+HumanHandoff -.->|implementa| ExecutorContract
 ```
 
-Após selecionar a estratégia adequada, o controle retorna ao Orchestrator, responsável por coordenar sua execução.
+As setas contínuas representam o fluxo de seleção e execução por contrato; as tracejadas representam a implementação do contrato `Executor`. Elas não indicam dependências estruturais do Decision Engine em relação às implementações concretas.
 
 ---
 
