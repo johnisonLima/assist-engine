@@ -9,7 +9,7 @@ Este documento detalha a operação do Interaction Lifecycle e da retomada de es
 
 O Interaction Lifecycle gerencia o estado operacional das interações que aguardam esclarecimentos entre execuções. Pertence à Application Layer e não é um gerenciador genérico de sessões ou conversas.
 
-A retomada é coordenada pela Application Layer, que mantém o estado durável de continuidade, valida a referência externa, coordena a pré-validação semântica, coordena o claim atômico, reconstrói o `Context`, resolve o Executor original no Composition Catalog e prepara a saída para o Adapter. O Lifecycle mantém os registros operacionais, aplica transições e garante as condições transacionais de claim, versão, TTL, lease e deduplicação.
+A retomada é coordenada pela Application Layer, que mantém o estado durável de continuidade, valida a referência externa, recupera o estado de continuidade, resolve a composição original no Composition Catalog e verifica sua compatibilidade, coordena a pré-validação semântica com a capacidade dessa composição, coordena o claim atômico, reconstrói o `Context` com os recursos da composição, persiste e confirma o marcador de início e entrega o Executor decorado e o contexto preparado ao Orchestrator. O Lifecycle mantém os registros operacionais, aplica transições e garante as condições transacionais de claim, versão, TTL, lease e deduplicação.
 
 Um Executor Decorator envolve Executors selecionáveis pela aplicação, preservando `execute(request: Request, context: Context) -> Result`. Antes de devolver o resultado ao Orchestrator, observa-o sincronamente por um Typed Observer. O Observer reconhece `NeedsInputResult` e resultados terminais e solicita transições ao Lifecycle; não armazena estado, constrói Response, coordena a retomada ou contém política de negócio.
 
@@ -53,7 +53,7 @@ Esse estado não duplica `Request`, `Context`, histórico de mensagens ou result
 - concorrência e tempos: `version`, `created_at`, `updated_at` e `expires_at`;
 - esclarecimento: `clarification_id` e `clarification_attempt`;
 - execução retomada: `lease_id`, `lease_expires_at` e `execution_start_committed_at`;
-- continuidade e deduplicação: `continuation_reference`, `execution_reference` e `processed_message_ids`.
+- continuidade e deduplicação: associação/hash da `continuation_reference`, `execution_reference` e `processed_message_ids`.
 
 `execution_reference` é associado à interação quando ela entra em `AwaitingClarification`, não apenas quando a execução é retomada. Ele permanece associado durante a execução retomada e a compensação. `processed_message_ids` pode residir em uma estrutura de deduplicação separada do `InteractionRecord`. Essa estrutura associa os registros à chave obrigatória `channel_id + conversation_id + source_message_id`; `channel_id` não é campo obrigatório do `InteractionRecord`. O valor de `continuation_reference` é representado conceitualmente no estado, mas somente seu hash é armazenado. O identificador de origem usado na deduplicação é `source_message_id`, não `Message.id`.
 
@@ -90,7 +90,7 @@ Transições permitidas:
 | `InExecution` inicial transitório | Resultado terminal | Sem registro persistido. |
 | `InExecution` inicial transitório | `NeedsInputResult` persistível | `AwaitingClarification`. |
 | `AwaitingClarification` | Claim válido e atômico | `InExecution`. |
-| `InExecution` de retomada, com claim realizado | `execution_start_committed_at` ausente, Executor comprovadamente não invocado, lease e TTL válidos, identificadores e versão correspondentes; compensação atômica | `AwaitingClarification`. |
+| `InExecution` de retomada, com claim realizado | `execution_start_committed_at` comprovadamente ausente, Executor comprovadamente não invocado, lease e TTL válidos, identificadores e versão correspondentes; compensação atômica | `AwaitingClarification`. |
 | `AwaitingClarification` | TTL expirado | `Expired`. |
 | `InExecution` de retomada | Novo `NeedsInputResult` | `AwaitingClarification`. |
 | `InExecution` de retomada | Resultado terminal | `Completed`. |
@@ -102,7 +102,7 @@ Transições permitidas:
 
 Transições incompatíveis com o estado ou baseadas em versão desatualizada são rejeitadas. As variantes de `Result` encerram a execução atual; nenhuma variante, isoladamente, determina o encerramento da interação. O Lifecycle decide a transição conforme o estado e as regras aplicáveis. `Completed` só se aplica a interações já persistidas: uma primeira execução terminal não cria registro retroativo.
 
-O `execution_start_committed_at` registra o compromisso durável de iniciar a execução retomada e não comprova que o Executor efetivamente começou. A invariante é: nenhuma invocação do Executor pode ocorrer antes da persistência e confirmação desse marcador. A ausência do marcador indica que a invocação ainda não poderia ter ocorrido; a presença indica que ela pode ter ocorrido. O marcador se aplica às execuções retomadas, não às primeiras execuções sem interação persistida.
+O `execution_start_committed_at` registra o compromisso durável de iniciar a execução retomada e não comprova que o Executor efetivamente começou. A invariante é: nenhuma invocação do Executor pode ocorrer antes da persistência e confirmação desse marcador. A ausência comprovada do marcador indica que a invocação ainda não poderia ter ocorrido; a presença comprovada indica que ela pode ter ocorrido. O estado desconhecido não permite presumir nenhum dos dois. O marcador se aplica às execuções retomadas, não às primeiras execuções sem interação persistida.
 
 O Repository aplica Optimistic Concurrency Control usando `version`: atualizações são condicionais ao estado e à versão esperados, ocorrem atomicamente e incrementam a versão em caso de sucesso. Claim valida estado, versão e validade temporal, associa a mensagem de origem à deduplicação, transita para `InExecution`, incrementa `clarification_attempt` para uma resposta válida e atualiza `version` em uma operação atômica. Claims concorrentes não podem iniciar duas execuções. Expiração e reconciliação também persistem suas transições atomicamente.
 
@@ -130,19 +130,19 @@ Não há garantia de deduplicação persistente nem de recuperação global para
 
 1. O Adapter entrega à Application Layer a mensagem normalizada, a `continuation_reference` externa e os identificadores de origem.
 2. A Application Layer valida a referência: existência, associação ao canal, conversa e participante, validade temporal, estado, etapa correspondente e ausência de claim incompatível ou já consumido.
-3. A Application Layer recupera o estado de continuidade pelo `execution_reference` associado ao registro e verifica a disponibilidade da capacidade de pré-validação e a compatibilidade das versões no Composition Catalog. Se a composição estiver ausente ou incompatível, não há consumo, não há execução e nenhuma estratégia alternativa é selecionada.
+3. A Application Layer recupera o estado de continuidade pelo `execution_reference` associado ao registro, resolve a composição original no Composition Catalog pela chave lógica estável e verifica a compatibilidade das versões e a disponibilidade da capacidade de pré-validação dessa composição. Se a composição estiver ausente ou incompatível, não há consumo, não há execução e nenhuma estratégia alternativa é selecionada.
 4. A capacidade de pré-validação da estratégia avalia semanticamente a resposta para a etapa atual. Ela pode produzir um payload normalizado e orientações para nova tentativa, sem executar a estratégia, consumir a interação ou alterar o estado do Lifecycle.
 5. O resultado da validação permanece vinculado ao snapshot e à mensagem de origem. Somente uma validação positiva para a mesma etapa, versão e mensagem autoriza o claim.
 6. A Application Layer solicita ao Lifecycle o claim atômico com um snapshot imutável contendo `interaction_id`, `clarification_id`, versão do registro, `clarification_attempt`, `expires_at` e `execution_reference`.
 7. O claim valida estado, versão, `clarification_id`, TTL, identidade e deduplicação da mensagem e condições de lease; consome a `continuation_reference` da etapa atual, registra o consumo da mensagem, incrementa `clarification_attempt` uma única vez, transita para `InExecution`, adquire o lease, registra os identificadores necessários e atualiza a versão. O `execution_reference` permanece associado.
-8. A Application Layer reconstrói o `Context` necessário e resolve o Executor decorado no Composition Catalog pela chave lógica estável. Os Decorators já foram aplicados pelo Composition Root; eles não são aplicados novamente a cada retomada.
+8. A Application Layer reconstrói o `Context` com os recursos da composição resolvida. Os Decorators já foram aplicados pelo Composition Root; eles não são aplicados novamente a cada retomada.
 9. A Application Layer fornece à estratégia o payload normalizado em um contexto específico da estratégia, sem incorporá-lo a `Request` ou ao `Context` geral.
 10. Antes de entregar a execução ao Orchestrator, a Application Layer persiste e confirma `execution_start_committed_at`. A falha nessa persistência impede a invocação do Executor.
 11. O Orchestrator recebe o Executor já resolvido e o contexto preparado. Ele não executa o Pipeline, não consulta o Decision Engine, não seleciona estratégia alternativa e não conhece o Composition Catalog. Invoca `execute(request: Request, context: Context) -> Result`.
 12. O Executor decorado observa o `Result` por meio do Typed Observer antes de devolvê-lo ao Orchestrator. O Orchestrator o encaminha ao ResponseBuilder, que produz `Response` exclusivamente a partir de `Result.content`.
 13. A Application Layer transporta a `Response` por `ApplicationOutput` ao Adapter. Uma nova solicitação de esclarecimento cria uma nova etapa conforme a seção 4.1; um resultado terminal de interação persistida transita para `Completed`.
 
-Falhas ocorridas após o claim e antes da persistência de `execution_start_committed_at`, incluindo falha na reconstrução do `Context`, na resolução do Executor pelo Composition Catalog e na preparação da execução, seguem o tratamento da seção 11.
+Falhas ocorridas após o claim e antes da persistência de `execution_start_committed_at`, incluindo falha na reconstrução do `Context` e na preparação da execução, seguem o tratamento da seção 11.
 
 O caminho de retomada não executa novamente o Pipeline nem o Decision Engine. A estratégia original é recuperada, não reavaliada. O contrato geral do Executor permanece inalterado.
 
@@ -238,6 +238,8 @@ Claim de retomada usa Optimistic Concurrency Control baseado em `version` e atua
 
 A operação valida atomicamente o estado `AwaitingClarification`, a versão esperada, o `clarification_id`, a validade do TTL, a identidade e a deduplicação da mensagem de origem e as condições necessárias para adquirir o lease. Quando confirmada, consome a `continuation_reference` da etapa atual, associa atomicamente a mensagem à deduplicação, transita para `InExecution`, incrementa o contador para a resposta válida consumida, adquire o lease, registra os identificadores necessários e incrementa a versão, mantendo o `execution_reference`. Isso impede retomadas simultâneas, consumo ou incremento duplicado e transições com estado desatualizado; conflitos são apresentados como resultados conceituais do Repository definidos na seção 3.
 
+A confirmação do claim é obrigatória. Se a Application Layer não souber se o claim foi efetivado, o estado é desconhecido: não se presume sucesso nem falha, não se realiza compensação e não se inicia outro consumo da mesma interação. Aplica-se o tratamento conservador da seção 11.
+
 A chave de deduplicação é `channel_id + conversation_id + source_message_id`. `source_message_id` é o identificador original fornecido pelo canal e é distinto de `Message.id`, identidade interna da mensagem no Assist Engine. A deduplicação persistente é restrita a retomadas de interações persistidas e é registrada atomicamente durante o claim. Registros são preservados enquanto a interação estiver em estado não terminal; sua retenção após estado terminal seguirá política posterior, ainda sem prazo definido.
 
 Uma mensagem duplicada, inclusive enquanto o claim original estiver ativo, resulta em `Duplicate`: não cria claim nem execução, não incrementa contador e não produz novo efeito externo. A Application Layer interpreta o resultado e o Adapter pode enviar uma resposta técnica específica do canal; não há nova execução ou resposta de negócio para a duplicidade. O Adapter não persiste dados nem valida referências ou transições do Lifecycle.
@@ -263,11 +265,12 @@ O campo `execution_start_committed_at` registra o compromisso durável de inicia
 
 | Situação | Consequência |
 |---|---|
-| Marcador ausente | A invocação ainda não poderia ter ocorrido. A compensação pode ser considerada, respeitando lease e TTL. |
-| Marcador presente | A invocação pode ter ocorrido. Não se realiza compensação automática. |
-| Resultado incerto após o marcador | Aplica-se `RecoveryRequired`. |
+| Marcador comprovadamente ausente | A invocação ainda não poderia ter ocorrido. A compensação pode ser considerada, respeitando as demais condições. |
+| Marcador comprovadamente presente | A invocação pode ter ocorrido. Não se realiza compensação automática. |
+| Estado do marcador desconhecido | Não se presume sucesso nem falha; não se compensa e não se repete o consumo da mesma interação. Aplica-se o tratamento conservador da seção 11. |
+| Resultado incerto após o marcador comprovadamente presente | Aplica-se `RecoveryRequired`. |
 
-A compensação só é permitida quando o marcador `execution_start_committed_at` está ausente, está comprovado que o Executor não foi invocado, o lease ainda está válido, o TTL ainda não expirou e os identificadores e a versão esperada correspondem ao claim compensado. A compensação ocorre atomicamente e:
+A compensação só é permitida quando o marcador `execution_start_committed_at` está comprovadamente ausente, está comprovado que o Executor não foi invocado, o lease ainda está válido, o TTL ainda não expirou e os identificadores e a versão esperada correspondem ao claim compensado. A compensação ocorre atomicamente e:
 
 - restaura `AwaitingClarification`;
 - restaura a mesma `continuation_reference` da mesma etapa e sua associação/hash;
@@ -277,7 +280,7 @@ A compensação só é permitida quando o marcador `execution_start_committed_at
 - libera o lease;
 - atualiza a versão.
 
-Falhas ocorridas depois do claim e antes da persistência de `execution_start_committed_at` — incluindo falha na reconstrução do `Context`, na resolução do Executor pelo Composition Catalog ou na preparação da execução antes de entregar o controle ao Orchestrator — seguem as mesmas condições. Como o marcador está ausente e o Executor não pode ter sido invocado, a compensação pode ser considerada somente se as demais condições forem atendidas. A seção 11 detalha o tratamento; em nenhuma hipótese se cria uma política distinta.
+Falhas ocorridas depois do claim e antes da persistência de `execution_start_committed_at` — incluindo falha na reconstrução do `Context` ou na preparação da execução antes de entregar o controle ao Orchestrator — seguem as mesmas condições. Quando o marcador estiver comprovadamente ausente e o Executor não puder ter sido invocado, a compensação pode ser considerada somente se as demais condições forem atendidas. Se o estado do marcador for desconhecido, não se presume sucesso nem falha, não se compensa e não se repete o consumo da mesma interação. A seção 11 detalha o tratamento; em nenhuma hipótese se cria uma política distinta.
 
 Situações especiais:
 
@@ -334,21 +337,24 @@ A decisão depende de ser possível comprovar se o Executor começou, usando `ex
 
 | Momento da falha | Ação sobre a interação reivindicada |
 |---|---|
-| Claim realizado, `execution_start_committed_at` ausente e Executor comprovadamente não invocado; lease e TTL válidos e identificadores/versão correspondentes | Compensar atomicamente e retornar a interação para `AwaitingClarification`. |
-| `execution_start_committed_at` presente e resultado da execução incerto | Manter `InExecution` ou aplicar `RecoveryRequired` conforme a avaliação de recuperação; não compensar automaticamente. |
+| Claim realizado, `execution_start_committed_at` comprovadamente ausente e Executor comprovadamente não invocado; lease e TTL válidos e identificadores/versão correspondentes | Compensar atomicamente e retornar a interação para `AwaitingClarification`. |
+| `execution_start_committed_at` comprovadamente presente e resultado da execução incerto | Manter `InExecution` ou aplicar `RecoveryRequired` conforme a avaliação de recuperação; não compensar automaticamente. |
+| `execution_start_committed_at` com estado desconhecido | Não presumir sucesso nem falha; não compensar e não repetir o consumo da mesma interação; aplicar recuperação ou reconciliação conservadora. |
 | Não é possível determinar se o Executor começou | Tratar conservadoramente como potencialmente executada e manter `InExecution`, sujeita à avaliação posterior do Execution Lease e às regras de recuperação; não compensar automaticamente. |
 
 A falha ao persistir `execution_start_committed_at` impede a invocação do Executor.
 
-Falhas ocorridas depois do claim e antes da persistência de `execution_start_committed_at` — incluindo falha na reconstrução do `Context`, falha na resolução do Executor pelo Composition Catalog e falha na preparação da execução antes de entregar o controle ao Orchestrator — não autorizam a invocação do Executor. Nesses casos, a interação já pode estar em `InExecution`, a `continuation_reference` da etapa atual já foi consumida e o marcador ainda não foi persistido.
+Falhas ocorridas depois do claim e antes da persistência de `execution_start_committed_at` — incluindo falha na reconstrução do `Context` e falha na preparação da execução antes de entregar o controle ao Orchestrator — não autorizam a invocação do Executor. Nesses casos, a interação já pode estar em `InExecution`, a `continuation_reference` da etapa atual já foi consumida e o marcador ainda não foi persistido.
 
 A compensação pode ser considerada somente quando todas as condições abaixo forem atendidas:
 
-1. O marcador `execution_start_committed_at` estiver ausente.
+1. O marcador `execution_start_committed_at` estiver comprovadamente ausente.
 2. Existir comprovação de que o Executor não foi invocado.
 3. O lease ainda for válido.
 4. O TTL da interação não tiver expirado.
 5. A versão e os identificadores utilizados na compensação ainda corresponderem ao estado atual.
+
+Se o estado do marcador for desconhecido, não se presume sucesso nem falha, não se compensa e não se repete o consumo da mesma interação.
 
 Quando essas condições forem atendidas, aplica-se a compensação atômica já definida na seção 8 e na ADR-020, restaurando a etapa anterior. Caso alguma condição não seja atendida, seguem-se as regras existentes de expiração, avaliação de lease ou recuperação. Não se realiza restauração automática em situação incerta. Essas situações não constituem nova política de compensação; são aplicação das decisões já aprovadas.
 
@@ -398,7 +404,7 @@ Segurança para nova execução é avaliada pelo componente proprietário da ope
 
 | Componente | Relação |
 |---|---|
-| Application Layer | Mantém o estado de continuidade, valida referências, coordena pré-validação, claim, reconstrução de `Context`, resolução no Composition Catalog, marcador de início e `ApplicationOutput`. |
+| Application Layer | Mantém o estado de continuidade, valida referências, resolve a composição no Composition Catalog, coordena a pré-validação, o claim, a reconstrução de `Context`, o marcador de início e o `ApplicationOutput`. |
 | Interaction Lifecycle | Mantém o estado operacional, `clarification_id`, transições, versão, TTL, lease, deduplicação, claim, compensação e expiração; não conhece conteúdo de estratégia. |
 | Composition Catalog | Registra o Executor decorado, a capacidade de pré-validação e os recursos de reconstrução de contexto por chave lógica estável; verifica compatibilidade de versões. |
 | Composition Root | Aplica os Decorators e compõe as implementações na inicialização da aplicação; não atua por retomada. |

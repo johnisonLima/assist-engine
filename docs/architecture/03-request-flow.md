@@ -61,7 +61,19 @@ Decision Engine
     └──────────────► Human Handoff
     │
     ▼
+Result
+    │
+    ▼
+Typed Observer
+    │
+    ▼
+Orchestrator
+    │
+    ▼
 Response Builder
+    │
+    ▼
+ApplicationOutput
     │
     ▼
 Adapter Layer
@@ -197,11 +209,13 @@ Adapter
 Application Layer
     ├── valida a continuation_reference
     ├── recupera o estado de continuidade
-    ├── executa a pré-validação semântica
+    ├── resolve a composição original no Composition Catalog
+    ├── verifica a compatibilidade da composição
+    ├── executa a pré-validação semântica com a capacidade da composição
     ├── solicita o claim atômico
-    ├── reconstrói o Context
-    ├── resolve o Executor decorado no Composition Catalog
-    └── persiste execution_start_committed_at
+    ├── reconstrói o Context com os recursos da composição
+    ├── persiste e confirma execution_start_committed_at
+    └── entrega o Executor decorado e o contexto preparado
     │
     ▼
 Orchestrator
@@ -222,6 +236,9 @@ Orchestrator
 Response Builder
     │
     ▼
+ApplicationOutput
+    │
+    ▼
 Adapter
 ```
 
@@ -230,7 +247,9 @@ Na retomada:
 * o Pipeline não é executado novamente;
 * o Decision Engine não é executado novamente;
 * nenhuma estratégia alternativa é selecionada;
-* a Application Layer valida a referência, coordena a pré-validação semântica, coordena o claim, reconstrói o `Context` e resolve o Executor original pelo Composition Catalog;
+* a Application Layer valida a referência, recupera o estado de continuidade, resolve a composição original no Composition Catalog e verifica sua compatibilidade antes da pré-validação semântica;
+* a pré-validação usa a capacidade disponibilizada pela composição; uma composição ausente ou incompatível impede o consumo da interação;
+* o claim é solicitado após a validação; o `Context` é reconstruído somente depois do claim; e o marcador é persistido e confirmado antes de qualquer invocação do Executor;
 * o Orchestrator recebe o Executor já resolvido e o contexto preparado, sem conhecer o Composition Catalog;
 * o contrato geral do Executor permanece `execute(request: Request, context: Context) -> Result`.
 
@@ -312,7 +331,7 @@ Essa decisão também é responsabilidade do Decision Engine.
 
 # 6. Construção da Resposta
 
-Independentemente da estratégia utilizada, o fluxo geral é `Executor → Result → Orchestrator → ResponseBuilder`. No caminho de Tools, o Executor é o Tool Engine e o `Result` é consolidado a partir de `ToolResult`. Quando selecionado, o Business Module implementa `Executor` e produz seu próprio `Result` conforme suas regras de domínio.
+Independentemente da estratégia utilizada, o fluxo geral é `Executor → Result → Typed Observer → Orchestrator → ResponseBuilder → ApplicationOutput → Adapter`. No caminho de Tools, o Executor é o Tool Engine e o `Result` é consolidado a partir de `ToolResult`. Quando selecionado, o Business Module implementa `Executor` e produz seu próprio `Result` conforme suas regras de domínio.
 
 O mesmo contrato de construção de resposta é preservado na retomada: o Executor original produz `Result`, o Typed Observer o observa antes de devolvê-lo ao Orchestrator, o Orchestrator o encaminha ao ResponseBuilder, e o ResponseBuilder produz a `Response`. A Application Layer transporta a `Response` e os metadados de continuidade aplicáveis ao Adapter por `ApplicationOutput`.
 
@@ -363,7 +382,7 @@ O Request Flow representa um dos pilares do Assist Engine.
 
 A execução inicial percorre o caminho arquitetural descrito neste documento, independentemente do canal de origem ou da tecnologia utilizada.
 
-A retomada de esclarecimento é um caminho próprio: não reexecuta Pipeline nem Decision Engine, reutiliza a estratégia original e preserva o contrato `Executor → Result → ResponseBuilder`. A principal diferença entre dois atendimentos iniciais permanece na estratégia escolhida pelo Decision Engine.
+A retomada de esclarecimento é um caminho próprio: não reexecuta Pipeline nem Decision Engine, reutiliza a estratégia original e preserva o contrato `Executor → Result → Typed Observer → Orchestrator → ResponseBuilder → ApplicationOutput → Adapter`. A principal diferença entre dois atendimentos iniciais permanece na estratégia escolhida pelo Decision Engine.
 
 Esse modelo garante consistência, previsibilidade e desacoplamento, permitindo que o Assist Engine evolua continuamente sem comprometer a arquitetura definida na versão 1.0.
 

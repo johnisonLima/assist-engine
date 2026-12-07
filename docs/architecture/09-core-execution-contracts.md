@@ -102,10 +102,10 @@ As quatro variantes encerram a execução atual. `NeedsInputResult` permite que 
 ### Execução inicial e construção da resposta
 
 ```text
-Executor → Result → Orchestrator → ResponseBuilder
+Executor → Result → Typed Observer → Orchestrator → ResponseBuilder → ApplicationOutput → Adapter
 ```
 
-O Orchestrator coordena e encaminha o resultado à observabilidade e ao ResponseBuilder por seus mecanismos apropriados; não interpreta variantes de `Result` nem preenche indiscriminadamente seus metadados. O ResponseBuilder recebe `Result`, utiliza somente `Result.content` para construir `Response` e não interpreta a variante do resultado.
+O Typed Observer observa o `Result` antes de devolvê-lo ao Orchestrator. O Orchestrator coordena a execução e encaminha o resultado ao ResponseBuilder; não interpreta as variantes de `Result` nem preenche indiscriminadamente seus metadados. O ResponseBuilder recebe `Result`, utiliza somente `Result.content` para construir `Response` e não interpreta a variante do resultado.
 
 O Pipeline e o Decision Engine participam da execução inicial. A retomada de uma interação que aguardava esclarecimento possui caminho próprio e não os reexecuta.
 
@@ -114,11 +114,11 @@ Metadados de continuidade não são incorporados ao objeto `Response` por esta r
 ### Retomada de esclarecimentos
 
 ```text
-Application Layer (validação, pré-validação, claim, reconstrução) → Orchestrator → Executor Decorator → Executor
+Application Layer (validação da referência → recuperação do estado → resolução da composição e compatibilidade → pré-validação → claim → reconstrução do Context → marcador) → Orchestrator → Executor Decorator → Executor
 Executor → Result → Typed Observer → Orchestrator → ResponseBuilder → ApplicationOutput → Adapter
 ```
 
-A Application Layer valida a `continuation_reference`, recupera o estado de continuidade, coordena a pré-validação semântica, coordena o claim, reconstrói o `Context`, resolve o Executor decorado no Composition Catalog e persiste `execution_start_committed_at`. O Orchestrator recebe o Executor já resolvido e o contexto preparado; não executa Pipeline, não consulta o Decision Engine, não seleciona estratégia alternativa e não conhece o Composition Catalog. O Executor continua implementando `execute(request: Request, context: Context) -> Result`. O detalhamento operacional está em [Interaction Lifecycle](08-interaction-lifecycle.md#42-retomada) e na [ADR-020](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md).
+A Application Layer valida a `continuation_reference`, recupera o estado de continuidade, resolve a composição original no Composition Catalog e verifica sua compatibilidade, executa a pré-validação semântica com a capacidade dessa composição, solicita o claim atômico, reconstrói o `Context` com os recursos da composição, persiste e confirma `execution_start_committed_at` e entrega o Executor decorado e o contexto preparado ao Orchestrator. O Orchestrator recebe o Executor já resolvido e o contexto preparado; não executa Pipeline, não consulta o Decision Engine, não seleciona estratégia alternativa e não conhece o Composition Catalog. O Executor continua implementando `execute(request: Request, context: Context) -> Result`. O detalhamento operacional está em [Interaction Lifecycle](08-interaction-lifecycle.md#42-retomada) e na [ADR-020](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md).
 
 O payload normalizado pela pré-validação é fornecido à estratégia em contexto específico, não em `Request` ou `Context` geral. O Executor Decorator executa o Executor e obtém o `Result`; o Typed Observer observa o `Result` antes de devolvê-lo ao Orchestrator, que o encaminha ao ResponseBuilder. A Application Layer coordena a persistência e o fluxo de retomada.
 
@@ -159,9 +159,11 @@ A Application Layer mantém um estado durável com somente o necessário para re
 
 O claim utiliza um snapshot imutável com `interaction_id`, `clarification_id`, versão do registro, `clarification_attempt`, `expires_at` e `execution_reference`. Ele valida atomicamente estado, versão, etapa, TTL, identidade/deduplicação da mensagem e condições de lease; consome a `continuation_reference`, incrementa a tentativa uma única vez, transita para `InExecution`, adquire o lease e atualiza a versão. O Lifecycle não interpreta o conteúdo semântico da validação.
 
-`execution_start_committed_at` registra o compromisso durável de iniciar a execução retomada. Nenhuma invocação do Executor pode ocorrer antes de sua persistência e confirmação. A ausência do marcador permite considerar compensação sob lease e TTL válidos; sua presença impede compensação automática; resultado incerto após o marcador leva a `RecoveryRequired`. O marcador não integra `Result` nem o contrato geral do Executor.
+A confirmação do claim é obrigatória. Se a Application Layer não souber se o claim foi efetivado, o estado é desconhecido: não se presume sucesso nem falha, não se realiza compensação e não se inicia outro consumo da mesma interação.
 
-Falhas ocorridas depois do claim e antes da persistência do marcador — incluindo falha na reconstrução do `Context`, na resolução do Executor pelo Composition Catalog e na preparação da execução antes de entregar o controle ao Orchestrator — não autorizam a invocação do Executor. A compensação pode ser considerada somente quando o marcador estiver ausente, o Executor comprovadamente não tiver sido invocado, o lease e o TTL ainda forem válidos e a versão e os identificadores corresponderem ao estado atual. Caso alguma condição não seja atendida, aplicam-se as regras existentes de expiração, avaliação de lease ou recuperação, sem restauração automática em situação incerta.
+`execution_start_committed_at` registra o compromisso durável de iniciar a execução retomada. Nenhuma invocação do Executor pode ocorrer antes de sua persistência e confirmação. A ausência comprovada do marcador permite considerar compensação sob lease e TTL válidos; sua presença comprovada impede compensação automática; o estado desconhecido não autoriza compensação nem novo consumo e segue recuperação conservadora; resultado incerto após o marcador comprovadamente presente leva a `RecoveryRequired`. O marcador não integra `Result` nem o contrato geral do Executor.
+
+Falhas ocorridas depois do claim e antes da persistência do marcador — incluindo falha na reconstrução do `Context` e na preparação da execução antes de entregar o controle ao Orchestrator — não autorizam a invocação do Executor. A compensação pode ser considerada somente quando o marcador estiver comprovadamente ausente, o Executor comprovadamente não tiver sido invocado, o lease e o TTL ainda forem válidos e a versão e os identificadores corresponderem ao estado atual. Se o estado do marcador for desconhecido, não se presume sucesso nem falha, não se compensa e não se repete o consumo da mesma interação. Caso alguma condição não seja atendida, aplicam-se as regras existentes de expiração, avaliação de lease ou recuperação, sem restauração automática em situação incerta.
 
 ### Payload normalizado
 
