@@ -25,7 +25,7 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 - **Estado:** Planejada
 - **Pergunta:** O AI Engine consegue atender uma requisição selecionada pelo Decision Engine usando um provedor de IA?
-- **Missões:** AI Engine como implementação de `Executor`; contrato existente `IAIProvider` (`generate(request: AIProviderRequest) -> AIProviderResponse`); Adapter do provedor OpenAI; seleção, instanciação e injeção do Adapter pelo Composition Root; integração do AI Engine ao fluxo coordenado pelo Orchestrator; testes básicos.
+- **Missões:** AI Engine como implementação de `Executor`; contrato `IAIProvider` (`generate(request: AIProviderRequest) -> AIProviderResponse`), conforme [AI Provider Contracts](../architecture/11-ai-provider-contracts.md); Adapter do provedor OpenAI; seleção, instanciação e injeção do Adapter pelo Composition Root; integração do AI Engine ao fluxo coordenado pelo Orchestrator; testes básicos.
 - **Entrega esperada:** AI Engine executa uma requisição selecionada pelo Decision Engine por meio do `IAIProvider` injetado pelo Composition Root e retorna `Result`.
 
 ### Sprint 4 — Tool Engine

@@ -51,6 +51,8 @@ Result --> Orchestrator
 
 Quando selecionado, o AI Engine constrói `AIProviderRequest` e utiliza exclusivamente o contrato `IAIProvider`. O Adapter implementa esse contrato e encapsula o SDK e os detalhes do provedor externo. O Composition Root seleciona, instancia e injeta o Adapter configurado. O AI Engine devolve o resultado ao Orchestrator sem conhecer o Adapter ou o provedor concreto.
 
+`AIProviderRequest` e `AIProviderResponse` pertencem à fronteira `IAIProvider`; sua definição normativa está em [AI Provider Contracts](../11-ai-provider-contracts.md). O AI Engine constrói a requisição, `IAIProvider` a recebe e retorna a resposta, e o Adapter implementador traduz os contratos para o provedor externo. Esses contratos não são sinônimos de `Request`, `Context` ou `Result`. A relação entre `AIProviderResponse` e `Result` permanece por definir.
+
 ---
 
 # 3. Responsabilidades

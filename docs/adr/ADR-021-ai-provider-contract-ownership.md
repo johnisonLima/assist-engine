@@ -1,0 +1,44 @@
+# ADR-021 — Propriedade dos contratos do AI Provider
+
+- **Status:** Aceita
+- **Data:** 2026-12-16
+
+## Contexto
+
+A arquitetura nomeia `AIProviderRequest` e `AIProviderResponse` na fronteira `IAIProvider`, mas não determina onde suas definições normativas devem residir nem distingue a propriedade documental da responsabilidade de construir a requisição. Essa definição é necessária para manter a fronteira do Core independente dos formatos dos provedores externos.
+
+## Decisão
+
+`AIProviderRequest` e `AIProviderResponse` são contratos da fronteira `IAIProvider`, pertencentes à arquitetura do Core. Sua definição normativa fica centralizada em [AI Provider Contracts](../architecture/11-ai-provider-contracts.md).
+
+O AI Engine constrói `AIProviderRequest`. `IAIProvider` recebe essa requisição e retorna `AIProviderResponse`. O Adapter que implementa `IAIProvider` traduz esses contratos para o provedor externo. A responsabilidade do AI Engine por construir a requisição não o torna proprietário documental dos contratos.
+
+`AIProviderRequest` não é sinônimo de `Request` nem de `Context`; `AIProviderResponse` não é sinônimo de `Result`. Esta decisão não define transformação de `AIProviderResponse` em `Result`.
+
+Os contratos da fronteira do Core não incorporam formatos proprietários de provedores externos. O Adapter mantém a tradução para esses formatos sob sua responsabilidade.
+
+## Fora do escopo
+
+Esta decisão não define campos, tipos, esquemas, mensagens, parâmetros de geração, metadados, validação, tratamento de erros ou comportamento específico de provedores. Esses detalhes permanecem pendentes de decisão.
+
+## Consequências
+
+### Positivas
+
+- Estabelece uma fonte normativa única para os dois contratos.
+- Distingue propriedade documental de construção e consumo em execução.
+- Preserva a fronteira do Core frente a formatos de provedores externos.
+
+### Custos e limitações
+
+- A definição de conteúdo dos contratos permanece pendente e deverá ser decidida separadamente.
+
+## Decisões relacionadas
+
+- [ADR-002 — Arquitetura Hexagonal](ADR-002-hexagonal-architecture.md)
+- [ADR-004 — Abstração de Provedores de Inteligência Artificial](ADR-004-ai-provider.md)
+- [ADR-009 — Utilizar IA apenas como último recurso](ADR-009-ai-last-resort.md)
+- [ADR-011 — Orquestração baseada em contratos](ADR-011-contract-based-orchestration.md)
+- [ADR-012 — Contexto como Contexto de Execução](ADR-012-context-as-execution-context.md)
+- [AI Provider Contracts](../architecture/11-ai-provider-contracts.md)
+
