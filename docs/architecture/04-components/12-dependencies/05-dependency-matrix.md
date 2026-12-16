@@ -24,19 +24,19 @@ As colunas identificadas como **contrato** ou **modelo** não representam compon
 
 As linhas representam o componente consumidor; as colunas representam os componentes, contratos ou modelos dos quais ele depende. A relação é lida da linha para a coluna. Os símbolos indicam dependência arquitetural, não fluxo de dados.
 
-| Componente | Communication | Adapter | Pipeline | Orchestrator | Decision Engine | Rule Engine | Tool Engine | AI Engine | Human Handoff | Business Modules | Executor (contrato) | ToolInvocationPort (contrato) | ToolResult (contrato) | Response (modelo) | Response Builder (componente) | HandoffOperationalControlPort (contrato) |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Communication Layer** | — | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Adapter Layer** | ❌ | — | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ |
-| **Pipeline** | ❌ | ❌ | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Orchestrator** | ❌ | ❌ | 🔒 | — | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | 🔒 | 🔒 | ❌ |
-| **Decision Engine** | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Rule Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Tool Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | 🔒 | ❌ | 🔒 | ❌ | ❌ | ❌ |
-| **AI Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Human Handoff** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ | 🔒 |
-| **Business Modules** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | 🔒 | 🔒 | 🔒 | ❌ | ❌ | ❌ |
-| **Response Builder** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | — | ❌ |
+| Componente | Communication | Adapter | Pipeline | Orchestrator | Decision Engine | Rule Engine | Tool Engine | AI Engine | Human Handoff | Business Modules | Executor (contrato) | ToolInvocationPort (contrato) | ToolResult (contrato) | Response (modelo) | Response Builder (componente) | HumanHandoffPort (contrato) | HandoffReferencePort (contrato) | HandoffOperationalControlPort (contrato) |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Communication Layer** | — | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Adapter Layer** | ❌ | — | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ |
+| **Pipeline** | ❌ | ❌ | — | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Orchestrator** | ❌ | ❌ | 🔒 | — | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | 🔒 | 🔒 | ❌ | ❌ | ❌ |
+| **Decision Engine** | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Rule Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Tool Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | ❌ | 🔒 | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **AI Engine** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Human Handoff** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | ❌ | 🔒 | ❌ | ❌ | ❌ | ❌ | 🔒 | 🔒 | 🔒 |
+| **Business Modules** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | — | 🔒 | 🔒 | 🔒 | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Response Builder** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🔒 | — | ❌ | ❌ | ❌ |
 
 `Adapter Layer → Response (modelo) = 🔒`: o Adapter consome o contrato/modelo `Response`; não depende do componente ou da implementação de `Response Builder`.
 
@@ -44,7 +44,15 @@ O `Executor (contrato)` é utilizado pelo Orchestrator e pelo Decision Engine, e
 
 `Business Modules → ToolInvocationPort (contrato) = 🔒` e `Business Modules → ToolResult (contrato) = 🔒` representam a invocação opcional de Tools individuais e o tipo de resultado técnico recebido. `Tool Engine → ToolResult (contrato) = 🔒` representa o consumo do resultado técnico produzido pelas Tools. Nenhum outro componente da matriz consome `ToolInvocationPort` ou `ToolResult` conforme as decisões aprovadas.
 
+`HumanHandoff` consome diretamente `HumanHandoffPort`, `HandoffReferencePort` e `HandoffOperationalControlPort` e coordena o uso dos três contratos como parte da estratégia de transferência. Esse consumo pertence à estratégia e não é delegado à integração do canal nem à Application Layer.
+
+`Human Handoff → HumanHandoffPort (contrato) = 🔒` representa a solicitação da operação externa de transferência ao destino resolvido. A implementação concreta realiza a operação na plataforma correspondente e permanece fora do Core; a matriz não estabelece dependência do Core em relação a essa implementação.
+
+`Human Handoff → HandoffReferencePort (contrato) = 🔒` representa o consumo direto, pela estratégia de Human Handoff, da porta que gerencia as referências externas de transferência; `HumanHandoff` coordena o uso dessas referências durante a transferência. A porta gerencia emissão, validação, consumo e associação segura ao registro de Handoff, e sua implementação permanece fora do Core. A referência de Handoff é distinta da `continuation_reference` e não a substitui; `HandoffReferencePort` não executa a transferência externa nem o controle operacional do canal.
+
 `Human Handoff → HandoffOperationalControlPort (contrato) = 🔒` representa a solicitação de preparação operacional e a comunicação do resultado da transferência. O componente de controle operacional da integração do canal implementa o contrato e é responsável por idempotência e exclusão de concorrência; a matriz não estabelece dependência do Core em relação a essa implementação nem transfere a ela ou ao Adapter o estado operacional.
+
+Os três contratos são independentes entre si: `HumanHandoffPort` solicita a operação externa de transferência, `HandoffReferencePort` gerencia as referências externas e `HandoffOperationalControlPort` estabelece a comunicação com o controle operacional da integração do canal. Nenhum deles executa a operação dos outros nem transfere ao Core, ao Adapter Layer ou ao Interaction Lifecycle o estado operacional do Handoff. `HumanHandoff` é o consumidor direto dos três contratos e coordena seu uso na transferência; esse consumo não é delegado à integração do canal nem à Application Layer. Nenhum outro componente da matriz consome `HumanHandoffPort`, `HandoffReferencePort` ou `HandoffOperationalControlPort` conforme as decisões aprovadas.
 
 ---
 
@@ -84,7 +92,7 @@ As relações abaixo explicitam contratos e modelos conhecidos. Fluxos de dados 
 | Decision Engine | Contrato geral de `Executor`; não conhece as implementações concretas das estratégias nem participa da retomada de esclarecimento, que reutiliza a estratégia original. |
 | Rule Engine, Tool Engine, AI Engine e Human Handoff | Implementam diretamente o contrato geral de `Executor` e podem depender dos contratos próprios de cada estratégia; executores não dependem uns dos outros. |
 | Tool Engine | Contratos de Tools e modelo `ToolResult`; interpreta os resultados técnicos e os consolida em `Result`. |
-| Human Handoff | Implementa diretamente `Executor`; sua seleção pelo Decision Engine e coordenação pelo Orchestrator ocorrem por meio do contrato geral. Consome `HandoffOperationalControlPort` para preparar a transferência e comunicar seu resultado; a implementação pertence ao controle operacional da integração do canal. |
+| Human Handoff | Implementa diretamente `Executor`; sua seleção pelo Decision Engine e coordenação pelo Orchestrator ocorrem por meio do contrato geral. Consome diretamente `HumanHandoffPort`, `HandoffReferencePort` e `HandoffOperationalControlPort`, coordenando o uso dos três contratos na transferência: `HumanHandoffPort` solicita a operação externa, `HandoffReferencePort` gerencia as referências externas e `HandoffOperationalControlPort` solicita a preparação operacional e comunica o resultado da transferência. As implementações concretas permanecem fora do Core; a de `HandoffOperationalControlPort` pertence ao controle operacional da integração do canal. |
 | Business Modules | Implementam diretamente o contrato geral `Executor`, aplicam regras de domínio e produzem `Result`. Podem depender de `ToolInvocationPort` para invocar Tools individuais e interpretar o `ToolResult`; não invocam ToolFlows nem dependem diretamente de implementações do subsistema de Tools. |
 | Response Builder | Modelos `Result` e `Response`; utiliza `Result.content` para construir `Response`. |
 
@@ -108,7 +116,7 @@ A matriz evidencia que:
 * o Decision Engine participa apenas da execução inicial; a retomada reutiliza a estratégia original sem nova seleção;
 * Decision Engine seleciona Human Handoff por `Executor`, e Orchestrator coordena sua execução pelo mesmo contrato, sem dependência direta da implementação;
 * executores permanecem independentes entre si;
-* Human Handoff conhece somente o contrato do controle operacional; a implementação e a autoridade sobre bloqueio e estado permanecem na integração do canal;
+* Human Handoff consome diretamente os contratos `HumanHandoffPort`, `HandoffReferencePort` e `HandoffOperationalControlPort` e coordena seu uso na transferência; conhece somente esses contratos, e as implementações, a autoridade sobre bloqueio e o estado operacional permanecem fora do Core, do Adapter Layer e do Interaction Lifecycle;
 * Business Modules não possuem dependência direta de Orchestrator, Decision Engine ou Response Builder;
 * dependências entre componentes seguem direção única, sem ciclos arquiteturais.
 
@@ -137,6 +145,8 @@ Uma relação não prevista nesta matriz não deve ser considerada permitida at�
 * [Adapter Layer](../03-adapter-layer.md)
 * [Dependências do Adapter Layer](06-by-component/02-adapter-layer.md)
 * [Business Modules](../10-business-modules.md)
+* [Human Handoff](../../11-human-handoff.md)
+* [Dependências do Human Handoff](06-by-component/11-human-handoff.md)
 * [Core Execution Contracts](../../09-core-execution-contracts.md)
 * [Regras Arquiteturais](../13-architecture-rules.md)
 * [ADR-010 — Tools as Capabilities](../../../adr/ADR-010-tools-as-capabilities.md)
