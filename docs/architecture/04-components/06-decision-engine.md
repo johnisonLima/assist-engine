@@ -14,7 +14,7 @@
 | Tipo          | Componente               |
 | Estado        | Estável                  |
 | Introduzido   | Architecture v1.0        |
-| Depende de    | Contratos dos Executores |
+| Depende de    | `Executor` (contrato)    |
 | Utilizado por | Orchestrator             |
 
 ---
@@ -102,9 +102,9 @@ Seu papel limita-se exclusivamente à tomada de decisão.
 
 # 5. Entradas
 
-O Decision Engine recebe `Request` e `Context` como argumentos independentes, encaminhados pelo Orchestrator. `Request` contém a mensagem e, quando aplicável, o `interaction_id` validado; `Context` transporta informações transitórias explicitamente estruturadas que sejam necessárias à execução.
+O Decision Engine recebe `Request` e `Context` como argumentos independentes encaminhados pelo Orchestrator. Ambos são modelos de dados de entrada, não serviços ou dependências externas. `Request` contém a mensagem e, quando aplicável, o `interaction_id` validado; `Context` transporta informações transitórias explicitamente estruturadas que sejam necessárias à execução.
 
-O Decision Engine não presume que todas as informações necessárias à decisão estejam em `Context`. Pode obter informações adicionais por meio de dependências e contratos apropriados, sem atribuí-las automaticamente a `Request` ou `Context`. A estrutura concreta de `Context` e seus campos ainda não está aprovada.
+O Decision Engine não consulta diretamente Memory ou RAG, Tool Engine ou ferramentas, AI Engine ou AI Providers, Composition Catalog, nem serviços externos ou APIs. A recuperação de memória permanece responsabilidade do Pipeline, conforme a ADR-019. A estrutura concreta de `Context` e seus campos ainda não está aprovada.
 
 ---
 
@@ -144,6 +144,8 @@ A identificação de intenção poderá utilizar mecanismos determinísticos, cl
 
 O uso de modelos não autoriza o Decision Engine a acessar diretamente modelos ou provedores de IA. A comunicação direta com provedores permanece responsabilidade do AI Engine. Esta definição não introduz um contrato ou uma dependência nova para a identificação de intenção.
 
+A utilização de IA para identificação de intenção permanece uma possibilidade futura, não uma dependência atualmente aprovada. Uma eventual integração com modelos ou provedores de IA dependerá de decisão arquitetural complementar que estabeleça o caminho de mediação e, se necessário, o contrato correspondente; essa pendência não altera as dependências atuais do Decision Engine.
+
 A arquitetura não define o mecanismo concreto de identificação ou como a decisão deve ser implementada.
 
 O mecanismo utilizado pode evoluir ao longo do tempo, desde que preserve o contrato do componente.
@@ -163,15 +165,15 @@ O restante da arquitetura permanece independente da estratégia utilizada para d
 
 # 9. Dependências Permitidas
 
-O Decision Engine pode conhecer:
+O Decision Engine possui uma única dependência arquitetural aprovada:
 
-* contratos dos executores;
-* contratos da requisição;
-* políticas de decisão;
-* estratégias de seleção;
-* modelos internos necessários para a análise.
+* `Executor`: contrato geral para seleção da estratégia de execução.
 
-Essas dependências existem exclusivamente para permitir a tomada de decisão na execução inicial. O Decision Engine não conhece o Composition Catalog, o estado de continuidade, a capacidade de pré-validação ou o mecanismo de retomada.
+`Request` e `Context` são modelos de dados de entrada, recebidos como argumentos independentes do Orchestrator, e não constituem dependências externas, serviços ou contratos de componentes. Políticas de decisão e estratégias de seleção são mecanismos internos do Decision Engine e não representam dependências arquiteturais ou contratos formalizados enquanto não houver decisão arquitetural específica.
+
+O Decision Engine não consulta diretamente Memory ou RAG, Tool Engine ou ferramentas, AI Engine ou AI Providers, Composition Catalog, nem serviços externos ou APIs. A recuperação de memória permanece responsabilidade do Pipeline, conforme a ADR-019.
+
+Essa dependência existe exclusivamente para permitir a tomada de decisão na execução inicial. O Decision Engine não conhece o Composition Catalog, o estado de continuidade, a capacidade de pré-validação ou o mecanismo de retomada.
 
 ---
 
@@ -179,10 +181,11 @@ Essas dependências existem exclusivamente para permitir a tomada de decisão na
 
 O Decision Engine nunca deve conhecer diretamente:
 
-* implementações concretas dos executores;
-* SDKs de ferramentas;
-* provedores de IA;
-* APIs externas;
+* implementações concretas dos executores, incluindo AI Engine, Tool Engine e Rule Engine;
+* Memory Provider, RAG ou outros mecanismos de recuperação de memória;
+* SDKs e ferramentas concretas;
+* provedores e modelos de IA acessados diretamente;
+* APIs e serviços externos;
 * canais de comunicação;
 * regras específicas de domínio;
 * infraestrutura do sistema;
@@ -254,6 +257,8 @@ Entre elas:
 * múltiplos perfis de decisão.
 
 Independentemente da evolução adotada, o contrato arquitetural permanece o mesmo: selecionar exatamente uma estratégia de execução.
+
+Políticas configuráveis e estratégias de seleção permanecem mecanismos internos do Decision Engine e não introduzem dependências externas ou contratos não previstos na matriz de dependências.
 
 ---
 

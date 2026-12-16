@@ -40,13 +40,15 @@ Sua decisão sempre resulta na seleção de um contrato de execução.
 
 # Dependências Permitidas
 
-O Decision Engine pode conhecer apenas os seguintes elementos.
+O Decision Engine possui uma única dependência arquitetural aprovada.
 
-| Dependência                               | Tipo     | Justificativa                      |
-| ----------------------------------------- | -------- | ---------------------------------- |
-| Executor                                  | Contrato | Seleção da estratégia de execução. |
-| Políticas de decisão                      | Contrato | Aplicação das regras de seleção.   |
-| Modelos internos (Request, Context, etc.) | Contrato | Análise da requisição.             |
+| Dependência | Tipo     | Justificativa                       |
+| ----------- | -------- | ----------------------------------- |
+| Executor    | Contrato | Seleção da estratégia de execução.  |
+
+`Request` e `Context` são modelos de dados de entrada recebidos como argumentos independentes do Orchestrator; não são serviços, componentes ou dependências externas do Decision Engine.
+
+Políticas de decisão e estratégias de seleção são mecanismos internos do Decision Engine e não constituem dependências arquiteturais ou contratos formalizados enquanto não houver decisão arquitetural específica.
 
 Nenhuma implementação concreta de executor deve ser conhecida.
 
@@ -71,10 +73,14 @@ O Decision Engine nunca deve conhecer diretamente:
 | Response Builder    | A construção da resposta ocorre após a execução. |
 | AI Providers        | Implementações pertencem à infraestrutura.       |
 | Tools               | Capacidades concretas pertencem ao Tool Engine.  |
+| Memory Provider e RAG | A recuperação de memória pertence ao Pipeline, conforme a ADR-019, e RAG permanece capacidade futura sem dependência aprovada com o Decision Engine; o Decision Engine não os consulta diretamente. |
 | Composition Catalog | A retomada resolve o Executor original na Application Layer, sem nova decisão. |
 | Estado de continuidade e pré-validação | Pertencem à Application Layer e não participam da seleção de estratégia. |
+| Serviços externos e APIs | O Decision Engine recebe os dados necessários por `Request` e `Context` e não obtém informações por conta própria. |
 
 Essas restrições garantem que a decisão permaneça independente da implementação da estratégia escolhida.
+
+A utilização de IA para identificação de intenção permanece uma possibilidade futura, não uma dependência atualmente aprovada. Uma eventual integração com modelos ou provedores de IA dependerá de decisão arquitetural complementar e não altera as dependências desta ficha.
 
 ---
 
@@ -98,17 +104,13 @@ Nenhuma comunicação direta com implementações concretas é permitida.
 
 # Comunicação por Contratos
 
-Toda decisão produzida pelo Decision Engine deve referenciar apenas contratos arquiteturais.
-
-Exemplos:
+Toda decisão produzida pelo Decision Engine deve referenciar apenas o contrato arquitetural aprovado:
 
 ```text
 Executor
-
-IDecisionPolicy
 ```
 
-Essa abordagem permite incorporar novos executores sem modificar o mecanismo de decisão.
+Políticas de decisão e estratégias de seleção permanecem mecanismos internos do componente e não constituem contratos externos formalizados. Essa abordagem permite incorporar novos executores sem modificar o mecanismo de decisão.
 
 ---
 
@@ -141,8 +143,10 @@ O Decision Engine deve obedecer às seguintes restrições.
 * Nunca executar estratégias.
 * Nunca conhecer implementações concretas.
 * Nunca comunicar-se com infraestrutura.
-* Nunca acessar AI Providers.
-* Nunca acessar Tools.
+* Nunca acessar AI Providers, AI Engine ou modelos de IA diretamente.
+* Nunca acessar Tools ou o Tool Engine.
+* Nunca consultar Memory Provider ou RAG.
+* Nunca acessar serviços externos ou APIs.
 * Nunca construir respostas.
 * Nunca coordenar o fluxo arquitetural.
 * Nunca participar da retomada de esclarecimento.
@@ -156,7 +160,7 @@ Sua única responsabilidade é selecionar uma estratégia de execução.
 
 O Decision Engine constitui o mecanismo de tomada de decisão do Assist Engine.
 
-Ao limitar suas dependências exclusivamente aos contratos dos executores, a arquitetura preserva a independência entre decidir e executar.
+Ao limitar sua dependência arquitetural ao contrato `Executor` e manter políticas e estratégias como mecanismos internos, a arquitetura preserva a independência entre decidir e executar.
 
 Essa separação permite que novas estratégias sejam adicionadas sem alterar o mecanismo responsável por selecioná-las.
 
@@ -180,4 +184,4 @@ Caso alguma resposta seja positiva para as duas últimas perguntas, a dependênc
 
 O Decision Engine possui um conjunto reduzido de dependências porque sua responsabilidade limita-se à seleção da estratégia de execução.
 
-Ao conhecer exclusivamente contratos e políticas de decisão, preserva o desacoplamento entre a tomada de decisão e a execução das estratégias, permitindo que o Assist Engine evolua continuamente sem comprometer sua arquitetura.
+Ao conhecer exclusivamente o contrato `Executor` e manter políticas e estratégias como mecanismos internos, preserva o desacoplamento entre a tomada de decisão e a execução das estratégias, permitindo que o Assist Engine evolua continuamente sem comprometer sua arquitetura.
