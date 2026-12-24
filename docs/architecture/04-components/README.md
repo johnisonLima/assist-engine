@@ -53,38 +53,34 @@ Cada documento pode ser lido de forma independente, porém a leitura na ordem ap
 
 # 3. Fluxo da Documentação
 
-A documentação acompanha exatamente o caminho percorrido por uma requisição dentro do Assist Engine.
+O índice acompanha o fluxo arquitetural aprovado, distinguindo coordenação, execução sequencial e contratos. Ele descreve a arquitetura-alvo; a implementação atual e suas diferenças estão registradas em [project-status.md](../../project-status.md).
 
 ```mermaid
 flowchart LR
 
-A[Communication Layer]
---> B[Adapter Layer]
---> C[Pipeline]
---> D[Orchestrator]
---> E[Decision Engine]
-
+A[Communication Layer] --> B[Adapter Layer] --> C[Application Layer] --> D[Orchestrator]
+D -. coordena .-> CB[ContextBuilder]
+D -. coordena .-> P[Pipeline]
+P --> PS[PipelineSteps sequenciais]
+PS -. Context retornado .-> P
+D --> E[Decision Engine]
 E --> Executor[Executor contract]
 D -->|coordena por contrato| Executor
 
-Rule[Rule Engine] -. implements .-> Executor
-Tool[Tool Engine] -. implements .-> Executor
-AI[AI Engine] -. implements .-> Executor
-Business[Business Modules] -. implements .-> Executor
-Handoff[Human Handoff] -. implements .-> Executor
+Rule[Rule Engine] -. implementa .-> Executor
+Tool[Tool Engine] -. implementa .-> Executor
+AI[AI Engine] -. implementa .-> Executor
+Business[Business Modules] -. implementa .-> Executor
+Handoff[Human Handoff] -. implementa .-> Executor
 
-Rule --> Result[Result]
-Tool --> Result
-AI --> Result
-Business --> Result
-Handoff --> Result
+Executor --> Result[Result]
 Result --> D
 D --> J[Response Builder]
 ```
 
-Rule Engine, Tool Engine, AI Engine, Business Modules e Human Handoff implementam diretamente `Executor`. O Decision Engine seleciona uma estratégia por esse contrato, e o Orchestrator coordena sua execução pelo mesmo contrato, sem depender diretamente das implementações. O `Result` consolidado retorna ao Orchestrator, que o encaminha ao Response Builder.
+Rule Engine, Tool Engine, AI Engine, Business Modules e Human Handoff implementam diretamente `Executor`. O Decision Engine seleciona uma estratégia por esse contrato, e o Orchestrator coordena sua execução sem depender diretamente das implementações. O Pipeline executa os PipelineSteps em sequência e propaga o `Context` retornado. As setas tracejadas indicam coordenação ou fluxo de dados, não uma dependência do Pipeline em relação ao Orchestrator. A forma concreta de composição do ContextBuilder permanece pendente.
 
-Essa organização permite compreender os componentes seguindo a sequência geral do processamento de uma requisição.
+Essa organização permite localizar os componentes pela sequência geral do processamento, sem afirmar que todos já estejam integrados ou implementados.
 
 ---
 

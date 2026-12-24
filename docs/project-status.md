@@ -93,6 +93,8 @@ Essas pendências registram lacunas entre a arquitetura, o planejamento e a impl
 
 ## 7. Planejamento e próximos marcos
 
-O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): Sprint 1 e Sprint 2 concluídas; Sprints 3 a 15 planejadas; nenhuma Sprint consta como em andamento. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
+O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): Sprint 1 e Sprint 2 constam como concluídas; Sprints 3 a 15 estão planejadas; nenhuma Sprint consta como em andamento. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
+
+**Próxima atividade prevista:** retomar a pergunta **“Sprint 2 — O Pipeline funciona?”** para acompanhar a evolução das limitações registradas no [resultado da Sprint 2](sprints/sprint-02-pipeline.md), especialmente a integração do Pipeline com o Orchestrator e o contrato do ResponseBuilder. Esta indicação não altera o estado histórico da Sprint 2 para em andamento nem registra trabalho ainda não realizado.
 
 Este status deve ser revisto quando houver mudança verificável na implementação, no estado de uma Sprint ou nas decisões/documentação arquiteturais.
