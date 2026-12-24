@@ -33,7 +33,7 @@ Executor -.-> AIProvider
 
 ```
 
-As setas tracejadas de coordenação não estabelecem dependência direta obrigatória entre Orchestrator e ContextBuilder. O Pipeline não conhece nem depende do Orchestrator; executa os Steps sequencialmente e propaga o Context retornado. Os PipelineSteps não precisam conhecer o Orchestrator. A forma concreta de composição do ContextBuilder permanece pendente.
+As setas tracejadas representam coordenação do fluxo. As setas sólidas `ContextBuilder → Orchestrator` e `Pipeline → Orchestrator` representam exclusivamente o retorno ou fluxo de dados (`Context` inicial e final); não representam dependência arquitetural desses componentes em relação ao Orchestrator. O Pipeline não conhece nem depende do Orchestrator; executa os Steps sequencialmente e propaga o Context retornado. Os PipelineSteps não precisam conhecer o Orchestrator. A forma concreta de composição do ContextBuilder permanece pendente.
 
 Cada extensão é incorporada por meio de contratos definidos pelo Core.
 
