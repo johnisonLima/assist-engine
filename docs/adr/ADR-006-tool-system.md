@@ -1,4 +1,8 @@
 # ADR-006 — Sistema de Tools
+
+**Status:** Aceita
+**Data:** Não registrada
+
 ## Título
 
 Sistema de Tools

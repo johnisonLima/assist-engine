@@ -52,6 +52,7 @@ O Orchestrator pode conhecer apenas os seguintes elementos.
 
 | Dependência                                  | Tipo     | Justificativa                          |
 | -------------------------------------------- | -------- | -------------------------------------- |
+| ContextBuilder                               | Coordenação | Participa da construção do Context inicial sob coordenação do Orchestrator; isso não presume dependência direta obrigatória. |
 | Pipeline                                     | Contrato | Coordenação sobre o Context inicial e recebimento do Context final. |
 | Decision Engine                              | Contrato | Solicitação da estratégia de execução. |
 | Executor                                     | Contrato | Execução da estratégia selecionada.    |
@@ -61,9 +62,9 @@ O Orchestrator pode conhecer apenas os seguintes elementos.
 
 O Orchestrator nunca deve depender de implementações concretas.
 
-A Application Layer prepara o `Request` separadamente e aciona o ContextBuilder para construir o `Context` inicial. O Orchestrator coordena o Pipeline sobre esse contexto e recebe o `Context` final devolvido por ele. O Pipeline não recebe nem modifica o `Request`; o Orchestrator encaminha `Request` e `Context` como argumentos independentes ao Executor selecionado.
+A Application Layer prepara o `Request` separadamente e inicia o fluxo pelo Orchestrator. Sob sua coordenação, o ContextBuilder constrói o `Context` inicial; o Orchestrator coordena o Pipeline sobre esse contexto e recebe o `Context` final. O Pipeline não recebe nem modifica o `Request`; o Orchestrator encaminha `Request` e `Context` como argumentos independentes ao Executor selecionado. A coordenação não exige dependência direta obrigatória entre todos os componentes.
 
-Na execução inicial, o Orchestrator coordena o Pipeline e consulta o Decision Engine. Na retomada de esclarecimento, recebe o Executor já resolvido e o `Context` preparado, não executa Pipeline nem Decision Engine e não acessa o Composition Catalog.
+Na execução inicial, o Orchestrator coordena o ContextBuilder e o Pipeline e consulta o Decision Engine. Na retomada de esclarecimento, recebe o Executor já resolvido e o `Context` preparado, não executa Pipeline nem Decision Engine e não acessa o Composition Catalog.
 
 ---
 

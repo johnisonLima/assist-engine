@@ -23,6 +23,8 @@
 
 O Pipeline executa uma sequência ordenada de etapas técnicas sobre `Context`, sob coordenação do Orchestrator.
 
+Conforme as [ADRs 008](../../adr/ADR-008-pipeline-steps.md), [012](../../adr/ADR-012-context-as-execution-context.md) e [022](../../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md), cada PipelineStep usa `execute(context: Context) -> Context`, recebe um Context imutável e o Pipeline propaga o Context retornado. A coordenação pelo Orchestrator não cria dependência do Pipeline em relação a ele.
+
 As etapas podem enriquecer, validar ou complementar as informações transitórias de execução transportadas pelo `Context`. Cada etapa recebe `Context` e devolve uma nova instância ou a mesma instância quando não houver alterações.
 
 O Pipeline não interpreta mensagens, não toma decisões e não executa regras de negócio.
@@ -100,17 +102,17 @@ O Pipeline é composto por uma sequência ordenada de `PipelineStep` independent
 
 O Pipeline controla a ordem de execução e a propagação do `Context`.
 
-O diagrama abaixo representa conceitualmente a construção separada do `Request` e do `Context` inicial e o processamento deste último pelo Pipeline. A Application Layer prepara o `Request` e aciona o ContextBuilder; o ContextBuilder produz o `Context` inicial. O Orchestrator recebe ambos separadamente e coordena a execução do Pipeline sobre o Context. O Pipeline executa seus PipelineSteps e devolve o Context final ao Orchestrator. O diagrama descreve a arquitetura-alvo, não uma integração já implementada.
+O diagrama abaixo representa conceitualmente a construção separada do `Request` e do `Context` inicial e o processamento deste último pelo Pipeline. A Application Layer prepara o `Request` e inicia o fluxo pelo Orchestrator. Sob sua coordenação, o ContextBuilder produz o `Context` inicial e o Pipeline o processa. O Pipeline executa seus PipelineSteps e devolve o Context final ao Orchestrator. A coordenação não exige dependência direta obrigatória entre todos os componentes. O diagrama descreve a arquitetura aprovada, não uma integração já implementada.
 
 ```mermaid
 flowchart LR
 
-ApplicationLayer[Application Layer] -->|prepara| Request[Request]
-ApplicationLayer -->|aciona| ContextBuilder[ContextBuilder]
+ApplicationLayer[Application Layer] -->|prepara e encaminha| Request[Request]
+ApplicationLayer -->|inicia o fluxo| Orchestrator
+Orchestrator -. coordena .-> ContextBuilder[ContextBuilder]
 ContextBuilder -->|constrói| InitialContext[Context inicial]
-
-Request -->|encaminha separadamente| Orchestrator
-InitialContext -->|encaminha| Orchestrator
+Request -->|argumento independente| Orchestrator
+InitialContext -->|Context inicial| Orchestrator
 Orchestrator -->|coordena Pipeline sobre Context inicial| Pipeline
 Pipeline -->|executa| PipelineSteps[PipelineSteps]
 PipelineSteps -->|enriquecem| FinalContext[Context final]
@@ -171,7 +173,7 @@ O Pipeline é um componente composto.
 
 Sua responsabilidade consiste em coordenar uma sequência de pequenas etapas independentes.
 
-O ContextBuilder constrói o `Context` inicial fora do Pipeline. O Orchestrator coordena o Pipeline sobre esse contexto; seus PipelineSteps podem enriquecê-lo, e o Pipeline devolve o `Context` final ao Orchestrator.
+O ContextBuilder constrói o `Context` inicial fora do Pipeline e sob coordenação do Orchestrator. O Orchestrator coordena o Pipeline sobre esse contexto; seus PipelineSteps podem enriquecê-lo, e o Pipeline devolve o `Context` final ao Orchestrator. Essa coordenação não torna o Pipeline dependente do Orchestrator.
 
 ```mermaid
 flowchart LR

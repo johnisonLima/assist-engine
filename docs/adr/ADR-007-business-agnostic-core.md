@@ -1,4 +1,8 @@
 # ADR-007 — O Core não possui conhecimento sobre domínios de negócio
+
+**Status:** Aceita
+**Data:** Não registrada
+
 ## Título
 
 O Core não possui conhecimento sobre domínios de negócio

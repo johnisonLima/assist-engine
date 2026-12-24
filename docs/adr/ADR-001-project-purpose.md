@@ -1,8 +1,7 @@
 # ADR-001 — Objetivo do Projeto
 
-**Status:** Accepted
-
-**Data:** Julho de 2026
+**Status:** Aceita
+**Data:** Julho de 2026 (dia não registrado)
 
 ---
 

@@ -101,7 +101,7 @@ Novas políticas podem ser adicionadas sem modificar o mecanismo de coordenaçã
 
 A arquitetura permite incorporar novas estratégias de execução.
 
-O contrato geral de execução está definido em [Core Execution Contracts](09-core-execution-contracts.md), sua fonte principal. Ele descreve `execute(request: Request, context: Context) -> Result`.
+O contrato geral de execução está definido em [Core Execution Contracts](09-core-execution-contracts.md), sua fonte principal, e formalizado na [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md). Ele descreve `execute(request: Request, context: Context) -> Result`.
 
 Exemplos:
 

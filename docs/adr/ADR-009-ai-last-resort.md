@@ -1,4 +1,8 @@
 # ADR-009 — Utilizar Inteligência Artificial apenas como último recurso
+
+**Status:** Aceita
+**Data:** Não registrada
+
 ## Título
 
 Utilizar Inteligência Artificial apenas como último recurso

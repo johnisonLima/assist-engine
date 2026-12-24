@@ -1,7 +1,7 @@
 # ADR-020 — Retomada de esclarecimentos e pré-validação semântica
 
-- **Status:** Aceita
-- **Data:** 2026-12-06
+**Status:** Aceita
+**Data:** 2026-12-06
 
 ## Contexto
 

@@ -1,7 +1,7 @@
 # ADR-021 — Propriedade dos contratos do AI Provider
 
-- **Status:** Aceita
-- **Data:** 2026-12-16
+**Status:** Aceita
+**Data:** 2026-12-16
 
 ## Contexto
 
@@ -41,4 +41,3 @@ Esta decisão não define campos, tipos, esquemas, mensagens, parâmetros de ger
 - [ADR-011 — Orquestração baseada em contratos](ADR-011-contract-based-orchestration.md)
 - [ADR-012 — Contexto como Contexto de Execução](ADR-012-context-as-execution-context.md)
 - [AI Provider Contracts](../architecture/11-ai-provider-contracts.md)
-

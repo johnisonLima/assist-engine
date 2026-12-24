@@ -22,7 +22,7 @@ Orchestrator -->|contrato| Pipeline
 Orchestrator --> Decision --> Executors --> ResponseBuilder
 ```
 
-As setas representam dependências arquiteturais. O Orchestrator depende do contrato do Pipeline; o fluxo de execução não cria dependência do Pipeline em relação ao Orchestrator.
+As setas representam dependências arquiteturais. O Orchestrator conhece o contrato do Pipeline para coordenar sua execução; o Pipeline não depende do Orchestrator. A coordenação do ContextBuilder pelo Orchestrator faz parte do fluxo, mas não pressupõe uma dependência direta entre os dois componentes. Os PipelineSteps não precisam conhecer o Orchestrator.
 
 Novos componentes devem integrar-se a essa estrutura sem alterar seu sentido.
 

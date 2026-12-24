@@ -1,7 +1,7 @@
 # ADR-018 — Identificação de Intenção no Decision Engine
 
-- **Status:** Aceita
-- **Data:** 2026-12-05
+**Status:** Aceita
+**Data:** 2026-12-05
 
 ## Contexto
 

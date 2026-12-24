@@ -1,4 +1,8 @@
 # ADR-008 — Pipeline composto por PipelineSteps
+
+**Status:** Aceita
+**Data:** Não registrada
+
 ## Título
 
 Pipeline composto por PipelineSteps
@@ -73,3 +77,9 @@ A ordem de execução será definida pela composição do pipeline e não por de
 ✖ A definição da ordem correta do pipeline passa a ser responsabilidade da composição arquitetural.
 
 ✖ Algumas funcionalidades poderão exigir o compartilhamento de informações no `Context` enriquecido, exigindo cuidado na definição de seu contrato.
+
+## Decisões relacionadas
+
+- [ADR-011 — Orquestração baseada em contratos](ADR-011-contract-based-orchestration.md): estabelece a coordenação por contratos.
+- [ADR-019 — Memory Retrieval as Pipeline Step](ADR-019-memory-retrieval-as-pipeline-step.md): especializa a decisão para recuperação de memória como PipelineStep.
+- [ADR-022 — Coordenação entre Orchestrator, ContextBuilder e Pipeline](ADR-022-orchestrator-contextbuilder-pipeline-coordination.md): esclarece a responsabilidade de coordenação do Orchestrator e mantém a responsabilidade sequencial do Pipeline.

@@ -1,4 +1,8 @@
 # ADR-002 — Arquitetura Hexagonal
+
+**Status:** Aceita
+**Data:** Não registrada
+
 ## Título
 
 Arquitetura Hexagonal

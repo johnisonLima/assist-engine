@@ -1,7 +1,7 @@
 # ADR-017 — Human Handoff
 
-- **Status:** Aceita
-- **Data:** 2026-12-05
+**Status:** Aceita
+**Data:** 2026-12-05
 
 ## Context
 

@@ -28,8 +28,9 @@ O fluxo abaixo descreve a sequência da execução inicial de uma requisição p
 flowchart LR
 
 Communication --> Adapter --> ApplicationLayer[Application Layer]
-ApplicationLayer --> ContextBuilder
-ApplicationLayer --> Orchestrator
+ApplicationLayer -->|inicia o fluxo| Orchestrator
+Orchestrator -. coordena .-> ContextBuilder
+ContextBuilder -->|Context inicial| Orchestrator
 Orchestrator --> Pipeline --> PipelineSteps
 Pipeline -->|Context final| Orchestrator
 Orchestrator --> Decision --> Executor

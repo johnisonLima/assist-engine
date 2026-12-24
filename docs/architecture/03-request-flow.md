@@ -130,7 +130,7 @@ Esse processo é conhecido como normalização.
 
 ## 4.3 Pipeline
 
-Após a normalização, na execução inicial, a Application Layer prepara o `Request` e aciona o ContextBuilder para construir separadamente o `Context` inicial. O Orchestrator coordena o Pipeline sobre esse contexto.
+Após a normalização, na execução inicial, a Application Layer prepara o `Request` e inicia o fluxo coordenado pelo Orchestrator. Sob essa coordenação, o ContextBuilder constrói separadamente o `Context` inicial e o Pipeline executa sobre esse contexto. A coordenação não exige dependência direta obrigatória entre todos os componentes, conforme a [ADR-022](../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md).
 
 O Pipeline executa tarefas técnicas de preparação e enriquecimento do `Context`. Seus PipelineSteps não recebem nem modificam o `Request`.
 
@@ -155,11 +155,11 @@ O Pipeline pertence ao caminho de execução inicial e não é executado novamen
 
 ## 4.4 Orquestração
 
-O Orchestrator recebe do fluxo coordenado o `Request` e o `Context` final produzido pelo Pipeline.
+O Orchestrator coordena a construção do contexto inicial pelo ContextBuilder, a execução do Pipeline, o processamento pelo Executor e a construção da Response pelo ResponseBuilder. Recebe do Pipeline o `Context` final.
 
 Na execução inicial, ele coordena o Pipeline e solicita ao Decision Engine a estratégia de execução. Na retomada de esclarecimento, recebe da Application Layer o Executor já resolvido e o `Context` preparado, sem executar Pipeline nem Decision Engine.
 
-Sua função é coordenar o fluxo interno do Assist Engine.
+Sua função é coordenar o fluxo interno do Assist Engine. Essa responsabilidade não transfere ao Pipeline a coordenação global: o Pipeline permanece responsável exclusivamente pela execução sequencial dos PipelineSteps e pela propagação do Context.
 
 Ele não interpreta mensagens.
 
@@ -330,6 +330,8 @@ Essa decisão também é responsabilidade do Decision Engine.
 ---
 
 # 6. Construção da Resposta
+
+O ResponseBuilder recebe `Result`, utiliza somente `content` e produz `Response`, conforme [Core Execution Contracts](09-core-execution-contracts.md) e [ADR-023](../adr/ADR-023-execution-and-response-contracts.md). Não interpreta `data` nem as variantes internas de `Result`. O Adapter recebe `Response` e não conhece essas variantes.
 
 Independentemente da estratégia utilizada, o fluxo geral é `Executor → Result → Typed Observer → Orchestrator → ResponseBuilder → ApplicationOutput → Adapter`. No caminho de Tools, o Executor é o Tool Engine e o `Result` é consolidado a partir de `ToolResult`. Quando selecionado, o Business Module implementa `Executor` e produz seu próprio `Result` conforme suas regras de domínio.
 

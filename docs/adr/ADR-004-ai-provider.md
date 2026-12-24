@@ -1,4 +1,8 @@
 # ADR-004 — Abstração de Provedores de Inteligência Artificial
+
+**Status:** Aceita
+**Data:** Não registrada
+
 ## Título
 
 Abstração de Provedores de Inteligência Artificial

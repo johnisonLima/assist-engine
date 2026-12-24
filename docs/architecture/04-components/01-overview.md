@@ -72,9 +72,11 @@ User --> Channel
 Channel --> Communication
 Communication --> Adapter
 Adapter --> Application
-Application --> ContextBuilder
-Application --> Orchestrator
+Application -->|inicia o fluxo| Orchestrator
+Orchestrator -. coordena .-> ContextBuilder
+ContextBuilder -->|Context inicial| Orchestrator
 Orchestrator --> Pipeline
+Pipeline -->|Context final| Orchestrator
 Orchestrator --> Decision
 
 Decision -->|seleciona por contrato| Executor
@@ -104,7 +106,7 @@ Rule Engine, Tool Engine, AI Engine, Business Modules e Human Handoff implementa
 
 O fluxo dos Executors mostra o resultado consolidado retornando ao Orchestrator antes da construção da resposta. O `Result` é um contrato/modelo, não um componente Executor.
 
-O fluxo apresentado representa a estrutura arquitetural para os componentes de entrada, coordenação e execução. A estratégia selecionada determina qual implementação de `Executor` participa; o Orchestrator não conhece as implementações concretas nem seus domínios.
+O fluxo apresentado representa a estrutura arquitetural aprovada para os componentes de entrada, coordenação e execução. O Orchestrator coordena ContextBuilder, Pipeline, Executor e ResponseBuilder. Essas relações de coordenação não exigem dependências diretas entre todos os componentes. O Pipeline não depende do Orchestrator, e os PipelineSteps não precisam conhecê-lo. A estratégia selecionada determina qual implementação de `Executor` participa; o Orchestrator não conhece implementações concretas nem seus domínios.
 
 ---
 

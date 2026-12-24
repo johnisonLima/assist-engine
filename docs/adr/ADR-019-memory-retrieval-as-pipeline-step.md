@@ -1,7 +1,7 @@
 # ADR-019 — Memory Retrieval as Pipeline Step
 
-- **Status:** Accepted
-- **Data:** 2026-12-05
+**Status:** Aceita
+**Data:** 2026-12-05
 
 ## Contexto
 

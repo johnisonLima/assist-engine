@@ -69,6 +69,8 @@ AI --> AIProviderContract["Contrato de AI Provider"]
 
 As setas de contrato não representam chamadas obrigatórias entre implementações concretas. Business Modules são extensões de domínio que implementam `Executor` e podem ser selecionados pelo Decision Engine, conforme [ADR-015](../../../adr/ADR-015-business-modules-as-executors.md); a relação tracejada identifica essa implementação do contrato. A seta tracejada para `ToolInvocationPort` representa uma capacidade interna opcional para invocar Tools individuais.
 
+O Orchestrator coordena também a participação do ContextBuilder no fluxo inicial. Essa relação de coordenação não é representada como dependência estrutural obrigatória; a coordenação não exige dependências diretas entre todos os componentes.
+
 ---
 
 # 3.2 Direção das Dependências

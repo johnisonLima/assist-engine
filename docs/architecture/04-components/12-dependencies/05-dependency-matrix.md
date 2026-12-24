@@ -88,7 +88,7 @@ As relações abaixo explicitam contratos e modelos conhecidos. Fluxos de dados 
 | Communication Layer | Adapter Layer; integração com o canal permanece na infraestrutura de comunicação. |
 | Adapter Layer | Communication Layer e modelos internos que adapta, incluindo `Message` e `Response`; entrega mensagem normalizada à Application Layer e não depende diretamente do Pipeline, Orchestrator ou Response Builder. |
 | Pipeline | Contratos de seus PipelineSteps e `Context`; não depende do Orchestrator nem do Adapter. No nível interno, o PipelineStep especializado de recuperação de memória utiliza a abstração de Memory Provider aprovada na ADR-005, conforme a ADR-019; a dependência é do PipelineStep, e a implementação concreta do provedor é selecionada pela configuração da aplicação ou Composition Layer. Isso não representa dependência estrutural direta do componente Pipeline com uma implementação concreta de Memory Provider. |
-| Orchestrator | Contratos do Pipeline, Decision Engine, `Executor` e Response Builder; modelos `Request`, `Result` e `Response` conforme a coordenação do Core. Na retomada de esclarecimento, recebe da Application Layer o Executor já resolvido e o `Context` preparado; não executa Pipeline nem Decision Engine e não conhece o Composition Catalog, o estado de continuidade ou a pré-validação. |
+| Orchestrator | Coordena ContextBuilder, Pipeline, Executor/processamento e Response Builder. Seus contratos necessários incluem Pipeline, Decision Engine, `Executor` e Response Builder; modelos `Request`, `Result` e `Response` conforme a coordenação do Core. A coordenação do ContextBuilder não presume dependência direta obrigatória. Na retomada de esclarecimento, recebe da Application Layer o Executor já resolvido e o `Context` preparado; não executa Pipeline nem Decision Engine e não conhece o Composition Catalog, o estado de continuidade ou a pré-validação. |
 | Decision Engine | Contrato geral de `Executor`; não conhece as implementações concretas das estratégias nem participa da retomada de esclarecimento, que reutiliza a estratégia original. |
 | Rule Engine, Tool Engine, AI Engine e Human Handoff | Implementam diretamente o contrato geral de `Executor` e podem depender dos contratos próprios de cada estratégia; executores não dependem uns dos outros. |
 | Tool Engine | Contratos de Tools e modelo `ToolResult`; interpreta os resultados técnicos e os consolida em `Result`. |
@@ -110,7 +110,8 @@ A matriz evidencia que:
 
 * a Communication Layer depende do Adapter; a resposta de retorno não cria uma dependência Adapter → Communication;
 * o Adapter adapta modelos internos e entrega a mensagem normalizada à Application Layer; não depende do Pipeline nem do Response Builder;
-* o Orchestrator depende do contrato do Pipeline; o fluxo de execução Orchestrator → Pipeline não cria dependência inversa;
+* o Orchestrator coordena ContextBuilder, Pipeline, Executor/processamento e Response Builder; essa coordenação não exige dependência direta entre todos os componentes;
+* o Pipeline não depende do Orchestrator, e os PipelineSteps não precisam conhecê-lo;
 * Orchestrator e Decision Engine conhecem o contrato geral de `Executor`, sem depender das implementações concretas das estratégias;
 * a retomada de esclarecimento não cria dependência do Orchestrator com o Composition Catalog, o estado de continuidade ou a pré-validação: a Application Layer resolve e prepara o Executor, e o Orchestrator coordena somente por contrato;
 * o Decision Engine participa apenas da execução inicial; a retomada reutiliza a estratégia original sem nova seleção;

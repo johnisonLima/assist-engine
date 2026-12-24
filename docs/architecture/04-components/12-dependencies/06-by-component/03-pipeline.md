@@ -37,14 +37,14 @@ O Pipeline pode conhecer apenas os seguintes elementos.
 
 | Relação/contrato                    | Tipo          | Justificativa                                                                  |
 | ----------------------------------- | ------------- | ------------------------------------------------------------------------------ |
-| Orchestrator                        | Coordenação   | Coordena a execução do Pipeline; não é dependência do Pipeline.                |
+| Orchestrator                        | Coordenação externa | Coordena a execução do Pipeline; não é dependência do Pipeline.          |
 | PipelineSteps                      | Contrato      | Execução sequencial das etapas técnicas sobre Context.                         |
 | `Context`                           | Contrato      | Entrada e saída imutável propagada entre as etapas.                            |
 | Serviços técnicos de infraestrutura | Contrato      | Operações técnicas necessárias durante o processamento de uma etapa.           |
 
 O Pipeline executa seus PipelineSteps por meio dos contratos estabelecidos. Conforme a [ADR-019 — Memory Retrieval as Pipeline Step](../../../../adr/ADR-019-memory-retrieval-as-pipeline-step.md), o PipelineStep especializado de recuperação de memória utiliza a abstração de Memory Provider aprovada pela [ADR-005 — Abstração de Provedores de Memória](../../../../adr/ADR-005-memory-abstraction.md). Essa relação pertence ao PipelineStep especializado; não representa uma dependência direta do componente Pipeline com uma implementação concreta de Memory Provider. A implementação concreta do provedor permanece selecionada pela configuração da aplicação ou pela Composition Layer.
 
-O Pipeline não recebe `Request` como objeto de processamento de seus PipelineSteps. `Request` e `Context` são argumentos independentes do fluxo geral de execução.
+O ContextBuilder participa do fluxo sob coordenação do Orchestrator e produz o `Context` inicial fora do Pipeline. Cada PipelineStep recebe `Context` e usa o contrato `execute(context: Context) -> Context`. O Pipeline não recebe `Request` como objeto de processamento das etapas; `Request` e `Context` são argumentos independentes do fluxo geral.
 
 ---
 
@@ -67,7 +67,7 @@ Essas restrições preservam a separação entre preparação técnica e process
 
 # Coordenação e comunicação interna
 
-O Orchestrator coordena a chamada ao Pipeline. O Pipeline não chama o Orchestrator e não possui dependência direta dele.
+O Orchestrator coordena a chamada ao Pipeline e a participação do ContextBuilder no fluxo global. O Pipeline não chama o Orchestrator e não possui dependência direta dele. Os PipelineSteps também não precisam conhecer o Orchestrator.
 
 ```mermaid
 flowchart LR

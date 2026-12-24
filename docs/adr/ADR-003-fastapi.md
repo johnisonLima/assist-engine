@@ -1,4 +1,8 @@
 # ADR-003 — FastAPI como framework da aplicação
+
+**Status:** Aceita
+**Data:** Não registrada
+
 ## Título
 
 FastAPI como framework da aplicação

@@ -1,6 +1,6 @@
 # Estado do Projeto — Assist Engine
 
-**Última atualização:** 2026-12-03
+**Última atualização:** 2026-12-24
 **Escopo:** resumo do estado verificável no repositório nesta data. Para decisões e contratos completos, consulte as ADRs e a documentação arquitetural.
 
 ## 1. Visão geral
@@ -50,24 +50,31 @@ A relação abaixo confere títulos, estados e datas com os arquivos em `docs/ad
 
 | ADR | Título | Estado e data registrados | Decisão ou escopo resumido |
 |---|---|---|---|
-| [ADR-001](adr/ADR-001-project-purpose.md) | Objetivo do Projeto | Accepted; julho de 2026 | Define o propósito do Assist Engine. |
-| [ADR-002](adr/ADR-002-hexagonal-architecture.md) | Arquitetura Hexagonal | Status e data não declarados | Core depende de abstrações; interações externas passam por portas, com implementações concretas fornecidas por adaptadores. |
-| [ADR-003](adr/ADR-003-fastapi.md) | FastAPI como framework da aplicação | Status e data não declarados | Registra FastAPI como framework de entrada. |
-| [ADR-004](adr/ADR-004-ai-provider.md) | Abstração de Provedores de Inteligência Artificial | Status e data não declarados | Define abstração para provedores de IA. |
-| [ADR-005](adr/ADR-005-memory-abstraction.md) | Abstração de Provedores de Memória | Status e data não declarados | Define abstração para provedores de memória. |
-| [ADR-006](adr/ADR-006-tool-system.md) | Sistema de Tools | Status e data não declarados | Registra a introdução de um subsistema de Tools. |
-| [ADR-007](adr/ADR-007-business-agnostic-core.md) | O Core não possui conhecimento sobre domínios de negócio | Status e data não declarados | Mantém o Core agnóstico aos domínios de negócio. |
-| [ADR-008](adr/ADR-008-pipeline-steps.md) | Pipeline composto por PipelineSteps | Status e data não declarados | Define Pipeline sequencial composto por etapas. |
-| [ADR-009](adr/ADR-009-ai-last-resort.md) | Utilizar Inteligência Artificial apenas como último recurso | Status e data não declarados | Prioriza mecanismos determinísticos antes do uso de IA. |
+| [ADR-001](adr/ADR-001-project-purpose.md) | Objetivo do Projeto | Aceita; julho de 2026 (dia não registrado) | Define o propósito do Assist Engine. |
+| [ADR-002](adr/ADR-002-hexagonal-architecture.md) | Arquitetura Hexagonal | Aceita; data não registrada | Core depende de abstrações; interações externas passam por portas, com implementações concretas fornecidas por adaptadores. |
+| [ADR-003](adr/ADR-003-fastapi.md) | FastAPI como framework da aplicação | Aceita; data não registrada | Registra FastAPI como framework de entrada. |
+| [ADR-004](adr/ADR-004-ai-provider.md) | Abstração de Provedores de Inteligência Artificial | Aceita; data não registrada | Define abstração para provedores de IA. |
+| [ADR-005](adr/ADR-005-memory-abstraction.md) | Abstração de Provedores de Memória | Aceita; data não registrada | Define abstração para provedores de memória. |
+| [ADR-006](adr/ADR-006-tool-system.md) | Sistema de Tools | Aceita; data não registrada | Registra a introdução geral do subsistema de Tools; a ADR-010 detalha sua estrutura e responsabilidades. |
+| [ADR-007](adr/ADR-007-business-agnostic-core.md) | O Core não possui conhecimento sobre domínios de negócio | Aceita; data não registrada | Mantém o Core agnóstico aos domínios de negócio. |
+| [ADR-008](adr/ADR-008-pipeline-steps.md) | Pipeline composto por PipelineSteps | Aceita; data não registrada | Define Pipeline sequencial composto por etapas. |
+| [ADR-009](adr/ADR-009-ai-last-resort.md) | Utilizar Inteligência Artificial apenas como último recurso | Aceita; data não registrada | Prioriza mecanismos determinísticos antes do uso de IA. |
 | [ADR-010](adr/ADR-010-tools-as-capabilities.md) | Tools as Capabilities | Aceita; 2026-12-02 | Define Tools como capacidades técnicas, ToolFlows como composições lineares coordenadas pelo Tool Engine e separa `ToolResult` de `Result`. Business Modules podem invocar Tools individuais pela `ToolInvocationPort`; não usam ToolFlows. |
-| [ADR-011](adr/ADR-011-contract-based-orchestration.md) | Orquestração baseada em contratos | Status e data não declarados | Define orquestração por contratos. |
-| [ADR-012](adr/ADR-012-context-as-execution-context.md) | Contexto como Contexto de Execução | Accepted; 2026-08-11 | Define `Context` como contexto de uma execução, distinto de memória conversacional. |
-| [ADR-013](adr/ADR-013-tool-invocation-port.md) | Porta de invocação técnica de Tools | Accepted; 2026-11-24 | Define `ToolInvocationPort` para invocação de Tools individuais por consumidores que conhecem a capacidade; retorna `ToolResult`, não invoca ToolFlows nem expõe implementações concretas. |
+| [ADR-011](adr/ADR-011-contract-based-orchestration.md) | Orquestração baseada em contratos | Aceita; data não registrada | Define orquestração por contratos. |
+| [ADR-012](adr/ADR-012-context-as-execution-context.md) | Contexto como Contexto de Execução | Aceita; 2026-08-11 | Define `Context` como contexto de uma execução, distinto de memória conversacional. |
+| [ADR-013](adr/ADR-013-tool-invocation-port.md) | Porta de invocação técnica de Tools | Aceita; 2026-11-24 | Define `ToolInvocationPort` para invocação de Tools individuais por consumidores que conhecem a capacidade; retorna `ToolResult`, não invoca ToolFlows nem expõe implementações concretas. |
 | [ADR-014](adr/ADR-014-interaction-lifecycle.md) | Ciclo de Vida das Interações (Interaction Lifecycle) | Aceita; 2026-12-02 | A Application Layer gerencia continuidade seletiva de interações via Lifecycle; inclui observação síncrona de resultados e estado operacional persistido, sem transferir essa responsabilidade ao Core, Memory Provider, Orchestrator ou Tool Engine. |
 | [ADR-015](adr/ADR-015-business-modules-as-executors.md) | Business Modules como estratégias de execução | Aceita; 2026-12-03 | Business Modules implementam diretamente `Executor`, podem ser selecionados pelo Decision Engine e retornam seu `Result` pelo fluxo do Core; `ToolInvocationPort` continua sendo capacidade interna para Tools individuais. |
 | [ADR-016](adr/ADR-016-tool-retry-policy.md) | Política de Retry do Subsistema de Tools | Aceita; 2026-12-03 | Define condições independentes de segurança da operação e elegibilidade da falha, mecanismo compartilhado e retry apenas na etapa que falhou em ToolFlow; configurações não podem superar a exigência de segurança comprovada. |
+| [ADR-017](adr/ADR-017-human-handoff.md) | Human Handoff | Aceita; 2026-12-05 | Define a estratégia e os limites arquiteturais para encaminhamento a atendimento humano. |
+| [ADR-018](adr/ADR-018-intent-identification-in-decision-engine.md) | Identificação de Intenção no Decision Engine | Aceita; 2026-12-05 | Registra a responsabilidade de identificação de intenção no Decision Engine. |
+| [ADR-019](adr/ADR-019-memory-retrieval-as-pipeline-step.md) | Memory Retrieval as Pipeline Step | Aceita; 2026-12-05 | Define recuperação de memória por PipelineStep. |
+| [ADR-020](adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md) | Retomada de esclarecimentos e pré-validação semântica | Aceita; 2026-12-06 | Define decisões complementares para retomada e validação semântica. |
+| [ADR-021](adr/ADR-021-ai-provider-contract-ownership.md) | Propriedade dos contratos do AI Provider | Aceita; 2026-12-16 | Define a propriedade dos contratos da fronteira `IAIProvider`. |
+| [ADR-022](adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md) | Coordenação entre Orchestrator, ContextBuilder e Pipeline | Aceita; 2026-12-24 | Define a coordenação do fluxo pelo Orchestrator e a responsabilidade sequencial do Pipeline. |
+| [ADR-023](adr/ADR-023-execution-and-response-contracts.md) | Contratos de execução e construção de Response | Aceita; 2026-12-24 | Define Executor, Result, ResponseBuilder e a fronteira de Response com Adapter. |
 
-Os arquivos ADR-002 a ADR-011 que não exibem metadados explícitos de status/data contêm decisões documentadas, mas seus estados não são inferidos neste resumo. A relação Business Modules–`Executor` está formalizada na ADR-015; a decisão arquitetural não significa que os módulos ou sua integração já estejam implementados.
+Os ADRs sem data histórica registrada são identificados como “data não registrada”; nenhuma data foi inferida. O [índice completo de ADRs](adr/README.md) contém a relação atualizada. A relação Business Modules–`Executor` está formalizada na ADR-015; a decisão arquitetural não significa que os módulos ou sua integração já estejam implementados.
 
 ## 6. Principais pendências
 

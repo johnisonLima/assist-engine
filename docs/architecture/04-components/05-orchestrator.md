@@ -14,13 +14,16 @@
 | Tipo          | Componente                                  |
 | Estado da especificação | Estável                            |
 | Introduzido   | Architecture v1.0                           |
-| Depende de    | Pipeline, Decision Engine, Response Builder |
+| Coordena      | ContextBuilder, Pipeline, Executor/processamento, Response Builder |
+| Contratos necessários | Pipeline, Decision Engine, Executor, Response Builder |
 
 ---
 
 O status estável refere-se à especificação arquitetural deste componente. A implementação atual é mínima: recebe `Message` e `Context` e retorna uma confirmação `Response`; ainda não coordena o fluxo arquitetural descrito neste documento.
 
 # 1. Objetivo
+
+A responsabilidade de coordenação do Orchestrator, incluindo ContextBuilder, Pipeline, Executor/processamento e ResponseBuilder, está formalizada na [ADR-022](../../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md).
 
 O Orchestrator é o componente responsável por coordenar o fluxo de processamento de uma requisição dentro do Assist Engine.
 
@@ -61,7 +64,9 @@ Toda requisição que entra no Core passa obrigatoriamente pelo Orchestrator.
 Compete exclusivamente ao Orchestrator:
 
 * iniciar o processamento interno da requisição;
+* coordenar a construção do `Context` inicial pelo ContextBuilder;
 * coordenar a sequência de execução do Core;
+* coordenar a execução do Pipeline sobre o `Context` inicial;
 * solicitar ao Decision Engine a estratégia de execução na execução inicial;
 * encaminhar a requisição ao executor escolhido;
 * receber o resultado produzido;
@@ -93,7 +98,9 @@ Sempre que uma dessas responsabilidades surgir, ela deve ser delegada ao compone
 
 # 5. Entradas
 
-O Orchestrator coordena o Pipeline sobre o `Context` inicial e recebe o `Context` final. O `Request`, construído separadamente pela aplicação com a mensagem normalizada e, quando aplicável, o `interaction_id` validado, não é recebido nem transformado pelo Pipeline. O Orchestrator encaminha ambos, como argumentos independentes, ao Executor selecionado.
+O Orchestrator coordena o ContextBuilder, que constrói o `Context` inicial, e o Pipeline, que executa os PipelineSteps sequencialmente e devolve o `Context` final. O `Request`, preparado pela Application Layer com a mensagem normalizada e, quando aplicável, o `interaction_id` validado, permanece separado e não é recebido nem transformado pelo Pipeline. O Orchestrator encaminha `Request` e `Context` como argumentos independentes ao Executor selecionado. Coordenar esses componentes não exige dependência direta obrigatória entre todos eles.
+
+A forma concreta de composição que permite ao Orchestrator coordenar o ContextBuilder sem presumir dependência direta não está especificada. Esta documentação não introduz uma nova assinatura ou contrato para essa coordenação.
 
 Na retomada de esclarecimento, a Application Layer valida a continuidade, realiza a pré-validação e o claim, reconstrói o `Context` e resolve o Executor decorado no Composition Catalog. O Orchestrator recebe esse Executor já resolvido e o contexto preparado. Ele não conhece o Composition Catalog, o estado de continuidade, a pré-validação ou as regras semânticas da estratégia.
 
@@ -116,8 +123,9 @@ O fluxo de execução inicial coordenado pelo Orchestrator segue a sequência ab
 ```mermaid
 sequenceDiagram
 
-participant Pipeline
 participant Orchestrator
+participant ContextBuilder
+participant Pipeline
 participant Decision
 participant Executor
 participant Observability
@@ -125,7 +133,11 @@ participant ResponseBuilder
 participant Application
 participant Adapter
 
-Pipeline->>Orchestrator: Context final devolvido
+Application->>Orchestrator: Request e início do fluxo
+Orchestrator->>ContextBuilder: Solicita Context inicial
+ContextBuilder-->>Orchestrator: Context inicial
+Orchestrator->>Pipeline: Context inicial
+Pipeline-->>Orchestrator: Context final devolvido
 
 Orchestrator->>Decision: Solicita estratégia
 

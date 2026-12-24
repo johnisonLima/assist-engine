@@ -1,7 +1,7 @@
 # ADR-014 — Ciclo de Vida das Interações (Interaction Lifecycle)
 
-- **Status:** Aceita
-- **Data:** 2026-12-02
+**Status:** Aceita
+**Data:** 2026-12-02
 
 ## 1. Contexto
 

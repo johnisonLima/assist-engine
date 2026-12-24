@@ -170,7 +170,7 @@ Da mesma forma, as respostas produzidas pelo Core serão convertidas novamente p
 
 ## 7.3 Pipeline
 
-O Pipeline representa a sequência de etapas técnicas que prepara e enriquece o `Context` antes da decisão e execução da estratégia. A Application Layer aciona o ContextBuilder para construir o `Context` inicial, separado do `Request`; o Pipeline atua sobre esse contexto.
+O Orchestrator coordena o fluxo que inclui a construção do `Context` inicial pelo ContextBuilder, a execução do Pipeline, o processamento pelo Executor selecionado e a construção da resposta pelo ResponseBuilder, conforme a [ADR-022](../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md). O `Request` e o `Context` permanecem argumentos independentes. O Pipeline executa somente os PipelineSteps em sequência e propaga o `Context` retornado; não depende do Orchestrator. A coordenação não exige dependência direta entre todos os componentes.
 
 Cada etapa possui responsabilidade única e pode ser adicionada, removida ou reorganizada sem modificar os demais componentes.
 

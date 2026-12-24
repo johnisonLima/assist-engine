@@ -1,7 +1,7 @@
 # ADR-016 — Política de Retry do Subsistema de Tools
 
-- **Status:** Aceita
-- **Data:** 2026-12-03
+**Status:** Aceita
+**Data:** 2026-12-03
 
 ## Contexto
 

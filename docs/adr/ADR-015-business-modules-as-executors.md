@@ -1,7 +1,7 @@
 # ADR-015 — Business Modules como estratégias de execução
 
-- **Status:** Aceita
-- **Data:** 2026-12-03
+**Status:** Aceita
+**Data:** 2026-12-03
 
 ## Contexto
 

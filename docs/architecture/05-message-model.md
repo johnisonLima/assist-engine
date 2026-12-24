@@ -100,7 +100,7 @@ Representa o contexto de uma única execução do Core e é recebido pelo Execut
 
 Não se confunde com `ToolResult`, que representa o resultado técnico de uma Tool individual. O Tool Engine interpreta `ToolResult` e consolida um `Result`; um Business Module que invoca uma Tool pela porta interpreta `ToolResult` e produz seu próprio `Result`.
 
-As especificações principais estão em [Core Execution Contracts](09-core-execution-contracts.md) e [Tool Result Contract](10-tool-result-contract.md); este documento não duplica seus detalhes.
+As especificações principais estão em [Core Execution Contracts](09-core-execution-contracts.md), formalizado na [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md), e [Tool Result Contract](10-tool-result-contract.md); este documento não duplica seus detalhes.
 
 ---
 

@@ -1,4 +1,8 @@
 # ADR-011 — Orquestração baseada em contratos
+
+**Status:** Aceita
+**Data:** Não registrada
+
 ## Título
 
 Orquestração baseada em contratos
@@ -65,3 +69,10 @@ Esse princípio aplica-se a todos os componentes coordenados pelo Orchestrator, 
 ✖ A configuração da composição da aplicação torna-se parte importante da arquitetura.
 
 ✖ A identificação da implementação concreta utilizada pode exigir apoio das ferramentas de diagnóstico durante a execução.
+
+## Decisões relacionadas
+
+- [ADR-008 — Pipeline composto por PipelineSteps](ADR-008-pipeline-steps.md): define a responsabilidade interna e a composição sequencial do Pipeline.
+- [ADR-015 — Business Modules como estratégias de execução](ADR-015-business-modules-as-executors.md): aplica o contrato geral de execução aos módulos de negócio.
+- [ADR-022 — Coordenação entre Orchestrator, ContextBuilder e Pipeline](ADR-022-orchestrator-contextbuilder-pipeline-coordination.md): detalha a coordenação do fluxo pelo Orchestrator.
+- [ADR-023 — Contratos de execução e construção de Response](ADR-023-execution-and-response-contracts.md): registra os contratos de Executor, Result e ResponseBuilder.

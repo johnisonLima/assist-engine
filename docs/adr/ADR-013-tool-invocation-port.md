@@ -1,7 +1,7 @@
 # ADR-013 — Porta de invocação técnica de Tools
 
-* **Status:** Accepted
-* **Data:** 2026-11-24
+**Status:** Aceita
+**Data:** 2026-11-24
 
 ## Contexto
 

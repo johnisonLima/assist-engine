@@ -1,7 +1,7 @@
 # ADR-010 — Tools as Capabilities
 
-- **Status:** Aceita
-- **Data:** 2026-12-02
+**Status:** Aceita
+**Data:** 2026-12-02
 
 ## Contexto
 
@@ -107,7 +107,7 @@ Representa o resultado da execução de uma Tool individual.
 
 **Result**
 
-Representa o resultado consolidado de uma estratégia de execução, conforme definido na ADR-011.
+Representa o resultado consolidado de uma estratégia de execução, conforme definido na [ADR-023 — Contratos de execução e construção de Response](ADR-023-execution-and-response-contracts.md).
 
 O Tool Engine transforma os resultados técnicos em uma das variantes de `Result` apropriadas.
 
@@ -207,9 +207,10 @@ A documentação do fluxo de execução também deverá refletir a separação e
 - **ADR-002 — Hexagonal Architecture:** estabelece a separação entre contratos e implementações e orienta a independência das capacidades técnicas.
 - **ADR-006 — Tool System:** estabelece a introdução do subsistema de Tools.
 - **ADR-007 — Business-Agnostic Core / Modular Business:** estabelece a separação entre o Core e as regras específicas de negócio.
-- **ADR-011 — Contract-Based Orchestration:** define os contratos de execução e os resultados das estratégias.
+- **ADR-011 — Orquestração baseada em contratos:** define a coordenação por contratos.
 - **ADR-013 — ToolInvocationPort:** estabelece o contrato para invocação de Tools individuais pelos Business Modules.
 - **ADR-014 — Interaction Lifecycle:** define a responsabilidade geral da Application Layer pela continuidade das interações. A ADR-010 define o Tool Engine como estratégia de execução especializada; a ADR-014 define como a aplicação fornece `ToolEngineExecutionContext` para a política de esclarecimentos. A referência não transfere o Lifecycle ao Tool Engine, que permanece responsável apenas pela estratégia de Tools.
+- **ADR-023 — Contratos de execução e construção de Response:** define o contrato de `Result` produzido pelo Tool Engine e a separação entre `Result` e `ToolResult`.
 
 ## Resultado esperado
 

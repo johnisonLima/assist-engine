@@ -67,7 +67,7 @@ Contains the initial Pipeline implementation and its support components:
 * `ResponseBuilder` is a placeholder that currently returns the received `Context`. It does not yet implement the architectural responsibility of building a `Response` from `Result`.
 * `exceptions.py` and `logging.py` provide Pipeline errors and logging.
 
-The Pipeline is not yet integrated with the Orchestrator. This is a limitation of the current implementation, despite both components being present in the source tree.
+The Pipeline is not yet integrated with the Orchestrator. This is a limitation of the current implementation, despite both components being present in the source tree. The approved target, recorded in [ADR-022](../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md), assigns coordination of ContextBuilder and Pipeline to the Orchestrator; it does not describe the current implementation.
 
 ### `system/tests/`
 

@@ -3,13 +3,15 @@
 **Status:** Contratos arquiteturais aprovados; implementação pendente  
 **Escopo:** contratos de execução e resultados do Core
 
+As decisões de Executor, Result, ResponseBuilder e da fronteira com Response estão formalizadas na [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md). Este documento detalha os contratos e identifica separadamente os pontos pendentes.
+
 Este documento é a referência principal para `Executor`, `Request`, `Context` e `Result`. Ele descreve a arquitetura-alvo, não afirma que esses contratos ou seus consumidores já estejam implementados.
 
 ## 1. Executor
 
 O Executor representa uma estratégia de execução selecionada pelo Decision Engine. Seu contrato geral é:
 
-```text
+```python
 execute(request: Request, context: Context) -> Result
 ```
 

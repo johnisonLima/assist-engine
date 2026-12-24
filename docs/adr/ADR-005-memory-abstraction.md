@@ -1,4 +1,8 @@
 # ADR-005 — Abstração de Provedores de Memória
+
+**Status:** Aceita
+**Data:** Não registrada
+
 ## Título
 
 Abstração de Provedores de Memória

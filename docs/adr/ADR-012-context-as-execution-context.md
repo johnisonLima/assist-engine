@@ -1,7 +1,7 @@
 # ADR-012 — Contexto como Contexto de Execução
 
-* **Status:** Accepted
-* **Data:** 2026-08-11
+**Status:** Aceita
+**Data:** 2026-08-11
 
 ## Contexto
 

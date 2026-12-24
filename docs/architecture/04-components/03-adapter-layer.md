@@ -33,6 +33,8 @@ A partir desse ponto, nenhum componente do Core precisa conhecer detalhes de pro
 
 O Adapter Layer estabelece a separação entre a infraestrutura de comunicação e o núcleo do Assist Engine.
 
+Na saída, o Adapter recebe `Response` e não conhece nem interpreta as variantes internas de `Result`, conforme a [ADR-023 — Contratos de execução e construção de Response](../../adr/ADR-023-execution-and-response-contracts.md).
+
 ```mermaid
 flowchart LR
 
@@ -45,7 +47,7 @@ Application[Application Layer]
 Communication --> Adapter --> Application
 ```
 
-Toda requisição atravessa essa camada antes de chegar à Application Layer, que prepara o `Request` e aciona o ContextBuilder. O Adapter não prepara Request ou Context, não aciona o ContextBuilder nem o Pipeline.
+Toda requisição atravessa essa camada antes de chegar à Application Layer, que prepara o `Request` e inicia o fluxo do Core pelo Orchestrator. O ContextBuilder participa do fluxo sob coordenação do Orchestrator. O Adapter não prepara `Request` ou `Context`, não coordena o ContextBuilder nem aciona o Pipeline.
 
 No retorno da resposta, o processo ocorre no sentido inverso.
 
@@ -217,7 +219,7 @@ O Adapter Layer não deve conhecer diretamente a implementação interna, os ser
 * estado durável de continuidade e capacidade de pré-validação;
 * regras semânticas de validação.
 
-O Adapter interage com a Application Layer somente na fronteira de entrada e saída: entrega a mensagem normalizada e recebe a saída preparada. Não conhece como a Application Layer prepara o `Request`, aciona o ContextBuilder ou coordena a interação com componentes do Core.
+O Adapter interage com a Application Layer somente na fronteira de entrada e saída: entrega a mensagem normalizada e recebe a saída preparada. Não conhece como a Application Layer prepara o `Request` nem como o Orchestrator coordena ContextBuilder, Pipeline e os componentes de execução do Core.
 
 ---
 
@@ -243,9 +245,9 @@ participant ResponseBuilder
 Communication->>Adapter: Evento externo
 
 Adapter->>Application: Mensagem normalizada e dados de origem
-Application->>ContextBuilder: Constrói Context inicial
-ContextBuilder-->>Application: Context inicial
-Application->>Orchestrator: Request e Context inicial
+Application->>Orchestrator: Inicia fluxo com Request
+Orchestrator->>ContextBuilder: Solicita Context inicial
+ContextBuilder-->>Orchestrator: Context inicial
 Orchestrator->>Pipeline: Context inicial
 Pipeline-->>Orchestrator: Context final
 

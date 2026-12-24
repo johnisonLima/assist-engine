@@ -19,7 +19,7 @@
 
 ---
 
-O status estável refere-se à especificação arquitetural. O contrato aprovado é `build(result: Result[T]) -> Response`; a implementação atual é um placeholder que recebe `Context` e retorna a mesma instância de `Context`.
+O status estável refere-se à especificação arquitetural, conforme a [ADR-023 — Contratos de execução e construção de Response](../../adr/ADR-023-execution-and-response-contracts.md). O contrato aprovado é `build(result: Result[T]) -> Response`; o Response Builder utiliza somente `Result.content`. A implementação atual é um placeholder que recebe `Context` e retorna a mesma instância de `Context`.
 
 # 1. Objetivo
 
@@ -57,7 +57,7 @@ Seu contrato é `build(result: Result[T]) -> Response`. Compete exclusivamente a
 * garantir consistência entre todas as respostas produzidas pelo Core;
 * retornar a resposta padronizada ao chamador.
 
-O Response Builder não interpreta regras de negócio, não inspeciona o tipo concreto de `Result` e não altera os demais dados do resultado.
+O Response Builder não interpreta regras de negócio, não inspeciona o tipo concreto de `Result` e não interpreta `Result.data`.
 
 ---
 
