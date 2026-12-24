@@ -80,7 +80,7 @@ Sua responsabilidade termina após produzir o resultado da regra executada.
 
 # 5. Entradas
 
-O Rule Engine recebe uma requisição já preparada pelo Pipeline e encaminhada pelo Orchestrator após a seleção realizada pelo Decision Engine.
+O Rule Engine recebe `Request` e o `Context` preparado pelo Pipeline como argumentos independentes, encaminhados pelo Orchestrator após a seleção realizada pelo Decision Engine. O Pipeline não prepara nem transforma o `Request`.
 
 Essa requisição contém todas as informações necessárias para avaliação das regras.
 

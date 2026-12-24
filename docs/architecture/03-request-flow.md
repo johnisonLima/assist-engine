@@ -42,38 +42,14 @@ Communication Layer
 Adapter Layer
     │
     ▼
-Pipeline
+Application Layer
     │
     ▼
 Orchestrator
-    │
-    ▼
-Decision Engine
-    │
-    ├──────────────► Rule Engine
-    │
-    ├──────────────► Tool Engine
-    │
-    ├──────────────► Business Modules
-    │
-    ├──────────────► AI Engine
-    │
-    └──────────────► Human Handoff
-    │
-    ▼
-Result
-    │
-    ▼
-Typed Observer
-    │
-    ▼
-Orchestrator
-    │
-    ▼
-Response Builder
-    │
-    ▼
-ApplicationOutput
+    ├── coordena ContextBuilder → Context inicial
+    ├── coordena Pipeline → PipelineSteps → Context final
+    └── coordena Decision Engine → Executor selecionado → Result
+Result → Typed Observer → Orchestrator → ResponseBuilder → ApplicationOutput
     │
     ▼
 Adapter Layer
@@ -84,6 +60,8 @@ Communication Layer
     ▼
 Usuário
 ```
+
+O Orchestrator coordena a participação do ContextBuilder e a execução do Pipeline. O Pipeline executa exclusivamente os PipelineSteps em sequência e encaminha o Context retornado por cada Step ao seguinte; não conhece nem depende do Orchestrator, e os Steps não precisam conhecê-lo. O diagrama expressa coordenação e fluxo, não dependências diretas obrigatórias entre todos os componentes. A composição concreta do ContextBuilder permanece pendente.
 
 Todo atendimento inicial percorre obrigatoriamente esse fluxo.
 

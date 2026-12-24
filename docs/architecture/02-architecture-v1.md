@@ -87,7 +87,7 @@ A arquitetura do Assist Engine está organizada em camadas independentes.
 
 Cada camada possui responsabilidades específicas e depende apenas dos contratos definidos pelo Core.
 
-O fluxo geral da execução inicial ocorre na seguinte ordem:
+Na execução inicial, o fluxo passa pela Application Layer até o Orchestrator, que coordena a construção do contexto, o Pipeline e a execução da estratégia:
 
 ```text
 Communication Layer
@@ -96,39 +96,19 @@ Communication Layer
 Adapter Layer
         │
         ▼
-Pipeline
+Application Layer
         │
         ▼
 Orchestrator
-        │
-        ▼
-Decision Engine
-        │
-         seleciona uma estratégia
-               │
-               ▼
-       Executor selecionado
-       (Rule Engine, Tool Engine,
-        AI Engine, Business Module
-        ou outra estratégia)
-               │
-               ▼
-             Result
-               │
-               ▼
-          Orchestrator
-               │
-               ▼
-        Response Builder
-               │
-               ▼
-          Adapter Layer
-               │
-               ▼
-Communication Layer
+  ├── coordena ContextBuilder → Context inicial
+  ├── coordena Pipeline → PipelineSteps → Context final
+  └── coordena Decision Engine → Executor selecionado → Result → Orchestrator
+Orchestrator → Response Builder → Response → Adapter Layer → Communication Layer
 
 Business Modules (domínios de aplicação que implementam Executor)
 ```
+
+O diagrama representa o fluxo coordenado, não dependências diretas obrigatórias entre todos os participantes. O Pipeline não conhece nem depende do Orchestrator, e os PipelineSteps não precisam conhecê-lo. O Pipeline executa os Steps sequencialmente e propaga cada Context retornado ao Step seguinte. A forma concreta de composição do ContextBuilder permanece pendente.
 
 Cada componente possui responsabilidades específicas descritas nas próximas seções.
 

@@ -71,29 +71,30 @@ A estrutura concreta de `Context` e seus campos ainda não estão aprovados. A i
 `Result[T]` é o contrato abstrato genérico para o resultado controlado produzido por uma estratégia de execução do Core. Utiliza Generics (`TypeVar`/`Generic`) para tipar `data` e possui as seguintes propriedades comuns:
 
 - `content`: obrigatório e não vazio;
-- `data: T | None`: opcional, tipado e disponível em qualquer uma das quatro variantes;
-- `metadata`: obrigatório, tipado, explicitamente estruturado e pode estar vazio.
+- `data`: tipado pelo parâmetro genérico `T`; a obrigatoriedade, opcionalidade e valor padrão não estão definidos.
 
-`data` transporta informações tipadas relacionadas ao resultado produzido pela estratégia. `metadata` transporta informações operacionais associadas à execução, destinadas à rastreabilidade, ao diagnóstico e à observabilidade. Essas propriedades não são intercambiáveis.
+`data` representa dados associados ao resultado da estratégia. Esta especificação não estabelece uma propriedade `metadata` no contrato aprovado de `Result`.
 
-O Executor pode fornecer informações operacionais relacionadas à produção do resultado. A infraestrutura de execução pode complementar `metadata` com informações sob sua responsabilidade, respeitando seu contrato tipado. O Orchestrator não interpreta as variantes nem preenche indiscriminadamente os metadados.
+O Orchestrator não interpreta as variantes de `Result` e encaminha o resultado ao ResponseBuilder conforme o contrato.
 
 `execution_id` e a identidade do Executor não são campos obrigatórios de `Result`. Correlação e identificação da execução pertencem à Application Layer e à infraestrutura de observabilidade; `Result` não duplica essas responsabilidades.
 
 O contrato é abstrato e é realizado pelas variantes tipadas descritas a seguir. As variantes são tipos distintos; não se define um único modelo concreto com um discriminador comum para representar todos os resultados.
 
-Os campos concretos de `metadata` ainda não estão definidos. A estrutura tipada não é um recipiente genérico de dados. Além das propriedades comuns, somente campos específicos expressamente aprovados para uma variante integram seu contrato.
+A existência, a obrigatoriedade e a estrutura de eventual `Result.metadata` permanecem pendentes; não fazem parte dos campos obrigatórios aprovados pela ADR-023. Além das propriedades registradas na ADR-023 e de `ControlledFailureResult.code`, esta especificação não estabelece outros campos obrigatórios.
 
 `Result` é o resultado da estratégia do Core. Não é o resultado técnico individual de uma Tool; essa distinção é definida em [Tool Result Contract](10-tool-result-contract.md).
 
 ## 5. Variantes de Result
 
-| Variante | Semântica aprovada |
+A ADR-023 estabelece as quatro variantes e as propriedades gerais do contrato, sem acrescentar semânticas detalhadas. As descrições abaixo são mantidas por constarem na documentação arquitetural anterior; não são atribuídas à ADR-023. A rastreabilidade e o fundamento de suas regras detalhadas permanecem pendentes de revisão documental.
+
+| Variante | Descrição já registrada na documentação |
 |---|---|
-| `SuccessResult` | Indica uma conclusão positiva da estratégia. Pode carregar `data` opcional e encerra a execução atual. |
-| `NegativeResult` | Indica uma conclusão negativa, válida e controlada. Não representa falha técnica nem solicitação de esclarecimento; encerra a execução atual, mas não determina sozinho o encerramento da interação. |
-| `NeedsInputResult` | Indica uma solicitação controlada de informações adicionais. Encerra a execução atual e permite continuidade em uma nova execução. `content` comunica a informação necessária; `data` pode transportar informações estruturadas complementares. Não exige campos específicos obrigatórios além das propriedades comuns. |
-| `ControlledFailureResult` | Indica uma falha conhecida e explicitamente tratada. Exige `code` estável como único campo específico obrigatório, destinado à identificação e observabilidade. Não substitui exceções inesperadas nem determina políticas de retry ou recuperação. |
+| `SuccessResult` | Indica conclusão positiva da estratégia e encerra a execução atual. A presença ou ausência de `data` não está definida. |
+| `NegativeResult` | Indica resultado negativo válido e controlado, distinto de falha técnica ou solicitação de esclarecimento; encerra a execução atual. A interação não é encerrada somente por essa classificação. |
+| `NeedsInputResult` | Indica solicitação controlada de informação adicional e permite continuidade em outra execução. `content` comunica a informação necessária. A obrigatoriedade ou opcionalidade de `data` não está definida. |
+| `ControlledFailureResult` | Indica falha conhecida e explicitamente tratada. Exige `code: str`. Não substitui exceções inesperadas nem determina políticas de retry ou recuperação. |
 
 As quatro variantes encerram a execução atual. `NeedsInputResult` permite que a interação aguarde informação e continue em outra execução. A variante do resultado, por si só, não determina o encerramento de uma interação persistida: o Interaction Lifecycle decide suas transições conforme o estado e as regras aplicáveis. No fluxo de esclarecimento, ao atingir o limite definido, o Lifecycle encerra a interação conforme suas regras e o Tool Engine retorna `NegativeResult`. Um `ControlledFailureResult` produzido pelo Decorator após falha de persistência não confirma que a interação foi concluída; o estado segue as regras de recuperação da ADR-014.
 
@@ -107,7 +108,7 @@ As quatro variantes encerram a execução atual. `NeedsInputResult` permite que 
 Executor → Result → Typed Observer → Orchestrator → ResponseBuilder → ApplicationOutput → Adapter
 ```
 
-O Typed Observer observa o `Result` antes de devolvê-lo ao Orchestrator. O Orchestrator coordena a execução e encaminha o resultado ao ResponseBuilder; não interpreta as variantes de `Result` nem preenche indiscriminadamente seus metadados. O ResponseBuilder recebe `Result`, utiliza somente `Result.content` para construir `Response` e não interpreta a variante do resultado.
+O Typed Observer observa o `Result` antes de devolvê-lo ao Orchestrator. O Orchestrator coordena a execução e encaminha o resultado ao ResponseBuilder; não interpreta as variantes de `Result`. O ResponseBuilder recebe `Result`, utiliza somente `Result.content` para construir `Response` e não interpreta a variante do resultado.
 
 O Pipeline e o Decision Engine participam da execução inicial. A retomada de uma interação que aguardava esclarecimento possui caminho próprio e não os reexecuta.
 
@@ -197,7 +198,8 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 ## 9. Pontos pendentes de definição
 
 - Representação estrutural concreta e tipagem de `Request`.
-- Campos concretos e estrutura de `metadata`, mantendo sua tipagem explícita e sem recipiente genérico.
+- Se `Result` terá uma propriedade `metadata`, e, em caso afirmativo, qual será sua obrigatoriedade, estrutura e finalidade.
+- Obrigatoriedade, opcionalidade e valor padrão de `Result.data`.
 - Detalhes de representação dos tipos das variantes, além das propriedades comuns e do `code` obrigatório de `ControlledFailureResult`.
 - Forma concreta da capacidade de pré-validação, do estado durável de continuidade, do `execution_reference`, do snapshot de claim e do contrato `ApplicationOutput`, incluindo o formato de `ApplicationMessage`.
 - Detalhes de implementação das fronteiras, do mecanismo para identificar um registro principal anterior e dos mecanismos concretos de logging permanecem pendentes. Consequências específicas para o Lifecycle estão descritas em [Interaction Lifecycle](08-interaction-lifecycle.md).
@@ -215,4 +217,6 @@ Esses pontos não devem ser preenchidos por inferência durante a implementaçã
 - [ADR-014 — Ciclo de Vida das Interações](../adr/ADR-014-interaction-lifecycle.md)
 - [ADR-015 — Business Modules como estratégias de execução](../adr/ADR-015-business-modules-as-executors.md)
 - [ADR-020 — Retomada de esclarecimentos e pré-validação semântica](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md)
+- [ADR-022 — Coordenação entre Orchestrator, ContextBuilder e Pipeline](../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md)
+- [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md)
 - [Tool Result Contract](10-tool-result-contract.md)

@@ -206,7 +206,7 @@ O Pipeline pode conhecer:
 * modelos internos do Assist Engine;
 * contratos das etapas do Pipeline;
 * serviços de infraestrutura;
-* componentes necessários para preparação técnica da requisição.
+* componentes necessários para preparação técnica do `Context`.
 
 Todas essas dependências existem exclusivamente para preparar o processamento.
 

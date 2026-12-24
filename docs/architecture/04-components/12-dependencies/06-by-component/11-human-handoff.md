@@ -84,7 +84,7 @@ O Human Handoff não deve depender diretamente dos componentes do Engine nem de 
 | --- | --- |
 | Communication Layer | A comunicação pertence à infraestrutura do Engine. |
 | Adapter Layer | A conversão de formatos pertence ao Engine; o Adapter não é proprietário do estado operacional do Handoff. |
-| Pipeline | A preparação da requisição pertence ao Engine. |
+| Pipeline | O Pipeline prepara o Context; o Request é preparado separadamente pela Application Layer. |
 | Orchestrator | A coordenação do fluxo pertence ao Core e ocorre via `Executor`. |
 | Decision Engine | A seleção ocorre por `Executor`; a estratégia não depende diretamente do componente. |
 | Rule Engine, Tool Engine, AI Engine e Business Modules | Executores e estratégias permanecem independentes entre si. |

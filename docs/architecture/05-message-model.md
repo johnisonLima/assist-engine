@@ -131,7 +131,7 @@ Entre eles:
 
 Esses modelos complementam o fluxo principal sem alterar seus contratos fundamentais.
 
-O modelo auxiliar `Metadata` desta tabela é uma possibilidade de modelo complementar para informações do processamento. Ele não define nem substitui `Result.metadata`, que pertence ao contrato de resultado, deve ser tipado e estruturado explicitamente e não é um recipiente genérico.
+O modelo auxiliar `Metadata` desta tabela é uma possibilidade de modelo complementar para informações do processamento. Ele não estabelece uma propriedade `Result.metadata`: sua existência, obrigatoriedade e estrutura permanecem pendentes, conforme [Core Execution Contracts](09-core-execution-contracts.md).
 
 ---
 

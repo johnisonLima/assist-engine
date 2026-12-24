@@ -64,7 +64,7 @@ O Decision Engine nunca deve conhecer diretamente:
 | ------------------- | ------------------------------------------------ |
 | Communication Layer | Infraestrutura não participa da decisão.         |
 | Adapter Layer       | Conversão de formatos pertence à infraestrutura. |
-| Pipeline            | A preparação da requisição já foi concluída.     |
+| Pipeline            | A preparação do Context já foi concluída.        |
 | Orchestrator        | O fluxo é coordenado externamente.               |
 | Rule Engine         | Deve conhecer apenas o contrato do Executor.     |
 | Tool Engine         | Deve conhecer apenas o contrato do Executor.     |

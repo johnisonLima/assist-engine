@@ -194,7 +194,7 @@ Os componentes do Assist Engine estão organizados conforme seu papel arquitetur
 | ------------------- | -------------- | --------------------------------------- |
 | Communication Layer | Infraestrutura | Entrada e saída de mensagens            |
 | Adapter Layer       | Infraestrutura | Conversão entre canais e modelo interno |
-| Pipeline            | Infraestrutura | Preparação técnica da requisição        |
+| Pipeline            | Infraestrutura | Execução de etapas técnicas sobre Context |
 | Orchestrator        | Core           | Coordenação do fluxo                    |
 | Decision Engine     | Core           | Seleção da estratégia de execução       |
 | Rule Engine         | Core           | Processamento determinístico            |

@@ -58,7 +58,7 @@ O Response Builder nunca deve conhecer diretamente:
 | ------------------- | ------------------------------------------------- |
 | Communication Layer | A comunicação pertence à infraestrutura.          |
 | Adapter Layer       | A adaptação ocorre após a construção da Response. |
-| Pipeline            | A preparação da requisição já foi concluída.      |
+| Pipeline            | A preparação do Context já foi concluída.         |
 | Orchestrator        | O fluxo é coordenado externamente.                |
 | Decision Engine     | A estratégia já foi executada.                    |
 | Rule Engine         | O Response Builder conhece apenas o Result.       |

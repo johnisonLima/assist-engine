@@ -156,11 +156,13 @@ Exemplo:
 ```mermaid
 flowchart LR
 
+Orchestrator
+    -->|contrato do Pipeline| Pipeline
 Pipeline
-    --> Orchestrator
+    --> PipelineStep
 ```
 
-Esse tipo de dependência é utilizado quando existe uma relação arquitetural claramente definida entre os componentes.
+O Orchestrator pode conhecer o contrato do Pipeline para coordenar sua execução. O Pipeline depende do contrato de PipelineStep e de Context; não conhece, instancia, importa ou invoca o Orchestrator. O fluxo de retorno de Context não cria dependência inversa.
 
 Mesmo nesses casos, recomenda-se que a comunicação ocorra por contratos sempre que possível.
 

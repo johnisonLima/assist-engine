@@ -29,7 +29,7 @@ A recuperação de memória será responsabilidade do Pipeline e ocorrerá por m
 
 O fluxo arquitetural é:
 
-1. A Application Layer prepara o `Request` e aciona o `ContextBuilder` para construir o `Context` inicial, mantendo as duas estruturas separadas.
+1. A Application Layer prepara o `Request` e inicia o fluxo pelo Orchestrator. Como parte desse fluxo coordenado, o ContextBuilder constrói o `Context` inicial, mantendo as duas estruturas separadas. A coordenação pelo Orchestrator ocorre no âmbito do fluxo da Application Layer e não estabelece uma dependência direta obrigatória entre todos os componentes, conforme a [ADR-022](ADR-022-orchestrator-contextbuilder-pipeline-coordination.md).
 2. O Orchestrator coordena a execução do Pipeline sobre o `Context` inicial.
 3. Um `PipelineStep` especializado solicita ao Memory Provider a recuperação das informações necessárias.
 4. As informações recuperadas são incorporadas ao `Context`, respeitando seu contrato imutável.
@@ -40,11 +40,11 @@ O Memory Provider permanece como abstração de acesso à memória, conforme a A
 
 ## Limites de responsabilidade
 
-- **Application Layer:** constrói o `Request` e o `Context` inicial como estruturas distintas.
+- **Application Layer:** prepara o `Request` e inicia o fluxo de processamento; o ContextBuilder participa da construção do `Context` inicial sob coordenação do Orchestrator, conforme a ADR-022.
 - **ContextBuilder:** constrói o `Context` inicial a partir de informações explicitamente fornecidas; não consulta Memory, RAG ou outros serviços externos.
 - **Pipeline:** executa os passos de preparação e enriquecimento do `Context`, incluindo o `PipelineStep` especializado de recuperação de memória.
 - **Memory Provider:** abstrai o acesso à memória persistente, nos termos da ADR-005.
-- **Orchestrator:** coordena a execução do Pipeline e o fluxo subsequente; não decide nem realiza a recuperação de memória.
+- **Orchestrator:** coordena o fluxo que inclui ContextBuilder e Pipeline, além do processamento subsequente, conforme a ADR-022; não decide nem realiza a recuperação de memória.
 - **Decision Engine:** identifica a intenção e seleciona a estratégia de execução e seu Executor; não realiza a recuperação de memória.
 - **Context:** representa o contexto transitório e imutável de uma execução. Não é memória persistente nem histórico de conversação.
 
@@ -90,6 +90,7 @@ RAG permanece uma capacidade futura, conforme registrado na ADR-012. Esta decis�
 - [ADR-012 — Contexto como Contexto de Execução](ADR-012-context-as-execution-context.md)
 - [ADR-014 — Interaction Lifecycle](ADR-014-interaction-lifecycle.md)
 - [ADR-018 — Identificação de Intenção no Decision Engine](ADR-018-intent-identification-in-decision-engine.md)
+- [ADR-022 — Coordenação entre Orchestrator, ContextBuilder e Pipeline](ADR-022-orchestrator-contextbuilder-pipeline-coordination.md)
 - [Pipeline](../architecture/04-components/04-pipeline.md)
 - [Orchestrator](../architecture/04-components/05-orchestrator.md)
 - [Decision Engine](../architecture/04-components/06-decision-engine.md)

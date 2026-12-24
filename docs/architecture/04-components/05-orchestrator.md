@@ -74,7 +74,7 @@ Compete exclusivamente ao Orchestrator:
 * finalizar o fluxo da requisição;
 * no modo de retomada, receber o Executor já resolvido e o `Context` preparado e coordenar sua execução sem nova seleção de estratégia.
 
-O Orchestrator atua como coordenador do processo, nunca como executor da lógica de negócio. Encaminha `Result` sem interpretar suas variantes e não assume o preenchimento genérico de `metadata`.
+O Orchestrator atua como coordenador do processo, nunca como executor da lógica de negócio. Encaminha `Result` sem interpretar suas variantes.
 
 ---
 
@@ -110,7 +110,7 @@ Na retomada de esclarecimento, a Application Layer valida a continuidade, realiz
 
 O `Result` produzido pelo Executor selecionado é encaminhado à observabilidade e ao Response Builder. O Response Builder retorna a `Response` ao seu chamador. A Application Layer transporta a saída ao Adapter por `ApplicationOutput`, que pode conter a `Response` e, quando existirem, metadados de continuidade — incluindo a nova `continuation_reference` de uma próxima etapa —, ou uma `ApplicationMessage` produzida diretamente pela Application Layer e não resultante de execução. A estrutura física desse contrato permanece indefinida.
 
-O Orchestrator não interpreta as variantes nem modifica `Result` para preencher indiscriminadamente `metadata`. O Response Builder utiliza exclusivamente `Result.content` para produzir `Response` e a retorna ao chamador.
+O Orchestrator não interpreta as variantes de `Result`. O Response Builder utiliza exclusivamente `Result.content` para produzir `Response` e a retorna ao chamador.
 
 Ele apenas coordena sua passagem entre os componentes.
 

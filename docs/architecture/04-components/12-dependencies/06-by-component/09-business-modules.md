@@ -37,7 +37,7 @@ Os Business Modules não devem depender diretamente dos seguintes componentes do
 | --- | --- |
 | Communication Layer | A comunicação pertence à infraestrutura do Engine. |
 | Adapter Layer | A conversão de formatos pertence ao Engine. |
-| Pipeline | A preparação da requisição pertence ao Engine. |
+| Pipeline | O Pipeline prepara o Context; o Request é preparado separadamente pela Application Layer. |
 | Orchestrator | A coordenação do fluxo pertence ao Core. |
 | Decision Engine | A seleção pertence ao Core e ocorre por `Executor`; o módulo não possui dependência direta do componente. |
 | Rule Engine, Tool Engine e AI Engine | Os módulos não devem depender diretamente de implementações desses subsistemas. |

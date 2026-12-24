@@ -63,7 +63,7 @@ O Tool Engine nunca deve conhecer diretamente:
 | --------------------------------- | ------------------------------------------------ |
 | Communication Layer               | Infraestrutura não participa da execução.        |
 | Adapter Layer                     | Conversão de formatos pertence à infraestrutura. |
-| Pipeline                          | A preparação da requisição já foi concluída.     |
+| Pipeline                          | A preparação do Context já foi concluída.        |
 | Orchestrator                      | O fluxo é coordenado externamente.               |
 | Decision Engine                   | A estratégia já foi selecionada.                 |
 | Rule Engine                       | Executores permanecem independentes.             |

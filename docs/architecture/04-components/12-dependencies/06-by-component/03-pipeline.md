@@ -6,7 +6,7 @@
 
 Este documento define as dependências permitidas e proibidas do Pipeline.
 
-Seu objetivo é garantir que o Pipeline permaneça exclusivamente responsável pela preparação técnica das requisições, preservando sua independência em relação ao Core, às estratégias de execução e aos domínios de negócio.
+Seu objetivo é garantir que o Pipeline permaneça exclusivamente responsável pela execução sequencial de etapas técnicas sobre `Context` e pela propagação do contexto retornado, preservando sua independência em relação ao Orchestrator, às estratégias de execução e aos domínios de negócio.
 
 As regras aqui descritas complementam a documentação do componente, especificando exclusivamente seus relacionamentos arquiteturais.
 

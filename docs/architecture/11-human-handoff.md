@@ -23,7 +23,7 @@ execute(request: Request, context: Context) -> Result
 
 O Decision Engine seleciona Human Handoff como a estratégia para uma requisição. O Orchestrator coordena genericamente a execução selecionada por `Executor` e encaminha seu `Result` no fluxo existente. Ele não coordena detalhes da transferência, não conhece a implementação concreta da estratégia e não interpreta variantes de `Result` para administrar o Handoff.
 
-Human Handoff é uma estratégia de execução do Core. Não é uma Tool, pois não representa uma capacidade técnica individual invocada pelo Tool Engine ou por `ToolInvocationPort`; não é um ToolFlow, que compõe etapas de Tools; e não é um PipelineStep, cuja responsabilidade é preparar tecnicamente a requisição antes da execução.
+Human Handoff é uma estratégia de execução do Core. Não é uma Tool, pois não representa uma capacidade técnica individual invocada pelo Tool Engine ou por `ToolInvocationPort`; não é um ToolFlow, que compõe etapas de Tools; e não é um PipelineStep, cuja responsabilidade é preparar tecnicamente o `Context` antes da execução.
 
 `HumanHandoff` coordena a estratégia e o processo de transferência. A Application Layer mantém o catálogo centralizado de destinos, mas não é proprietária do controle operacional. Esse controle pertence a um componente próprio da integração do canal, separado do Adapter Layer. `HandoffOperationalControlPort` estabelece a comunicação entre a estratégia e esse componente: `HumanHandoff` o consome e a implementação do controle operacional o implementa. O estado operacional e sua autoridade permanecem na integração do canal, fora do Core, do Adapter Layer e do Interaction Lifecycle.
 

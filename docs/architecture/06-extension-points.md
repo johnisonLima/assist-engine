@@ -17,43 +17,13 @@ A arquitetura disponibiliza diversos pontos de extensão distribuídos ao longo 
 ```mermaid
 flowchart LR
 
-Communication
-
--->
-
-Adapter
-
--->
-
-Pipeline
-
--->
-
-Orchestrator
-
--->
-
-Decision
-
--->
-
-Executor
-
--->
-
-Result
-
--->
-
-Orchestrator
-
--->
-
-ResponseBuilder
-
--->
-
-Response
+Communication --> Adapter --> ApplicationLayer[Application Layer] --> Orchestrator
+Orchestrator -. coordena .-> ContextBuilder
+ContextBuilder -->|Context inicial| Orchestrator
+Orchestrator -->|Context| Pipeline --> PipelineSteps[PipelineSteps sequenciais]
+Pipeline -->|Context final| Orchestrator
+Orchestrator --> Decision[Decision Engine] --> Executor --> Result
+Result --> Orchestrator --> ResponseBuilder --> Response
 
 Pipeline -.-> PipelineStep
 
@@ -62,6 +32,8 @@ Executor -.-> Tool
 Executor -.-> AIProvider
 
 ```
+
+As setas tracejadas de coordenação não estabelecem dependência direta obrigatória entre Orchestrator e ContextBuilder. O Pipeline não conhece nem depende do Orchestrator; executa os Steps sequencialmente e propaga o Context retornado. Os PipelineSteps não precisam conhecer o Orchestrator. A forma concreta de composição do ContextBuilder permanece pendente.
 
 Cada extensão é incorporada por meio de contratos definidos pelo Core.
 
@@ -73,7 +45,7 @@ A retomada de esclarecimentos acrescenta pontos de extensão próprios — pré-
 
 O Pipeline pode ser expandido pela adição de novos PipelineSteps.
 
-Cada `PipelineStep` representa uma única responsabilidade técnica e participa da preparação da requisição antes de sua entrada no Core.
+Cada `PipelineStep` representa uma única responsabilidade técnica e participa da preparação e transformação do `Context` de execução.
 
 Exemplos:
 

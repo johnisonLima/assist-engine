@@ -186,7 +186,7 @@ C[Adapter Layer]
 --> D[Normalizar formatos]
 
 E[Pipeline]
---> F[Preparar a requisição]
+--> F[Executar etapas sobre o Context]
 
 G[Orchestrator]
 --> H[Coordenar o fluxo]
