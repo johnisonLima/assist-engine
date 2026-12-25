@@ -25,7 +25,13 @@ Request
 
 Context
 
-Result
+Executor["Executor selecionado"]
+
+Result["Result"]
+
+Orchestrator
+
+ResponseBuilder["Response Builder"]
 
 Response
 
@@ -35,11 +41,17 @@ Channel --> Message
 
 Message --> Request
 
-Request --> Context
+Request --> Executor
 
-Context --> Result
+Context --> Executor
 
-Result --> Response
+Executor --> Result
+
+Result --> Orchestrator
+
+Orchestrator --> ResponseBuilder
+
+ResponseBuilder --> Response
 
 Response --> ChannelResponse
 ```
@@ -58,35 +70,37 @@ Representa a mensagem recebida de um canal de comunicação.
 
 A partir desse momento, o Core deixa de conhecer o canal de origem.
 
+`Message.id` identifica internamente a entidade Message. É distinto de `source_message_id`, o identificador original da mensagem fornecido pelo canal e utilizado pela Application Layer / Interaction Lifecycle na deduplicação de retomadas. A chave de deduplicação é composta por `channel_id + conversation_id + source_message_id`; nenhum desses identificadores de origem substitui `Message.id` ou integra `Request`.
+
 ---
 
 ## Request
 
 Representa a solicitação que será processada pelo Core.
 
-É construída a partir da Message e reúne todas as informações necessárias para o processamento da requisição.
+É preparada a partir da `Message` com as informações necessárias à execução. Sua estrutura conceitual contém `message`, obrigatório, e `interaction_id`, opcional, somente quando houver uma interação previamente validada pela Application Layer. O Executor recebe `Request` e `Context` como argumentos independentes; `Request` não contém `Context`.
 
-Todos os componentes do Core recebem a mesma representação de Request.
+`Request` não contém `conversation_id`, `execution_id`, identificador de deduplicação, campo genérico `metadata`, `request_id`, `correlation_id`, `trace_id`, timestamps, `participant_id`, `continuation_reference`, histórico conversacional ou estado persistido. A Application Layer valida a referência externa fornecida pelo Adapter e encaminha somente o `interaction_id` validado. O contrato principal detalha esses limites.
 
 ---
 
 ## Context
 
-Representa o estado da conversação durante o processamento.
+Representa o contexto de uma única execução do Core e é recebido pelo Executor separadamente de `Request`.
 
-O Context reúne informações relevantes para a tomada de decisão, permitindo que diferentes componentes compartilhem conhecimento sem depender uns dos outros.
+`Context` é imutável. Um componente que precise alterá-lo produz uma nova instância; se não houver alteração necessária, pode retornar a mesma instância.
 
-Seu conteúdo pode evoluir ao longo do fluxo da requisição.
+`Context` não armazena memória conversacional nem estado operacional persistido do Interaction Lifecycle. Memória e continuidade permanecem responsabilidades próprias, externas a esse modelo.
 
 ---
 
 ## Result
 
-Representa o resultado produzido por um executor.
+`Result` é o contrato do resultado controlado produzido por uma estratégia de execução do Core.
 
-Independentemente de a estratégia selecionada utilizar regras, Tools, Inteligência Artificial ou Business Modules, o resultado sempre será representado pelo mesmo modelo.
+Não se confunde com `ToolResult`, que representa o resultado técnico de uma Tool individual. O Tool Engine interpreta `ToolResult` e consolida um `Result`; um Business Module que invoca uma Tool pela porta interpreta `ToolResult` e produz seu próprio `Result`.
 
-Esse contrato unifica a saída de todos os executores da arquitetura.
+As especificações principais estão em [Core Execution Contracts](09-core-execution-contracts.md), formalizado na [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md), e [Tool Result Contract](10-tool-result-contract.md); este documento não duplica seus detalhes.
 
 ---
 
@@ -112,10 +126,12 @@ Entre eles:
 | Metadata    | Informações adicionais utilizadas durante o processamento.          |
 | Attachment  | Representação padronizada de arquivos e mídias.                     |
 | ToolCall    | Solicitação de execução de uma Tool.                                |
-| ToolResult  | Resultado produzido por uma Tool.                                   |
+| ToolResult  | Resultado técnico produzido por uma Tool, distinto de `Result`.     |
 | MemoryEntry | Representação de informações persistidas na memória conversacional. |
 
 Esses modelos complementam o fluxo principal sem alterar seus contratos fundamentais.
+
+O modelo auxiliar `Metadata` desta tabela é uma possibilidade de modelo complementar para informações do processamento. Ele não estabelece uma propriedade `Result.metadata`: sua existência, obrigatoriedade e estrutura permanecem pendentes, conforme [Core Execution Contracts](09-core-execution-contracts.md).
 
 ---
 

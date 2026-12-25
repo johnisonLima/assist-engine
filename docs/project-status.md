@@ -1,0 +1,100 @@
+# Estado do Projeto — Assist Engine
+
+**Última atualização:** 2026-12-25
+**Escopo:** resumo do estado verificável no repositório nesta data. Para decisões e contratos completos, consulte as ADRs e a documentação arquitetural.
+
+## 1. Visão geral
+
+O Assist Engine é um motor reutilizável para construção de assistentes inteligentes, com um Core desacoplado de canais, provedores e domínios. Sua filosofia é que **a IA não é o sistema**: deve ser utilizada quando mecanismos determinísticos não forem suficientes.
+
+O projeto está em estágio inicial de implementação. As Sprints 1 e 2 estão concluídas; as Sprints 3 a 15 estão planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Orchestrator mínimo e um Pipeline inicial. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
+
+## 2. Estado das Sprints
+
+| Situação | Sprints | Evidência |
+|---|---|---|
+| Concluídas | Sprint 1 — Core; Sprint 2 — Pipeline | Registros em [Sprint 1](sprints/sprint-01-core.md) e [Sprint 2](sprints/sprint-02-pipeline.md). |
+| Em andamento | Nenhuma indicada | O planejamento geral não marca uma Sprint como em andamento. |
+| Planejadas | Sprints 3 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
+
+O estado planejado não indica implementação concluída. Entre as capacidades previstas para Sprints futuras estão AI Provider, Tool Engine, memória, RAG, Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
+
+## 3. Implementação observada
+
+Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/tests/`.
+
+| Componente | Estado | Observação |
+|---|---|---|
+| `Message` e `Response` | Implementados | Modelos imutáveis com conteúdo, papel (em `Message`) e UUID; rejeitam conteúdo vazio ou composto apenas por espaços. |
+| `Context` | Implementado, mínimo | Dataclass imutável sem campos, conforme a ADR-012. |
+| `Orchestrator` | Implementado, parcial | Recebe `Message`, coordena ContextBuilder e Pipeline (injetados no construtor) e retorna uma confirmação textual provisória. Não coordena Decision Engine, Executor nem ResponseBuilder. |
+| Pipeline e `PipelineStep` | Implementados, iniciais | Executa etapas em sequência, propaga `Context` e converte falhas em `PipelineStepError`. Não há etapa concreta em `system/src/`; exemplos são usados nos testes. |
+| `ContextBuilder` | Implementado, mínimo | Cria um `Context` vazio. |
+| `Result` e variantes | Implementados, mínimos | `SuccessResult`, `NegativeResult`, `NeedsInputResult` e `ControlledFailureResult`, imutáveis, com `content` não vazio e `code` obrigatório na última. `data` não foi declarado porque sua definição está pendente. |
+| `ResponseBuilder` | Implementado, não integrado | Recebe `Result` e produz `Response` somente a partir de `content`, conforme a ADR-023. O Orchestrator ainda não o utiliza, pois não há Executor que produza `Result`. |
+| Logging e exceções do Pipeline | Implementados | O Pipeline registra início, execução, falha e conclusão; expõe `PipelineError` e `PipelineStepError`. |
+| `system/src/main.py` | Demonstrativo | Compõe ContextBuilder, Pipeline sem etapas e Orchestrator e processa uma mensagem. |
+
+As definições arquiteturais de `Request`, `Executor` e `ToolResult` ainda não possuem implementação concreta em `system/src/`.
+
+Não há implementação em `system/src/` de Communication/Adapter Layer, Decision Engine, Rule Engine, Tools/Tool Engine, AI Engine/provedores, memória, RAG, Business Modules, FastAPI ou Interaction Lifecycle. A existência de decisões arquiteturais para essas capacidades não significa que tenham sido implementadas.
+
+## 4. Testes e validação
+
+Os testes automatizados estão em `system/tests/` e cobrem o `ContextBuilder`, a execução sequencial do Pipeline, propagação de contexto, interrupção, registro e encapsulamento de falhas, `Result`, `ResponseBuilder`, a imutabilidade do `Context` e a coordenação de ContextBuilder e Pipeline pelo Orchestrator. Não há testes específicos para `Message` e `Response`.
+
+Em 2026-12-25, a suíte completa foi executada com `system/src` no `PYTHONPATH`: 41 testes aprovados, nenhum reprovado. Não há métrica de cobertura percentual.
+
+## 5. ADRs
+
+A relação abaixo confere títulos, estados e datas com os arquivos em `docs/adr/`. Quando o arquivo não declara status ou data, isso é indicado sem inferir esses metadados.
+
+| ADR | Título | Estado e data registrados | Decisão ou escopo resumido |
+|---|---|---|---|
+| [ADR-001](adr/ADR-001-project-purpose.md) | Objetivo do Projeto | Aceita; julho de 2026 (dia não registrado) | Define o propósito do Assist Engine. |
+| [ADR-002](adr/ADR-002-hexagonal-architecture.md) | Arquitetura Hexagonal | Aceita; data não registrada | Core depende de abstrações; interações externas passam por portas, com implementações concretas fornecidas por adaptadores. |
+| [ADR-003](adr/ADR-003-fastapi.md) | FastAPI como framework da aplicação | Aceita; data não registrada | Registra FastAPI como framework de entrada. |
+| [ADR-004](adr/ADR-004-ai-provider.md) | Abstração de Provedores de Inteligência Artificial | Aceita; data não registrada | Define abstração para provedores de IA. |
+| [ADR-005](adr/ADR-005-memory-abstraction.md) | Abstração de Provedores de Memória | Aceita; data não registrada | Define abstração para provedores de memória. |
+| [ADR-006](adr/ADR-006-tool-system.md) | Sistema de Tools | Aceita; data não registrada | Registra a introdução geral do subsistema de Tools; a ADR-010 detalha sua estrutura e responsabilidades. |
+| [ADR-007](adr/ADR-007-business-agnostic-core.md) | O Core não possui conhecimento sobre domínios de negócio | Aceita; data não registrada | Mantém o Core agnóstico aos domínios de negócio. |
+| [ADR-008](adr/ADR-008-pipeline-steps.md) | Pipeline composto por PipelineSteps | Aceita; data não registrada | Define Pipeline sequencial composto por etapas. |
+| [ADR-009](adr/ADR-009-ai-last-resort.md) | Utilizar Inteligência Artificial apenas como último recurso | Aceita; data não registrada | Prioriza mecanismos determinísticos antes do uso de IA. |
+| [ADR-010](adr/ADR-010-tools-as-capabilities.md) | Tools as Capabilities | Aceita; 2026-12-02 | Define Tools como capacidades técnicas, ToolFlows como composições lineares coordenadas pelo Tool Engine e separa `ToolResult` de `Result`. Business Modules podem invocar Tools individuais pela `ToolInvocationPort`; não usam ToolFlows. |
+| [ADR-011](adr/ADR-011-contract-based-orchestration.md) | Orquestração baseada em contratos | Aceita; data não registrada | Define orquestração por contratos. |
+| [ADR-012](adr/ADR-012-context-as-execution-context.md) | Contexto como Contexto de Execução | Aceita; 2026-08-11 | Define `Context` como contexto de uma execução, distinto de memória conversacional. |
+| [ADR-013](adr/ADR-013-tool-invocation-port.md) | Porta de invocação técnica de Tools | Aceita; 2026-11-24 | Define `ToolInvocationPort` para invocação de Tools individuais por consumidores que conhecem a capacidade; retorna `ToolResult`, não invoca ToolFlows nem expõe implementações concretas. |
+| [ADR-014](adr/ADR-014-interaction-lifecycle.md) | Ciclo de Vida das Interações (Interaction Lifecycle) | Aceita; 2026-12-02 | A Application Layer gerencia continuidade seletiva de interações via Lifecycle; inclui observação síncrona de resultados e estado operacional persistido, sem transferir essa responsabilidade ao Core, Memory Provider, Orchestrator ou Tool Engine. |
+| [ADR-015](adr/ADR-015-business-modules-as-executors.md) | Business Modules como estratégias de execução | Aceita; 2026-12-03 | Business Modules implementam diretamente `Executor`, podem ser selecionados pelo Decision Engine e retornam seu `Result` pelo fluxo do Core; `ToolInvocationPort` continua sendo capacidade interna para Tools individuais. |
+| [ADR-016](adr/ADR-016-tool-retry-policy.md) | Política de Retry do Subsistema de Tools | Aceita; 2026-12-03 | Define condições independentes de segurança da operação e elegibilidade da falha, mecanismo compartilhado e retry apenas na etapa que falhou em ToolFlow; configurações não podem superar a exigência de segurança comprovada. |
+| [ADR-017](adr/ADR-017-human-handoff.md) | Human Handoff | Aceita; 2026-12-05 | Define a estratégia e os limites arquiteturais para encaminhamento a atendimento humano. |
+| [ADR-018](adr/ADR-018-intent-identification-in-decision-engine.md) | Identificação de Intenção no Decision Engine | Aceita; 2026-12-05 | Registra a responsabilidade de identificação de intenção no Decision Engine. |
+| [ADR-019](adr/ADR-019-memory-retrieval-as-pipeline-step.md) | Memory Retrieval as Pipeline Step | Aceita; 2026-12-05 | Define recuperação de memória por PipelineStep. |
+| [ADR-020](adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md) | Retomada de esclarecimentos e pré-validação semântica | Aceita; 2026-12-06 | Define decisões complementares para retomada e validação semântica. |
+| [ADR-021](adr/ADR-021-ai-provider-contract-ownership.md) | Propriedade dos contratos do AI Provider | Aceita; 2026-12-16 | Define a propriedade dos contratos da fronteira `IAIProvider`. |
+| [ADR-022](adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md) | Coordenação entre Orchestrator, ContextBuilder e Pipeline | Aceita; 2026-12-24 | Define a coordenação do fluxo pelo Orchestrator e a responsabilidade sequencial do Pipeline. |
+| [ADR-023](adr/ADR-023-execution-and-response-contracts.md) | Contratos de execução e construção de Response | Aceita; 2026-12-24 | Define Executor, Result, ResponseBuilder e a fronteira de Response com Adapter. |
+
+Os ADRs sem data histórica registrada são identificados como “data não registrada”; nenhuma data foi inferida. O [índice completo de ADRs](adr/README.md) contém a relação atualizada. A relação Business Modules–`Executor` está formalizada na ADR-015; a decisão arquitetural não significa que os módulos ou sua integração já estejam implementados.
+
+## 6. Principais pendências
+
+| Prioridade | Pendência observada | Evidência |
+|---|---|---|
+| Alta | Completar a coordenação do Orchestrator com Executor e ResponseBuilder. | Sem Executor não há `Result`: o `Context` final do Pipeline não tem consumidor e o Orchestrator ainda monta a `Response` provisória, papel que a arquitetura reserva ao ResponseBuilder. |
+| Média | Definir obrigatoriedade e valor padrão de `Result.data`. | [Core Execution Contracts](architecture/09-core-execution-contracts.md#9-pontos-pendentes-de-definição); o campo não foi declarado no código. |
+| Média | Implementar as capacidades previstas em Sprints futuras conforme planejamento e decisões aplicáveis. | AI Provider, Tools, memória, RAG, providers de dados e adapters não estão em `system/src/`. |
+| Média | Implementar a `ToolInvocationPort` e o mecanismo associado. | ADR-013 e ADR-010 aprovam a capacidade, mas registram arquitetura-alvo; não há implementação correspondente em `system/src/`. |
+| Média | Implementar a política compartilhada de retry e definir os detalhes deixados em aberto. | [ADR-016](adr/ADR-016-tool-retry-policy.md) formaliza os critérios; representação de segurança, tipagem de `retryable`, limites/temporização, origem e armazenamento de configuração e resultado após esgotamento permanecem pendentes. |
+| Média | Planejar a implementação do Interaction Lifecycle. | ADR-014 está aceita, mas Lifecycle, armazenamento e contratos conceituais não estão implementados. |
+| Baixa | Decidir se `Message` e `Response` precisam de cobertura automatizada específica. | Não há testes dedicados em `system/tests/`. |
+
+Essas pendências registram lacunas entre a arquitetura, o planejamento e a implementação; não antecipam prioridade de entrega nem alteram o escopo das Sprints.
+
+## 7. Planejamento e próximos marcos
+
+O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): Sprint 1 e Sprint 2 constam como concluídas; Sprints 3 a 15 estão planejadas; nenhuma Sprint consta como em andamento. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
+
+A pergunta **“Sprint 2 — O Pipeline funciona?”** foi retomada, com [evolução registrada em 2026-12-25](sprints/sprint-02-pipeline.md#evolução-posterior--2026-12-25): o Pipeline foi integrado ao Orchestrator e o contrato do ResponseBuilder foi alinhado à ADR-023. O estado histórico da Sprint 2 permanece inalterado.
+
+Este status deve ser revisto quando houver mudança verificável na implementação, no estado de uma Sprint ou nas decisões/documentação arquiteturais.

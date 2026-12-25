@@ -1,10 +1,13 @@
-# Decisão 011
+# ADR-011 — Orquestração baseada em contratos
 
-### Título
+**Status:** Aceita
+**Data:** Não registrada
+
+## Título
 
 Orquestração baseada em contratos
 
-### Contexto
+## Contexto
 
 O Orchestrator é responsável por coordenar o fluxo de execução do Assist Engine, determinando quais componentes participarão do processamento de cada requisição e como eles serão utilizados.
 
@@ -12,7 +15,7 @@ Caso o Orchestrator conheça implementações concretas, ele se tornará forteme
 
 Para preservar a modularidade do sistema, o Orchestrator deve depender apenas de contratos bem definidos, permitindo que diferentes implementações sejam utilizadas sem alterar sua lógica de coordenação.
 
-### Alternativas consideradas
+## Alternativas consideradas
 
 **1. Coordenar utilizando implementações concretas**
 
@@ -26,7 +29,7 @@ Alguns componentes são acessados por contratos, enquanto outros são utilizados
 
 O Orchestrator depende apenas de interfaces e contratos, delegando a resolução das implementações ao mecanismo de composição da aplicação.
 
-### Decisão
+## Decisão
 
 O Assist Engine adotará uma **orquestração baseada em contratos**.
 
@@ -41,11 +44,11 @@ O Orchestrator não deve:
 
 A resolução das implementações será responsabilidade da camada de composição da aplicação, normalmente realizada por meio de um contêiner de injeção de dependências.
 
-Esse princípio aplica-se a todos os componentes coordenados pelo Orchestrator, incluindo Pipeline Steps, Tools, Providers, Engines, Agentes e quaisquer futuras extensões da plataforma.
+Esse princípio aplica-se a todos os componentes coordenados pelo Orchestrator, incluindo PipelineSteps, Tools, Providers, Engines, Agentes e quaisquer futuras extensões da plataforma.
 
-### Consequências
+## Consequências
 
-#### Positivas
+### Positivas
 
 ✔ Redução do acoplamento entre o Orchestrator e os componentes do sistema.
 
@@ -59,10 +62,17 @@ Esse princípio aplica-se a todos os componentes coordenados pelo Orchestrator, 
 
 ✔ Facilidade para incorporar novos componentes ao sistema sem alterações no Orchestrator.
 
-#### Negativas
+### Negativas
 
 ✖ Exige contratos claros e estáveis entre os componentes.
 
 ✖ A configuração da composição da aplicação torna-se parte importante da arquitetura.
 
 ✖ A identificação da implementação concreta utilizada pode exigir apoio das ferramentas de diagnóstico durante a execução.
+
+## Decisões relacionadas
+
+- [ADR-008 — Pipeline composto por PipelineSteps](ADR-008-pipeline-steps.md): define a responsabilidade interna e a composição sequencial do Pipeline.
+- [ADR-015 — Business Modules como estratégias de execução](ADR-015-business-modules-as-executors.md): aplica o contrato geral de execução aos módulos de negócio.
+- [ADR-022 — Coordenação entre Orchestrator, ContextBuilder e Pipeline](ADR-022-orchestrator-contextbuilder-pipeline-coordination.md): detalha a coordenação do fluxo pelo Orchestrator.
+- [ADR-023 — Contratos de execução e construção de Response](ADR-023-execution-and-response-contracts.md): registra os contratos de Executor, Result e ResponseBuilder.

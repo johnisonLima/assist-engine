@@ -1,10 +1,13 @@
-# Decisão 005
+# ADR-005 — Abstração de Provedores de Memória
 
-### Título
+**Status:** Aceita
+**Data:** Não registrada
+
+## Título
 
 Abstração de Provedores de Memória
 
-### Contexto
+## Contexto
 
 O Assist Engine pode necessitar armazenar e recuperar informações durante a execução das requisições, como contexto de conversação, memória de curto prazo, memória persistente, histórico de interações ou outros mecanismos de retenção de dados.
 
@@ -12,7 +15,7 @@ Existem diferentes tecnologias capazes de fornecer essas capacidades, incluindo 
 
 Acoplar o Core a uma tecnologia específica reduziria a flexibilidade da arquitetura e dificultaria a adoção de novas soluções ao longo da evolução do projeto.
 
-### Alternativas consideradas
+## Alternativas consideradas
 
 **1. Utilizar uma única tecnologia de armazenamento**
 
@@ -26,7 +29,7 @@ Cada funcionalidade acessaria diretamente a tecnologia mais adequada ao seu caso
 
 O Core depende apenas de um contrato comum, enquanto diferentes provedores implementam esse contrato utilizando as tecnologias mais adequadas.
 
-### Decisão
+## Decisão
 
 O Assist Engine adotará uma **abstração de provedores de memória**.
 
@@ -38,9 +41,9 @@ Essa abordagem permite utilizar diferentes soluções, como bancos relacionais, 
 
 A seleção do provedor de memória será responsabilidade da configuração da aplicação ou da camada de composição, nunca do Core.
 
-### Consequências
+## Consequências
 
-#### Positivas
+### Positivas
 
 ✔ Independência em relação às tecnologias de armazenamento.
 
@@ -54,7 +57,7 @@ A seleção do provedor de memória será responsabilidade da configuração da 
 
 ✔ Alinhamento com a Arquitetura Hexagonal e o Dependency Inversion Principle (DIP).
 
-#### Negativas
+### Negativas
 
 ✖ Necessidade de manter adaptadores para cada tecnologia suportada.
 

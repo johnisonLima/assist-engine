@@ -4,7 +4,7 @@
 
 **Status:** Estável
 
-**Última atualização:** Julho de 2026
+**Última atualização:** Dezembro de 2026
 
 ---
 
@@ -45,7 +45,7 @@ Toda implementação do Assist Engine deverá respeitar os seguintes princípios
 * Facilidade para testes.
 * Escalabilidade horizontal.
 * Componentes substituíveis por meio de contratos.
-* Cada requisição é atendida por uma única estratégia de execução, escolhida pelo Decision Engine.
+* Cada execução inicial é atendida por uma única estratégia de execução, escolhida pelo Decision Engine; a retomada de esclarecimento reutiliza a estratégia original.
 
 Esses princípios possuem prioridade sobre decisões tecnológicas específicas.
 
@@ -75,7 +75,7 @@ A arquitetura foi projetada para responder às seguintes necessidades:
 * Facilitar a criação de novos módulos de negócio.
 * Permitir integração com bancos de dados, APIs e sistemas externos.
 * Suportar memória conversacional.
-* Integrar mecanismos de Retrieval-Augmented Generation (RAG).
+* Manter a possibilidade futura de integrar mecanismos de Retrieval-Augmented Generation (RAG), cuja integração e responsabilidades serão definidas quando essa capacidade entrar no escopo de implementação.
 * Permitir testes isolados de cada componente.
 * Favorecer manutenção e evolução contínua.
 
@@ -87,7 +87,7 @@ A arquitetura do Assist Engine está organizada em camadas independentes.
 
 Cada camada possui responsabilidades específicas e depende apenas dos contratos definidos pelo Core.
 
-O fluxo geral de processamento ocorre na seguinte ordem:
+Na execução inicial, o fluxo passa pela Application Layer até o Orchestrator, que coordena a construção do contexto, o Pipeline e a execução da estratégia:
 
 ```text
 Communication Layer
@@ -96,31 +96,23 @@ Communication Layer
 Adapter Layer
         │
         ▼
-Pipeline
+Application Layer
         │
         ▼
 Orchestrator
-        │
-        ▼
-Decision Engine
-        │
- ┌──────┼──────────────┐
- │      │              │
- ▼      ▼              ▼
-Rules Intent      AI Engine
- │      │              │
- └──────┴──────┬───────┘
-               ▼
-         Business Modules
-               │
-               ▼
-      Response Builder
-               │
-               ▼
-Communication Layer
+  ├── coordena ContextBuilder → Context inicial
+  ├── coordena Pipeline → PipelineSteps → Context final
+  └── coordena Decision Engine → Executor selecionado → Result → Orchestrator
+Orchestrator → Response Builder → Response → Adapter Layer → Communication Layer
+
+Business Modules (domínios de aplicação que implementam Executor)
 ```
 
+O diagrama representa o fluxo coordenado, não dependências diretas obrigatórias entre todos os participantes. O Pipeline não conhece nem depende do Orchestrator, e os PipelineSteps não precisam conhecê-lo. O Pipeline executa os Steps sequencialmente e propaga cada Context retornado ao Step seguinte. A forma concreta de composição do ContextBuilder permanece pendente.
+
 Cada componente possui responsabilidades específicas descritas nas próximas seções.
+
+A retomada de esclarecimento possui caminho próprio: não reexecuta o Pipeline nem o Decision Engine e reutiliza a estratégia original, conforme [Request Flow](03-request-flow.md) e [ADR-020 — Retomada de esclarecimentos e pré-validação semântica](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md).
 
 ---
 
@@ -158,7 +150,7 @@ Da mesma forma, as respostas produzidas pelo Core serão convertidas novamente p
 
 ## 7.3 Pipeline
 
-O Pipeline representa a sequência de etapas pelas quais toda solicitação deverá passar antes de ser processada.
+O Orchestrator coordena o fluxo que inclui a construção do `Context` inicial pelo ContextBuilder, a execução do Pipeline, o processamento pelo Executor selecionado e a construção da resposta pelo ResponseBuilder, conforme a [ADR-022](../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md). O `Request` e o `Context` permanecem argumentos independentes. O Pipeline executa somente os PipelineSteps em sequência e propaga o `Context` retornado; não depende do Orchestrator. A coordenação não exige dependência direta entre todos os componentes.
 
 Cada etapa possui responsabilidade única e pode ser adicionada, removida ou reorganizada sem modificar os demais componentes.
 
@@ -166,13 +158,13 @@ Exemplos de etapas:
 
 * Autenticação
 * Rate Limiting
-* Construção do Contexto
-* Recuperação da Memória
+* Enriquecimento do Contexto
+* Recuperação da Memória por meio de um PipelineStep especializado, conforme a [ADR-019 — Memory Retrieval as Pipeline Step](../adr/ADR-019-memory-retrieval-as-pipeline-step.md)
 * Logging
 * Observabilidade
 * Validações
 
-O Pipeline não toma decisões de negócio; ele apenas prepara a solicitação para processamento.
+O Pipeline não toma decisões de negócio, não constrói o `Context` inicial e não transforma o `Request`; seus PipelineSteps preparam e enriquecem o `Context`.
 
 ---
 
@@ -190,18 +182,22 @@ Ele apenas organiza o fluxo de processamento.
 
 ## 7.5 Decision Engine
 
-O Decision Engine determina qual estratégia deverá ser utilizada para atender cada solicitação.
+O Decision Engine determina qual estratégia deverá ser utilizada para atender cada solicitação na execução inicial. Como parte dessa decisão, identifica a intenção, analisa as informações disponíveis, avalia as estratégias de execução possíveis e seleciona exatamente uma estratégia de execução e o Executor correspondente. A retomada de esclarecimento não reabre a decisão: reutiliza a estratégia original já selecionada.
+
+A identificação de intenção integra a decisão do Decision Engine e não constitui um componente independente. Os mecanismos permitidos e seus limites estão registrados na [ADR-018 — Identificação de Intenção no Decision Engine](../adr/ADR-018-intent-identification-in-decision-engine.md) e detalhados em [Decision Engine](04-components/06-decision-engine.md).
 
 Entre suas possíveis decisões estão:
 
 * Responder diretamente por regras.
-* Executar uma Tool.
-* Consultar memória.
-* Consultar um mecanismo de RAG.
+* Selecionar o Tool Engine como estratégia de execução.
 * Acionar um modelo de IA.
 * Encaminhar para atendimento humano.
 
+A recuperação de memória ocorre por meio de um PipelineStep especializado, conforme a [ADR-019 — Memory Retrieval as Pipeline Step](../adr/ADR-019-memory-retrieval-as-pipeline-step.md); não constitui uma decisão ou estratégia de execução do Decision Engine. RAG é uma capacidade futura: ainda não há contrato aprovado para sua integração, nem está definida como estratégia selecionável pelo Decision Engine. Sua integração e suas responsabilidades serão discutidas quando essa capacidade entrar no escopo de implementação.
+
 Esse componente é responsável por minimizar chamadas desnecessárias aos modelos de linguagem.
+
+O Decision Engine seleciona a estratégia de execução, não uma Tool individual. Quando a estratégia selecionada é o Tool Engine, esse componente seleciona deterministicamente a Tool ou o ToolFlow e interpreta os `ToolResult` para produzir o `Result` da estratégia. As estratégias de execução permanecem independentes entre si. Os contratos de execução e de resultados estão especificados em [Core Execution Contracts](09-core-execution-contracts.md) e [Tool Result Contract](10-tool-result-contract.md).
 
 ---
 
@@ -213,15 +209,7 @@ Sempre que possível, respostas simples devem ser produzidas sem utilização de
 
 ---
 
-## 7.7 Intent Engine
-
-Responsável por identificar a intenção da solicitação e auxiliar o Decision Engine na escolha da estratégia de processamento.
-
-A identificação de intenção poderá utilizar regras, classificadores ou modelos de IA, conforme a necessidade.
-
----
-
-## 7.8 AI Engine
+## 7.7 AI Engine
 
 Responsável exclusivamente pela comunicação com provedores de Inteligência Artificial.
 
@@ -231,7 +219,7 @@ Toda integração ocorrerá através de contratos definidos pelo Core.
 
 ---
 
-## 7.9 Business Modules
+## 7.8 Business Modules
 
 Representam os domínios específicos das aplicações construídas sobre o Assist Engine.
 
@@ -244,13 +232,11 @@ Exemplos:
 * Atendimento
 * Catálogo de Produtos
 
-O Core não possui conhecimento sobre esses domínios.
-
-Seu papel é apenas coordenar sua execução.
+O Core não possui conhecimento sobre esses domínios. Um Business Module implementa diretamente o contrato `Executor` para poder ser selecionado pelo Decision Engine; o módulo mantém as regras de domínio e produz seu próprio `Result`, enquanto a coordenação permanece no Orchestrator.
 
 ---
 
-## 7.10 Response Builder
+## 7.9 Response Builder
 
 Responsável por transformar o resultado do processamento em uma resposta padronizada.
 

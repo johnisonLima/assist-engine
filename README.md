@@ -145,6 +145,17 @@ Testes
 
 ---
 
+## Documentação do projeto
+
+- [Estado atual, implementação e pendências](docs/project-status.md)
+- [Decisões arquiteturais (ADRs)](docs/adr/README.md)
+- [Visão e documentação da arquitetura](docs/architecture/01-vision.md)
+- [Planejamento e registros das Sprints](docs/sprints/README.md)
+
+As seções de arquitetura e roadmap apresentadas acima são uma visão inicial do projeto. Para distinguir decisões aprovadas, planejamento e funcionalidades implementadas, consulte o status do projeto e os documentos vinculados.
+
+---
+
 ## Objetivo Final
 
 Ao final do projeto, o Assist Engine deverá ser capaz de atuar como uma plataforma completa para desenvolvimento de assistentes inteligentes, permitindo que novos canais de comunicação, modelos de IA e funcionalidades sejam adicionados sem modificar seu núcleo principal.

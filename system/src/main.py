@@ -1,38 +1,24 @@
-from core.domain.message import Message, MessageRole
-from core.domain.context import Context
 from core.application.orchestrator import Orchestrator
+from core.domain.message import Message, MessageRole
+from core.pipeline.context_builder import ContextBuilder
+from core.pipeline.pipeline import Pipeline
 
-message = Message(
-    content="Olá, Assist!",
-    role=MessageRole.USER,
-)
 
-context = Context()
+def main() -> None:
+    orchestrator = Orchestrator(
+        context_builder=ContextBuilder(),
+        pipeline=Pipeline([]),
+    )
 
-orchestrator = Orchestrator()
-
-response = orchestrator.process(
-    message,
-    context,
-)
-
-print(response.content)
-
-def test_orchestrator_processes_message():
     message = Message(
         content="Olá, Assist!",
         role=MessageRole.USER,
     )
 
-    context = Context()
-    orchestrator = Orchestrator()
+    response = orchestrator.process(message)
 
-    response = orchestrator.process(message, context)
+    print(response.content)
 
-    assert response.content == "Mensagem recebida: Olá, Assist!"
 
-try:
-    test_orchestrator_processes_message()
-    print("Test passed!")
-except AssertionError:
-    print("Test failed!")
+if __name__ == "__main__":
+    main()

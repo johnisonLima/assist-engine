@@ -1,6 +1,7 @@
-from core.domain.context import Context
+from core.domain.response import Response
+from core.domain.result import Result
 
 
 class ResponseBuilder:
-    def build(self, context: Context) -> Context:
-        return context
+    def build(self, result: Result) -> Response:
+        return Response(content=result.content)
