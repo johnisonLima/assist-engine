@@ -19,7 +19,7 @@
 
 ---
 
-O status estável refere-se à especificação arquitetural, conforme a [ADR-023 — Contratos de execução e construção de Response](../../adr/ADR-023-execution-and-response-contracts.md). O contrato aprovado é `build(result: Result[T]) -> Response`; o Response Builder utiliza somente `Result.content`. A implementação atual é um placeholder que recebe `Context` e retorna a mesma instância de `Context`.
+O status estável refere-se à especificação arquitetural, conforme a [ADR-023 — Contratos de execução e construção de Response](../../adr/ADR-023-execution-and-response-contracts.md). O contrato aprovado é `build(result: Result[T]) -> Response`; o Response Builder utiliza somente `Result.content`. A implementação atual segue esse contrato, sem o parâmetro genérico `T`, e ainda não está integrada ao Orchestrator, pois não há Executor.
 
 # 1. Objetivo
 

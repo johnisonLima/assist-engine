@@ -1,35 +1,34 @@
+from dataclasses import dataclass
+
 from core.domain.context import Context
 from core.pipeline.context_builder import ContextBuilder
-from core.pipeline.pipeline_step import PipelineStep
 from core.pipeline.pipeline import Pipeline
-from core.pipeline.response_builder import ResponseBuilder
+from core.pipeline.pipeline_step import PipelineStep
 
 
-class ExamplePipelineStep(PipelineStep):
-    def __init__(self, executed: list[str]):
-        self.executed = executed
+@dataclass(frozen=True)
+class EnrichedContext(Context):
+    """Context de teste; não representa campos aprovados do domínio."""
 
+    value: str
+
+
+class EnrichingStep(PipelineStep):
     def execute(self, context: Context) -> Context:
-        self.executed.append("pipeline_step")
+        return EnrichedContext(value="enriched")
+
+
+class PassThroughStep(PipelineStep):
+    def execute(self, context: Context) -> Context:
         return context
 
 
-def test_pipeline_full_flow():
-    executed = []
+def test_built_context_flows_through_pipeline():
+    initial_context = ContextBuilder().build()
 
-    context_builder = ContextBuilder()
-    pipeline = Pipeline(
-        [
-            ExamplePipelineStep(executed),
-        ]
-    )
-    response_builder = ResponseBuilder()
+    final_context = Pipeline(
+        [PassThroughStep(), EnrichingStep(), PassThroughStep()]
+    ).execute(initial_context)
 
-    context = context_builder.build()
-    result = pipeline.execute(context)
-    response = response_builder.build(result)
-
-    assert isinstance(context, Context)
-    assert executed == ["pipeline_step"]
-    assert result is context
-    assert response is context
+    assert final_context == EnrichedContext(value="enriched")
+    assert initial_context == Context()

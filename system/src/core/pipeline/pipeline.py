@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from contextlib import suppress
 
 from core.domain.context import Context
 from core.pipeline.exceptions import PipelineStepError
@@ -8,7 +9,7 @@ from core.pipeline.logging import logger
 
 class Pipeline:
     def __init__(self, steps: Sequence[PipelineStep]):
-        self._steps = steps
+        self._steps = tuple(steps)
 
     def execute(self, context: Context) -> Context:
         current_context = context
@@ -22,12 +23,23 @@ class Pipeline:
             )
 
             try:
-                current_context = step.execute(current_context)
+                returned_context = step.execute(current_context)
+
+                if not isinstance(returned_context, Context):
+                    raise TypeError(
+                        "PipelineStep must return a Context, got "
+                        f"{type(returned_context).__name__}"
+                    )
+
+                current_context = returned_context
             except Exception as exc:
-                logger.exception(
-                    "PipelineStep failed: %s",
-                    step.__class__.__name__,
-                )
+                # Uma falha de logging não pode mascarar a exceção original.
+                with suppress(Exception):
+                    logger.exception(
+                        "PipelineStep failed: %s",
+                        step.__class__.__name__,
+                    )
+
                 raise PipelineStepError(
                     f"PipelineStep '{step.__class__.__name__}' failed"
                 ) from exc

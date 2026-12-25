@@ -19,7 +19,7 @@
 
 ---
 
-O status estável refere-se à especificação arquitetural deste componente. A implementação atual é mínima: recebe `Message` e `Context` e retorna uma confirmação `Response`; ainda não coordena o fluxo arquitetural descrito neste documento.
+O status estável refere-se à especificação arquitetural deste componente. A implementação atual é parcial: recebe `Message`, coordena ContextBuilder e Pipeline e retorna uma confirmação `Response` provisória; ainda não coordena Decision Engine, Executor e ResponseBuilder.
 
 # 1. Objetivo
 

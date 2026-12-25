@@ -1,6 +1,6 @@
 # Core Execution Contracts
 
-**Status:** Contratos arquiteturais aprovados; implementação pendente  
+**Status:** Contratos arquiteturais aprovados; implementação parcial (seção 8)  
 **Escopo:** contratos de execução e resultados do Core
 
 As decisões de Executor, Result, ResponseBuilder e da fronteira com Response estão formalizadas na [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md). Este documento detalha os contratos e identifica separadamente os pontos pendentes.
@@ -178,7 +178,7 @@ O contrato de saída da Application Layer transporta duas categorias distintas: 
 
 ## 8. Arquitetura-alvo e implementação
 
-As definições deste documento formalizam contratos arquiteturais aprovados; não afirmam implementação existente.
+As definições deste documento formalizam contratos arquiteturais aprovados; não afirmam implementação existente além do estado indicado na tabela.
 
 | Elemento | Estado observado no repositório |
 |---|---|
@@ -186,9 +186,9 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 | Request | Não implementado como modelo do Core. |
 | Context | Implementado como objeto imutável vazio, sem campos concretos. |
 | ContextBuilder | Implementado; sua implementação atual cria um Context vazio e não realiza a composição arquitetural de informações fornecidas. |
-| `Result[T]` e suas variantes | Não implementados. |
+| `Result[T]` e suas variantes | Implementação mínima: `content` nas quatro variantes e `code` em `ControlledFailureResult`. `data` e o parâmetro genérico `T` não foram implementados, pois a definição de `data` está pendente. |
 | Response | Implementada; valida que `content` não seja vazio. |
-| ResponseBuilder | Implementação placeholder; recebe e retorna `Context`, divergindo do contrato arquitetural que recebe `Result` e produz `Response`. |
+| ResponseBuilder | Implementado conforme o contrato; ainda não integrado ao Orchestrator, pois não há Executor. |
 | Executor Decorator, Typed Observer e Interaction Lifecycle | Não implementados. |
 | Capacidade de pré-validação semântica | Não implementada; contrato conceitual definido na ADR-020. |
 | Estado durável de continuidade e Composition Catalog | Não implementados; responsabilidades conceituais da Application Layer e da composição. |

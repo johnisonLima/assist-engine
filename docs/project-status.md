@@ -1,6 +1,6 @@
 # Estado do Projeto — Assist Engine
 
-**Última atualização:** 2026-12-24
+**Última atualização:** 2026-12-25
 **Escopo:** resumo do estado verificável no repositório nesta data. Para decisões e contratos completos, consulte as ADRs e a documentação arquitetural.
 
 ## 1. Visão geral
@@ -27,22 +27,23 @@ Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/test
 |---|---|---|
 | `Message` e `Response` | Implementados | Modelos imutáveis com conteúdo, papel (em `Message`) e UUID; rejeitam conteúdo vazio ou composto apenas por espaços. |
 | `Context` | Implementado, mínimo | Dataclass imutável sem campos, conforme a ADR-012. |
-| `Orchestrator` | Implementado, mínimo | Recebe `Message` e `Context` e retorna uma confirmação textual; não coordena o fluxo amplo definido na arquitetura. |
+| `Orchestrator` | Implementado, parcial | Recebe `Message`, coordena ContextBuilder e Pipeline (injetados no construtor) e retorna uma confirmação textual provisória. Não coordena Decision Engine, Executor nem ResponseBuilder. |
 | Pipeline e `PipelineStep` | Implementados, iniciais | Executa etapas em sequência, propaga `Context` e converte falhas em `PipelineStepError`. Não há etapa concreta em `system/src/`; exemplos são usados nos testes. |
 | `ContextBuilder` | Implementado, mínimo | Cria um `Context` vazio. |
-| `ResponseBuilder` | Implementado como placeholder | Recebe e retorna `Context`; a arquitetura define construção de `Response` a partir de `Result`. |
+| `Result` e variantes | Implementados, mínimos | `SuccessResult`, `NegativeResult`, `NeedsInputResult` e `ControlledFailureResult`, imutáveis, com `content` não vazio e `code` obrigatório na última. `data` não foi declarado porque sua definição está pendente. |
+| `ResponseBuilder` | Implementado, não integrado | Recebe `Result` e produz `Response` somente a partir de `content`, conforme a ADR-023. O Orchestrator ainda não o utiliza, pois não há Executor que produza `Result`. |
 | Logging e exceções do Pipeline | Implementados | O Pipeline registra início, execução, falha e conclusão; expõe `PipelineError` e `PipelineStepError`. |
-| `system/src/main.py` | Demonstrativo | Exercita o Orchestrator e inclui uma verificação manual no arquivo de produção. |
+| `system/src/main.py` | Demonstrativo | Compõe ContextBuilder, Pipeline sem etapas e Orchestrator e processa uma mensagem. |
 
-As definições arquiteturais de `Request`, `Executor`, `Result` e `ToolResult` ainda não possuem implementação concreta em `system/src/`.
+As definições arquiteturais de `Request`, `Executor` e `ToolResult` ainda não possuem implementação concreta em `system/src/`.
 
 Não há implementação em `system/src/` de Communication/Adapter Layer, Decision Engine, Rule Engine, Tools/Tool Engine, AI Engine/provedores, memória, RAG, Business Modules, FastAPI ou Interaction Lifecycle. A existência de decisões arquiteturais para essas capacidades não significa que tenham sido implementadas.
 
 ## 4. Testes e validação
 
-Os testes automatizados estão em `system/tests/` e cobrem o `ContextBuilder`, a execução sequencial do Pipeline, propagação de contexto, interrupção e encapsulamento de falhas, além de um fluxo de integração com etapas de teste. Não há testes específicos para Domain ou Application/Orchestrator; a verificação deste último em `system/src/main.py` é manual, não um teste pytest organizado em `system/tests/`.
+Os testes automatizados estão em `system/tests/` e cobrem o `ContextBuilder`, a execução sequencial do Pipeline, propagação de contexto, interrupção, registro e encapsulamento de falhas, `Result`, `ResponseBuilder`, a imutabilidade do `Context` e a coordenação de ContextBuilder e Pipeline pelo Orchestrator. Não há testes específicos para `Message` e `Response`.
 
-Este documento não registra resultado recente de execução de pytest nem métrica de cobertura. Portanto, não declara a suíte aprovada nem cobertura percentual.
+Em 2026-12-25, a suíte completa foi executada com `system/src` no `PYTHONPATH`: 41 testes aprovados, nenhum reprovado. Não há métrica de cobertura percentual.
 
 ## 5. ADRs
 
@@ -80,14 +81,13 @@ Os ADRs sem data histórica registrada são identificados como “data não regi
 
 | Prioridade | Pendência observada | Evidência |
 |---|---|---|
-| Alta | Alinhar o contrato de `ResponseBuilder` entre código e arquitetura. | O código retorna `Context`; a arquitetura define entrada `Result` e saída `Response`. |
-| Alta | Evoluir o Orchestrator e a coordenação por contratos. | A implementação apenas monta uma confirmação; não integra Pipeline nem fluxo de execução amplo. |
+| Alta | Completar a coordenação do Orchestrator com Executor e ResponseBuilder. | Sem Executor não há `Result`: o `Context` final do Pipeline não tem consumidor e o Orchestrator ainda monta a `Response` provisória, papel que a arquitetura reserva ao ResponseBuilder. |
+| Média | Definir obrigatoriedade e valor padrão de `Result.data`. | [Core Execution Contracts](architecture/09-core-execution-contracts.md#9-pontos-pendentes-de-definição); o campo não foi declarado no código. |
 | Média | Implementar as capacidades previstas em Sprints futuras conforme planejamento e decisões aplicáveis. | AI Provider, Tools, memória, RAG, providers de dados e adapters não estão em `system/src/`. |
 | Média | Implementar a `ToolInvocationPort` e o mecanismo associado. | ADR-013 e ADR-010 aprovam a capacidade, mas registram arquitetura-alvo; não há implementação correspondente em `system/src/`. |
 | Média | Implementar a política compartilhada de retry e definir os detalhes deixados em aberto. | [ADR-016](adr/ADR-016-tool-retry-policy.md) formaliza os critérios; representação de segurança, tipagem de `retryable`, limites/temporização, origem e armazenamento de configuração e resultado após esgotamento permanecem pendentes. |
 | Média | Planejar a implementação do Interaction Lifecycle. | ADR-014 está aceita, mas Lifecycle, armazenamento e contratos conceituais não estão implementados. |
-| Média | Decidir se Domain e Application precisam de cobertura automatizada específica. | Não há testes correspondentes em `system/tests/`; a verificação manual do Orchestrator está em `system/src/main.py`. |
-| Baixa | Remover ou realocar a verificação manual de teste do entry point. | `system/src/main.py` define e executa `test_orchestrator_processes_message()`. |
+| Baixa | Decidir se `Message` e `Response` precisam de cobertura automatizada específica. | Não há testes dedicados em `system/tests/`. |
 
 Essas pendências registram lacunas entre a arquitetura, o planejamento e a implementação; não antecipam prioridade de entrega nem alteram o escopo das Sprints.
 
@@ -95,6 +95,6 @@ Essas pendências registram lacunas entre a arquitetura, o planejamento e a impl
 
 O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): Sprint 1 e Sprint 2 constam como concluídas; Sprints 3 a 15 estão planejadas; nenhuma Sprint consta como em andamento. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
 
-**Próxima atividade prevista:** retomar a pergunta **“Sprint 2 — O Pipeline funciona?”** para acompanhar a evolução das limitações registradas no [resultado da Sprint 2](sprints/sprint-02-pipeline.md), especialmente a integração do Pipeline com o Orchestrator e o contrato do ResponseBuilder. Esta indicação não altera o estado histórico da Sprint 2 para em andamento nem registra trabalho ainda não realizado.
+A pergunta **“Sprint 2 — O Pipeline funciona?”** foi retomada, com [evolução registrada em 2026-12-25](sprints/sprint-02-pipeline.md#evolução-posterior--2026-12-25): o Pipeline foi integrado ao Orchestrator e o contrato do ResponseBuilder foi alinhado à ADR-023. O estado histórico da Sprint 2 permanece inalterado.
 
 Este status deve ser revisto quando houver mudança verificável na implementação, no estado de uma Sprint ou nas decisões/documentação arquiteturais.
