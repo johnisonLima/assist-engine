@@ -193,13 +193,14 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 
 | Elemento | Estado observado no repositório |
 |---|---|
-| Executor e contrato geral de execução | Não implementados no código; a arquitetura aprovada inclui Business Modules entre os implementadores diretos. |
-| Request | Não implementado como modelo do Core. |
+| Executor e contrato geral de execução | Contrato assíncrono implementado; o AI Engine é o único Executor concreto. |
+| Seleção de Executor | Contrato `IDecisionEngine` implementado; não há Decision Engine concreto. |
+| Request | Implementado com `message` e `interaction_id`, conforme a seção 2. |
 | Context | Implementado como objeto imutável vazio, sem campos concretos. |
 | ContextBuilder | Implementado; sua implementação atual cria um Context vazio e não realiza a composição arquitetural de informações fornecidas. |
 | `Result[T]` e suas variantes | Implementação mínima: `content` nas quatro variantes e `code` em `ControlledFailureResult`. `data` e o parâmetro genérico `T` não foram implementados, pois a definição de `data` está pendente. |
 | Response | Implementada; valida que `content` não seja vazio. |
-| ResponseBuilder | Implementado conforme o contrato; ainda não integrado ao Orchestrator, pois não há Executor. |
+| ResponseBuilder | Implementado conforme o contrato e integrado ao Orchestrator. |
 | Executor Decorator, Typed Observer e Interaction Lifecycle | Não implementados. |
 | Capacidade de pré-validação semântica | Não implementada; contrato conceitual definido na ADR-020. |
 | Estado durável de continuidade e Composition Catalog | Não implementados; responsabilidades conceituais da Application Layer e da composição. |

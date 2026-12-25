@@ -1,6 +1,6 @@
 # AI Provider Contracts
 
-**Status:** Contratos aprovados para a primeira implementação textual; implementação pendente
+**Status:** Contratos aprovados para a primeira implementação textual; implementados em `system/src/core/ai/`
 **Escopo:** fronteira agnóstica a providers do `IAIProvider` no Core
 
 Este é o documento normativo para `AIProviderRequest`, `AIProviderResponse` e as exceções da fronteira `IAIProvider`. A propriedade dos contratos foi estabelecida pela [ADR-021](../adr/ADR-021-ai-provider-contract-ownership.md). A interpretação de resposta e conversão para `Result` são responsabilidades do AI Engine, conforme [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md).
@@ -94,7 +94,7 @@ O AI Engine captura apenas as categorias específicas enumeradas, não a base ge
 - Sem `temperature`, `top_p`, `max_output_tokens` ou `stop_sequences` no contrato comum.
 - Modelo, credenciais e configurações próprias da OpenAI pertencem à configuração do Adapter; segredos não pertencem ao Core.
 - O Adapter não aceita silenciosamente parâmetros ou conteúdo fora do contrato.
-- Esses limites descrevem a primeira implementação prevista; este documento não afirma que qualquer parte já esteja implementada.
+- Esses limites descrevem a primeira implementação. O estado de cada componente está em [Estado do Projeto](../project-status.md).
 
 ## Referências
 

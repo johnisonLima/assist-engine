@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 e 2 estão concluídas; as Sprints 3 a 15 estão planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 3 estão concluídas; as Sprints 4 a 15 estão planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -23,7 +23,7 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 3 — AI Provider
 
-- **Estado:** Planejada
+- **Estado:** Concluída
 - **Pergunta:** O AI Engine consegue executar assincronamente uma requisição como Executor, usando um provider injetado e integrando seu `Result` ao fluxo coordenado pelo Orchestrator?
 - **Missões:**
   1. Consolidação dos contratos e semântica do AI Engine: request e response textuais, validações, conversão para `Result`, tratamento de erros, modelo assíncrono e limites da primeira implementação.
@@ -149,5 +149,6 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 - [Sprint 1 — Core](sprint-01-core.md)
 - [Sprint 2 — Pipeline](sprint-02-pipeline.md)
+- [Sprint 3 — AI Provider](sprint-03-ai-provider.md)
 
 Os arquivos individuais registram o escopo e o resultado observado das Sprints concluídas. Este planejamento deve ser atualizado quando o estado das Sprints mudar; novas Sprints só devem receber registros individuais quando forem concluídas.

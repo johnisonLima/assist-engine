@@ -19,7 +19,7 @@
 
 ---
 
-O status estável refere-se à especificação arquitetural deste componente. A implementação atual é parcial: recebe `Message`, coordena ContextBuilder e Pipeline e retorna uma confirmação `Response` provisória; ainda não coordena Decision Engine, Executor e ResponseBuilder.
+O status estável refere-se à especificação arquitetural deste componente. A implementação atual cobre a execução inicial por contratos; a retomada de esclarecimento, a observabilidade e um Decision Engine concreto ainda não estão implementados.
 
 Conforme a [ADR-024](../../adr/ADR-024-async-core-execution.md), a coordenação do Orchestrator é assíncrona para aguardar o Executor. ContextBuilder, Pipeline, Decision Engine e ResponseBuilder permanecem síncronos; sua participação não introduz concorrência nem paralelismo.
 
