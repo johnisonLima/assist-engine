@@ -145,6 +145,39 @@ Testes
 
 ---
 
+## Execução e testes
+
+Requer Python 3.10 ou superior. A partir de `system/`, em um ambiente virtual:
+
+```bash
+pip install -e ".[dev]"
+```
+
+```bash
+pytest
+```
+
+A suíte não acessa a rede nem exige credenciais.
+
+### Provider OpenAI
+
+O Adapter OpenAI é configurado por variáveis de ambiente, sem valores padrão:
+
+| Variável | Descrição |
+|---|---|
+| `OPENAI_API_KEY` | Credencial da API. Nunca a registre no repositório. |
+| `OPENAI_MODEL` | Modelo utilizado, disponível para a conta na API Chat Completions. |
+
+O fluxo completo com a OpenAI é executado por um teste opcional, que faz uma chamada real e pode gerar custo. Com as duas variáveis definidas no ambiente:
+
+```bash
+ASSIST_ENGINE_LIVE_TESTS=1 pytest -s tests/integration/test_ai_flow.py -k live
+```
+
+O teste usa um seletor de Executor simulado. `src/main.py` ainda não processa mensagens, pois o Decision Engine não está implementado.
+
+---
+
 ## Documentação do projeto
 
 - [Estado atual, implementação e pendências](docs/project-status.md)

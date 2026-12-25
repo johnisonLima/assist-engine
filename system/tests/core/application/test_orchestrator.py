@@ -1,31 +1,83 @@
+import asyncio
 import logging
+from dataclasses import dataclass
 
 import pytest
 
+from core.application.decision_engine import IDecisionEngine
+from core.application.executor import Executor
 from core.application.orchestrator import Orchestrator
 from core.domain.context import Context
 from core.domain.message import Message, MessageRole
+from core.domain.request import Request
+from core.domain.response import Response
+from core.domain.result import ControlledFailureResult, Result, SuccessResult
 from core.pipeline.context_builder import ContextBuilder
 from core.pipeline.exceptions import PipelineStepError
 from core.pipeline.pipeline import Pipeline
 from core.pipeline.pipeline_step import PipelineStep
+from core.pipeline.response_builder import ResponseBuilder
 
 
-class StubContextBuilder(ContextBuilder):
-    def __init__(self, context: Context) -> None:
-        self.context = context
+@dataclass(frozen=True)
+class NamedContext(Context):
+    """Permite distinguir o Context inicial do final sem depender de campos."""
 
-    def build(self) -> Context:
-        return self.context
+    name: str
 
 
-class RecordingStep(PipelineStep):
-    def __init__(self) -> None:
-        self.received: list[Context] = []
+class Recorder:
+    """Dependências controladas que registram a ordem e os argumentos recebidos."""
 
-    def execute(self, context: Context) -> Context:
-        self.received.append(context)
-        return context
+    def __init__(self, result: Result | Exception) -> None:
+        self.calls: list[tuple[object, ...]] = []
+        self.result = result
+        self.initial = NamedContext("inicial")
+        self.final = NamedContext("final")
+        recorder = self
+
+        class StubContextBuilder(ContextBuilder):
+            def build(self) -> Context:
+                recorder.calls.append(("build_context",))
+                return recorder.initial
+
+        class EnrichingStep(PipelineStep):
+            def execute(self, context: Context) -> Context:
+                recorder.calls.append(("pipeline", context))
+                return recorder.final
+
+        class StubExecutor(Executor):
+            async def execute(self, request: Request, context: Context) -> Result:
+                recorder.calls.append(("execute", request, context))
+                await asyncio.sleep(0)
+                recorder.calls.append(("executed",))
+                if isinstance(recorder.result, Exception):
+                    raise recorder.result
+                return recorder.result
+
+        class StubDecisionEngine(IDecisionEngine):
+            def select_executor(self, request: Request, context: Context) -> Executor:
+                recorder.calls.append(("select", request, context))
+                return StubExecutor()
+
+        class RecordingResponseBuilder(ResponseBuilder):
+            def build(self, result: Result) -> Response:
+                recorder.calls.append(("build_response", result))
+                return super().build(result)
+
+        self.steps: list[PipelineStep] = [EnrichingStep()]
+        self.context_builder = StubContextBuilder()
+        self.decision_engine = StubDecisionEngine()
+        self.response_builder = RecordingResponseBuilder()
+
+    def process(self, request: Request) -> Response:
+        orchestrator = Orchestrator(
+            context_builder=self.context_builder,
+            pipeline=Pipeline(self.steps),
+            decision_engine=self.decision_engine,
+            response_builder=self.response_builder,
+        )
+        return asyncio.run(orchestrator.process(request))
 
 
 class FailingStep(PipelineStep):
@@ -34,36 +86,54 @@ class FailingStep(PipelineStep):
 
 
 @pytest.fixture
-def message() -> Message:
-    return Message(content="Olá, Assist!", role=MessageRole.USER)
+def request_() -> Request:
+    return Request(message=Message(content="Olá, Assist!", role=MessageRole.USER))
 
 
-def test_orchestrator_processes_message(message):
-    orchestrator = Orchestrator(ContextBuilder(), Pipeline([]))
+def test_orchestrator_coordinates_components_in_order(request_):
+    result = SuccessResult(content="Resposta")
+    recorder = Recorder(result)
 
-    response = orchestrator.process(message)
+    response = recorder.process(request_)
 
-    assert response.content == "Mensagem recebida: Olá, Assist!"
+    assert response.content == "Resposta"
+    assert recorder.calls == [
+        ("build_context",),
+        ("pipeline", recorder.initial),
+        ("select", request_, recorder.final),
+        ("execute", request_, recorder.final),
+        ("executed",),
+        ("build_response", result),
+    ]
 
 
-def test_orchestrator_runs_pipeline_on_built_context(message):
-    context = Context()
-    step = RecordingStep()
-    orchestrator = Orchestrator(StubContextBuilder(context), Pipeline([step]))
+def test_orchestrator_does_not_interpret_result_variant(request_):
+    recorder = Recorder(ControlledFailureResult(content="Falha", code="known"))
 
-    orchestrator.process(message)
+    assert recorder.process(request_).content == "Falha"
 
-    assert len(step.received) == 1
-    assert step.received[0] is context
+
+def test_orchestrator_propagates_unexpected_executor_failure(request_):
+    error = RuntimeError("inesperado")
+    recorder = Recorder(error)
+
+    with pytest.raises(RuntimeError) as raised:
+        recorder.process(request_)
+
+    assert raised.value is error
+    assert recorder.calls[-1] == ("executed",)
 
 
 def test_orchestrator_propagates_pipeline_failure_without_logging_again(
-    message, caplog
+    request_, caplog
 ):
-    orchestrator = Orchestrator(ContextBuilder(), Pipeline([FailingStep()]))
+    recorder = Recorder(SuccessResult(content="Resposta"))
+    recorder.steps = [FailingStep()]
 
     with pytest.raises(PipelineStepError) as error:
-        orchestrator.process(message)
+        recorder.process(request_)
 
     assert isinstance(error.value.__cause__, ValueError)
     assert len([r for r in caplog.records if r.levelno >= logging.ERROR]) == 1
+    # Sem Context final não há seleção nem execução.
+    assert recorder.calls == [("build_context",)]

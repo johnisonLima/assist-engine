@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 e 2 estão concluídas; as Sprints 3 a 15 estão planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 3 estão concluídas; as Sprints 4 a 15 estão planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -23,10 +23,34 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 3 — AI Provider
 
-- **Estado:** Planejada
-- **Pergunta:** O AI Engine consegue atender uma requisição selecionada pelo Decision Engine usando um provedor de IA?
-- **Missões:** AI Engine como implementação de `Executor`; contrato `IAIProvider` (`generate(request: AIProviderRequest) -> AIProviderResponse`), conforme [AI Provider Contracts](../architecture/11-ai-provider-contracts.md); Adapter do provedor OpenAI; seleção, instanciação e injeção do Adapter pelo Composition Root; integração do AI Engine ao fluxo coordenado pelo Orchestrator; testes básicos.
-- **Entrega esperada:** AI Engine executa uma requisição selecionada pelo Decision Engine por meio do `IAIProvider` injetado pelo Composition Root e retorna `Result`.
+- **Estado:** Concluída
+- **Pergunta:** O AI Engine consegue executar assincronamente uma requisição como Executor, usando um provider injetado e integrando seu `Result` ao fluxo coordenado pelo Orchestrator?
+- **Missões:**
+  1. Consolidação dos contratos e semântica do AI Engine: request e response textuais, validações, conversão para `Result`, tratamento de erros, modelo assíncrono e limites da primeira implementação.
+  2. AI Engine como implementação assíncrona de `Executor`.
+  3. Contrato assíncrono de `IAIProvider`, com `async def generate(request: AIProviderRequest) -> AIProviderResponse`, conforme [AI Provider Contracts](../architecture/11-ai-provider-contracts.md).
+  4. Adapter do provider OpenAI usando o SDK assíncrono.
+  5. Seleção, instanciação e injeção do Adapter pelo Composition Root.
+  6. Evolução de `async process(request: Request) -> Response`: integrar ContextBuilder e Pipeline síncronos, chamar o contrato síncrono `select_executor(request, context) -> Executor`, aguardar o Executor, encaminhar `Result` ao ResponseBuilder síncrono e retornar `Response`. Nos testes, um substituto do contrato de seleção retorna o AI Engine enquanto o Decision Engine real não estiver implementado.
+  7. ResponseBuilder síncrono recebendo `Result` e produzindo `Response`.
+- **Entrega esperada:** O AI Engine executa uma requisição como Executor assíncrono, utilizando um `IAIProvider` injetado pelo Composition Root, converte a resposta normalizada do provider em `Result` e integra-se ao fluxo de execução assíncrono coordenado pelo Orchestrator.
+
+#### Rastreabilidade das decisões da Sprint 3
+
+| ID | Decisão consolidada | Fonte normativa | ADR relacionada | Situação |
+|---|---|---|---|---|
+| D1 | AI Engine converte `AIProviderResponse` em `Result`; `COMPLETED` gera sucesso somente quando `content` não é `None` e `content.strip()` não é vazio. | [AI Engine](../architecture/04-components/09-ai-engine.md) | [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Consolidada |
+| D2 | Não criar `Interpretation` nem `InterpretationPolicy` obrigatória nesta Sprint. | [AI Engine](../architecture/04-components/09-ai-engine.md) | [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Consolidada |
+| D3 | Não criar `AIGenerationData` nem preencher artificialmente `Result.data`. | [AI Engine](../architecture/04-components/09-ai-engine.md) | [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Consolidada |
+| D4 | `AIProviderRequest` é textual, baseado em sequência não vazia de mensagens `user`/`assistant`; o AI Engine projeta somente `Request.message`. | [AI Provider Contracts](../architecture/11-ai-provider-contracts.md) | — | Consolidada |
+| D5 | `AIProviderResponse` normaliza texto opcional e motivo de encerramento; é distinta de `Result`. | [AI Provider Contracts](../architecture/11-ai-provider-contracts.md) | [ADR-021](../adr/ADR-021-ai-provider-contract-ownership.md), [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Consolidada |
+| D6 | Primeira implementação suporta somente texto; conteúdo não textual é rejeitado explicitamente. | [AI Provider Contracts](../architecture/11-ai-provider-contracts.md) | [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Consolidada |
+| D7 | Não incluir parâmetros comuns de geração (`temperature`, `top_p`, `max_output_tokens`, `stop_sequences`) nesta Sprint. | [AI Provider Contracts](../architecture/11-ai-provider-contracts.md) | — | Consolidada |
+| D8 | Uma geração completa por execução; sem streaming, múltiplas gerações ou fallback. | [AI Provider Contracts](../architecture/11-ai-provider-contracts.md) | — | Consolidada |
+| D9 | Adapter traduz erros conhecidos para exceções do contrato; AI Engine converte categorias conhecidas em falha controlada e propaga exceções inesperadas. | [AI Provider Contracts](../architecture/11-ai-provider-contracts.md) | [ADR-023](../adr/ADR-023-execution-and-response-contracts.md), [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Consolidada |
+| D10 | Integração mínima via Orchestrator; seleção simulada nos testes pelo mesmo contrato enquanto o Decision Engine real não estiver implementado. | [Orchestrator](../architecture/04-components/05-orchestrator.md) | [ADR-026](../adr/ADR-026-executor-selection-contract.md) | Consolidada |
+| D11 | `Executor.execute`, `Orchestrator.process` e `IAIProvider.generate` são assíncronos; seleção, ContextBuilder, Pipeline e ResponseBuilder permanecem síncronos e sequenciais. | [Core Execution Contracts](../architecture/09-core-execution-contracts.md), [AI Provider Contracts](../architecture/11-ai-provider-contracts.md) | [ADR-024](../adr/ADR-024-async-core-execution.md) | Consolidada |
+| D12 | Validar mensagens e resposta; provider, modelo, credenciais e configuração específica ficam no Adapter, sem defaults comuns inventados. | [AI Provider Contracts](../architecture/11-ai-provider-contracts.md) | — | Consolidada |
 
 ### Sprint 4 — Tool Engine
 
@@ -125,5 +149,6 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 - [Sprint 1 — Core](sprint-01-core.md)
 - [Sprint 2 — Pipeline](sprint-02-pipeline.md)
+- [Sprint 3 — AI Provider](sprint-03-ai-provider.md)
 
 Os arquivos individuais registram o escopo e o resultado observado das Sprints concluídas. Este planejamento deve ser atualizado quando o estado das Sprints mudar; novas Sprints só devem receber registros individuais quando forem concluídas.

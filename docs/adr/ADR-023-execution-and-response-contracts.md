@@ -1,7 +1,9 @@
 # ADR-023 — Contratos de execução e construção de Response
 
-**Status:** Aceita
+**Status:** Aceita; assinatura de Executor parcialmente substituída pela ADR-024
 **Data:** 2026-12-24
+
+**Evolução:** A assinatura síncrona de Executor descrita neste registro foi substituída pela assinatura assíncrona da [ADR-024](ADR-024-async-core-execution.md). As decisões de `Result`, ResponseBuilder e Response permanecem vigentes. A assinatura abaixo registra a decisão original e deve ser lida com essa evolução.
 
 ## Contexto
 

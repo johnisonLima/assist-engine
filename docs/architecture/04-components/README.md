@@ -78,7 +78,7 @@ Result --> D
 D --> J[Response Builder]
 ```
 
-Rule Engine, Tool Engine, AI Engine, Business Modules e Human Handoff implementam diretamente `Executor`. O Decision Engine seleciona uma estratégia por esse contrato, e o Orchestrator coordena sua execução sem depender diretamente das implementações. O Pipeline executa os PipelineSteps em sequência e propaga o `Context` retornado. As setas tracejadas indicam coordenação ou fluxo de dados, não uma dependência do Pipeline em relação ao Orchestrator. A forma concreta de composição do ContextBuilder permanece pendente.
+Rule Engine, Tool Engine, AI Engine, Business Modules e Human Handoff implementam diretamente `Executor`. O Decision Engine seleciona uma estratégia por esse contrato, e o Orchestrator coordena assincronamente sua execução sem depender diretamente das implementações. A sequência é serial. O Pipeline executa os PipelineSteps em sequência e propaga o `Context` retornado; Decision Engine, Pipeline e ResponseBuilder permanecem síncronos. As setas tracejadas indicam coordenação ou fluxo de dados, não uma dependência do Pipeline em relação ao Orchestrator. A forma concreta de composição do ContextBuilder permanece pendente, conforme a [ADR-024](../../adr/ADR-024-async-core-execution.md).
 
 Essa organização permite localizar os componentes pela sequência geral do processamento, sem afirmar que todos já estejam integrados ou implementados.
 

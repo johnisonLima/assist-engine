@@ -26,6 +26,9 @@ Este índice lista as decisões arquiteturais registradas. Os ADRs descrevem dec
 | [ADR-020](ADR-020-clarification-resumption-and-semantic-prevalidation.md) | Retomada de esclarecimentos e pré-validação semântica | Aceita | 2026-12-06 |
 | [ADR-021](ADR-021-ai-provider-contract-ownership.md) | Propriedade dos contratos do AI Provider | Aceita | 2026-12-16 |
 | [ADR-022](ADR-022-orchestrator-contextbuilder-pipeline-coordination.md) | Coordenação entre Orchestrator, ContextBuilder e Pipeline | Aceita | 2026-12-24 |
-| [ADR-023](ADR-023-execution-and-response-contracts.md) | Contratos de execução e construção de Response | Aceita | 2026-12-24 |
+| [ADR-023](ADR-023-execution-and-response-contracts.md) | Contratos de execução e construção de Response | Aceita; assinatura de Executor parcialmente substituída pela ADR-024 | 2026-12-24 |
+| [ADR-024](ADR-024-async-core-execution.md) | Modelo de execução assíncrona do Core | Aceita | 2026-12-25 |
+| [ADR-025](ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Interpretação de respostas e falhas do AI Provider | Aceita | 2026-12-25 |
+| [ADR-026](ADR-026-executor-selection-contract.md) | Contrato de seleção de Executor | Aceita | 2026-12-25 |
 
 As datas indicadas como não registradas não foram recuperadas dos documentos existentes e não foram inferidas.

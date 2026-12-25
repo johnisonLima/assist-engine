@@ -7,9 +7,13 @@ name = "assist-engine"
 version = "0.1.0"
 description = "Core engine for Assist Engine"
 requires-python = ">=3.10"
+dependencies = [
+    "openai>=3.76,<4",
+]
 
 [project.optional-dependencies]
 dev = [
+    "httpx2",
     "pytest",
 ]
 

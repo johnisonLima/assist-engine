@@ -127,7 +127,7 @@ O Human Handoff não conhece detalhes de implementação, métodos, assinaturas,
 
 O Human Handoff deve:
 
-* implementar diretamente `Executor` com `execute(request: Request, context: Context) -> Result`;
+* implementar diretamente `Executor` com `async execute(request: Request, context: Context) -> Result`;
 * produzir `Result` conforme as semânticas existentes, sem criar variante própria de resultado;
 * consumir diretamente as três portas apenas por seus contratos, sem conhecer implementações concretas;
 * coordenar diretamente o uso de `HandoffReferencePort` na transferência, sem delegar essa coordenação à integração do canal ou à Application Layer;

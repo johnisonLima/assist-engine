@@ -31,7 +31,7 @@ O AI Engine representa a capacidade de processamento de linguagem natural da arq
 
 # 2. Papel na Arquitetura
 
-O AI Engine é um dos executores disponíveis ao Decision Engine.
+O AI Engine é um dos executores disponíveis ao Decision Engine e implementa o contrato assíncrono `Executor` definido pela [ADR-024](../../adr/ADR-024-async-core-execution.md).
 
 ```mermaid
 flowchart LR
@@ -49,9 +49,9 @@ AIEngine --> Result[Result]
 Result --> Orchestrator
 ```
 
-Quando selecionado, o AI Engine constrói `AIProviderRequest` e utiliza exclusivamente o contrato `IAIProvider`. O Adapter implementa esse contrato e encapsula o SDK e os detalhes do provedor externo. O Composition Root seleciona, instancia e injeta o Adapter configurado. O AI Engine devolve o resultado ao Orchestrator sem conhecer o Adapter ou o provedor concreto.
+Quando selecionado, o AI Engine constrói `AIProviderRequest`, aguarda a chamada assíncrona ao contrato `IAIProvider` e recebe `AIProviderResponse`. Em seguida, interpreta a resposta normalizada e a converte em `Result`, conforme a [ADR-025](../../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md). O Adapter implementa esse contrato e encapsula o SDK e os detalhes do provedor externo. O Composition Root seleciona, instancia e injeta o Adapter configurado. O AI Engine devolve `Result` ao Orchestrator sem conhecer o Adapter ou o provedor concreto.
 
-`AIProviderRequest` e `AIProviderResponse` pertencem à fronteira `IAIProvider`; sua definição normativa está em [AI Provider Contracts](../11-ai-provider-contracts.md). O AI Engine constrói a requisição, `IAIProvider` a recebe e retorna a resposta, e o Adapter implementador traduz os contratos para o provedor externo. Esses contratos não são sinônimos de `Request`, `Context` ou `Result`. A relação entre `AIProviderResponse` e `Result` permanece por definir.
+`AIProviderRequest` e `AIProviderResponse` pertencem à fronteira `IAIProvider`; sua definição normativa está em [AI Provider Contracts](../11-ai-provider-contracts.md). O AI Engine constrói a requisição, `IAIProvider` a recebe e retorna `AIProviderResponse`, e o Adapter implementador traduz os contratos para o provedor externo. Esses contratos não são sinônimos de `Request`, `Context` ou `Result`. O AI Engine converte `AIProviderResponse` em `Result`; o Adapter não conhece `Result`.
 
 ---
 
@@ -59,13 +59,15 @@ Quando selecionado, o AI Engine constrói `AIProviderRequest` e utiliza exclusiv
 
 Compete exclusivamente ao AI Engine:
 
-* construir `AIProviderRequest` e utilizar o contrato `IAIProvider`;
-* receber e padronizar as respostas produzidas;
-* devolver o resultado ao Orchestrator.
+* construir `AIProviderRequest` a partir de `Request.message` e utilizar assincronamente o contrato `IAIProvider`;
+* interpretar `AIProviderResponse` normalizada e convertê-la em uma variante de `Result`;
+* converter as exceções conhecidas do provider em `ControlledFailureResult` conforme códigos estáveis;
+* deixar propagar exceções inesperadas, sem captura genérica;
+* devolver `Result` ao Orchestrator.
 
 O Adapter que implementa `IAIProvider` encapsula as diferenças entre modelos, fornecedores, SDKs e APIs. A seleção e a injeção dessa implementação pertencem ao Composition Root.
 
-O AI Engine não toma decisões sobre quando utilizar Inteligência Artificial.
+O AI Engine não toma decisões sobre quando utilizar Inteligência Artificial e não constrói `Response`.
 
 Essa responsabilidade pertence exclusivamente ao Decision Engine.
 
@@ -90,17 +92,20 @@ Sua responsabilidade limita-se à utilização da capacidade de processamento de
 
 O AI Engine recebe do Orchestrator:
 
-* a requisição;
-* o contexto preparado pelo Pipeline;
-* as informações necessárias para processamento pelo modelo de IA.
+* `Request`;
+* `Context` preparado pelo Pipeline.
 
-A forma como essas informações serão utilizadas depende do contrato `IAIProvider`; o Adapter encapsula os detalhes do provedor configurado.
+Na primeira implementação, somente `Request.message` é usado para construir a mensagem textual enviada ao provider, preservando seu papel. O AI Engine não incorpora histórico conversacional, não inclui automaticamente informações de `Context` no prompt e não cria mensagem `system`. A estrutura do request ao provider está definida em [AI Provider Contracts](../11-ai-provider-contracts.md).
 
 ---
 
 # 6. Saídas
 
-Após o processamento pelo modelo de IA, o AI Engine devolve ao Orchestrator um resultado padronizado.
+Após aguardar a geração do modelo, o AI Engine converte a resposta normalizada em `Result` e o devolve ao Orchestrator.
+
+Conforme a [ADR-025](../../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md), geração concluída produz `SuccessResult` somente quando `content` não é `None` e `content.strip()` não é vazio. `None`, `""` e somente espaços produzem `ControlledFailureResult(code="ai_empty_response")`. Limite de saída, bloqueio de conteúdo e exceção conhecida do provider também produzem `ControlledFailureResult`. Texto de recusa numa geração concluída com texto válido é conteúdo normal. O AI Engine não usa `NegativeResult` nem `NeedsInputResult` para classificar texto gerado. Exceções inesperadas propagam-se.
+
+O AI Engine não depende de `Interpretation`, `InterpretationPolicy` ou `AIGenerationData`. Não atribui dados de geração a `Result.data`.
 
 O restante da arquitetura permanece completamente independente do formato utilizado pelo provedor.
 
@@ -150,7 +155,8 @@ O AI Engine pode conhecer:
 * o contrato `IAIProvider`;
 * modelos internos da requisição;
 * modelos internos do resultado;
-* `AIProviderRequest`, construído para utilização do contrato `IAIProvider`.
+* `AIProviderRequest` e `AIProviderResponse`, definidos para a fronteira `IAIProvider`;
+* exceções conhecidas da fronteira `IAIProvider`.
 
 Nenhuma implementação concreta deve ser conhecida pelo restante do Core.
 
@@ -189,7 +195,7 @@ participant ExternalProvider
 
 Orchestrator->>AIEngine: Executa estratégia
 
-AIEngine->>IAIProvider: AIProviderRequest
+AIEngine->>IAIProvider: await generate(AIProviderRequest)
 
 IAIProvider->>ProviderAdapter: Chamada do contrato
 
@@ -201,10 +207,10 @@ ProviderAdapter-->>IAIProvider: Resposta conforme contrato
 
 IAIProvider-->>AIEngine: Resposta
 
-AIEngine-->>Orchestrator: Resultado padronizado
+AIEngine-->>Orchestrator: Result
 ```
 
-Após devolver o resultado ao Orchestrator, sua participação é encerrada.
+Após devolver o resultado ao Orchestrator, sua participação é encerrada. A execução é sequencial; async não implica concorrência ou paralelismo.
 
 ---
 

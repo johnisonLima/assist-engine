@@ -53,7 +53,7 @@ Eles estabelecem limites claros de comunicação e impedem que detalhes internos
 ```mermaid id="9q3gk1"
 flowchart LR
     Orchestrator --> IDecisionEngine["Contrato de Decision Engine"]
-    Orchestrator --> ExecutorContract["Contrato geral de Executor"]
+    Orchestrator --> ExecutorContract["Contrato geral de Executor async"]
     Orchestrator --> ResponseBuilder["Contrato de Response Builder"]
     DecisionEngine --> ExecutorContract
     BusinessModule -.->|implementa| ExecutorContract
@@ -120,7 +120,7 @@ Os contratos `Result[T]` e `ToolResult` são distintos; suas definições princi
 
 ## Fluxos de dados, não dependências
 
-O fluxo geral de execução é `Orchestrator → Decision Engine → Executor selecionado → Result → Orchestrator → ResponseBuilder`. O Orchestrator coordena e encaminha o resultado por contrato.
+O fluxo geral de execução é `Orchestrator → Decision Engine → Executor selecionado → Result → Orchestrator → ResponseBuilder`. O Orchestrator coordena assincronamente e aguarda o Executor; Decision Engine e ResponseBuilder permanecem síncronos. A ordem continua sequencial, sem concorrência implícita, conforme a [ADR-024](../../../adr/ADR-024-async-core-execution.md).
 
 Na estratégia Tool Engine, `Tool → ToolResult → Tool Engine → Result → Orchestrator → ResponseBuilder`. Tool Engine interpreta `ToolResult` e o consolida em `Result`; `ToolResult` não segue diretamente ao Orchestrator ou ao ResponseBuilder.
 

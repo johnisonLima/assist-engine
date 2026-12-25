@@ -1,41 +1,106 @@
 # AI Provider Contracts
 
-**Status:** Propriedade e fronteira aprovadas; esquemas e implementação pendentes  
-**Escopo:** contratos da fronteira `IAIProvider` pertencentes à arquitetura do Core
+**Status:** Contratos aprovados para a primeira implementação textual; implementados em `system/src/core/ai/`
+**Escopo:** fronteira agnóstica a providers do `IAIProvider` no Core
 
-Este documento é a referência normativa para propriedade e responsabilidade dos contratos `AIProviderRequest` e `AIProviderResponse`. A decisão arquitetural está registrada na [ADR-021](../adr/ADR-021-ai-provider-contract-ownership.md). Esta especificação não afirma que os contratos ou o AI Provider estejam implementados.
+Este é o documento normativo para `AIProviderRequest`, `AIProviderResponse` e as exceções da fronteira `IAIProvider`. A propriedade dos contratos foi estabelecida pela [ADR-021](../adr/ADR-021-ai-provider-contract-ownership.md). A interpretação de resposta e conversão para `Result` são responsabilidades do AI Engine, conforme [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md).
 
-## 1. Fronteira e responsabilidades
+## 1. Assinatura e fronteira
 
-```text
-AI Engine → AIProviderRequest → IAIProvider → AIProviderResponse
-                                  │
-                                  ▼
-                         Adapter implementador
-                                  │ traduz
-                                  ▼
-                         Provedor externo
+```python
+async def generate(
+    request: AIProviderRequest,
+) -> AIProviderResponse:
+    ...
 ```
 
-- `AIProviderRequest` e `AIProviderResponse` são contratos da fronteira `IAIProvider` e pertencem à arquitetura do Core.
-- O AI Engine constrói `AIProviderRequest`.
-- `IAIProvider` recebe `AIProviderRequest` e retorna `AIProviderResponse`.
-- O Adapter implementador traduz os contratos do Core para o provedor externo e encapsula os formatos específicos desse provedor.
-- Construir `AIProviderRequest` não torna o AI Engine proprietário documental dos contratos. A definição normativa de ambos reside neste documento.
+`IAIProvider` é um contrato do Core. O Composition Root seleciona e instancia o Adapter e injeta sua implementação no AI Engine. O Adapter implementa a porta, traduz o contrato para a API externa e retorna uma resposta normalizada. O Adapter não conhece `Result` e não determina a semântica funcional da resposta. `AIProviderRequest` não é `Request` nem `Context`; `AIProviderResponse` não é `Result`.
 
-## 2. Distinção dos contratos de execução
+## 2. AIProviderRequest
 
-`AIProviderRequest` não é sinônimo de `Request` nem de `Context`, definidos em [Core Execution Contracts](09-core-execution-contracts.md). `AIProviderResponse` não é sinônimo de `Result` desse documento.
+`AIProviderRequest` contém um único campo:
 
-Esta especificação não define como `AIProviderResponse` se relaciona com ou é transformado em `Result`.
+| Campo | Tipo conceitual | Regra |
+|---|---|---|
+| `messages` | sequência ordenada de `AIProviderMessage` | Deve conter pelo menos uma mensagem. |
 
-## 3. Limites e pendências
+Cada `AIProviderMessage` contém:
 
-Este documento formaliza localização normativa e responsabilidades, não o conteúdo dos esquemas. Permanecem pendentes de decisão campos obrigatórios ou opcionais, tipos, estrutura, mensagens, parâmetros de geração, metadados, validação, tratamento de erros e comportamento específico de provedores. Nenhum desses elementos deve ser inferido desta definição de propriedade.
+| Campo | Tipo | Regra |
+|---|---|---|
+| `role` | enumeração `user` ou `assistant` | Obrigatório; nenhum outro valor é aceito. |
+| `content` | `str` | Obrigatório e não vazio após remoção de espaços em branco. |
+
+Na primeira implementação, o AI Engine projeta `Request.message` em exatamente uma mensagem, preservando o papel `user` ou `assistant` da mensagem de origem e seu texto. Não há histórico, mensagem `system` ou mensagem acrescentada automaticamente a partir de `Context`. A sequência ordenada permite evolução futura, mas não implica suporte a histórico nesta Sprint.
+
+`messages` vazio, role inválido ou conteúdo não textual/vazio são requests inválidos. Conteúdo não textual de origem deve ser rejeitado explicitamente pelo AI Engine com `ControlledFailureResult` de código `ai_unsupported_content`; não pode ser descartado nem convertido silenciosamente.
+
+## 3. AIProviderResponse
+
+`AIProviderResponse` contém:
+
+| Campo | Tipo conceitual | Regra |
+|---|---|---|
+| `content` | `str \| None` | Texto normalizado retornado pelo provider; pode ser ausente ou vazio quando não houve conteúdo. Se presente, deve ser texto. |
+| `finish_reason` | `AIProviderFinishReason` | Obrigatório e deve ser um dos valores definidos abaixo. |
+
+`AIProviderFinishReason` possui estes valores:
+
+| Valor | Significado |
+|---|---|
+| `COMPLETED` | Geração concluída normalmente. |
+| `OUTPUT_LIMIT_REACHED` | Geração interrompida pelo limite de saída do provider. |
+| `CONTENT_FILTERED` | Provider bloqueou a resposta por filtro de conteúdo. |
+| `OTHER` | Motivo não classificado nas categorias anteriores. |
+
+O Adapter mapeia motivos específicos do provider para essas categorias. Uma resposta estruturalmente inválida do provider é tratada pelo Adapter como `AIProviderInvalidResponseError`, não como uma resposta normalizada incompleta.
+
+Para determinar se uma geração concluída contém texto válido, o AI Engine aplica `content.strip()`. `None`, `""` e strings compostas somente por espaços em branco não são conteúdo textual válido e não podem produzir `SuccessResult`.
+
+O contrato não inclui, nesta versão, nome/modelo utilizado, tokens, custo, metadados brutos ou campos específicos de um provider. O contrato não prevê conteúdo multimodal.
+
+## 4. Exceções da fronteira
+
+As exceções do contrato são independentes do SDK usado por qualquer Adapter. Todas herdam da base comum `AIProviderError`:
+
+| Exceção | Significado |
+|---|---|
+| `AIProviderError` | Classe-base das falhas conhecidas na fronteira do provider. |
+| `AIProviderAuthenticationError` | Autenticação ou autorização rejeitada pelo provider. |
+| `AIProviderRateLimitError` | Limite de requisições ou cota do provider atingido. |
+| `AIProviderTimeoutError` | A operação expirou aguardando o provider. |
+| `AIProviderUnavailableError` | Provider indisponível ou falha de comunicação classificada como indisponibilidade. |
+| `AIProviderInvalidResponseError` | Resposta externa não pôde ser traduzida para `AIProviderResponse` válido. |
+| `AIProviderRequestError` | Provider rejeitou a requisição por erro conhecido que não se enquadra nas categorias anteriores. |
+
+O Adapter traduz falhas conhecidas do SDK para a categoria correspondente, preserva a exceção original como causa e não deixa tipos de exceção do SDK atravessarem a porta. Exceções inesperadas não são convertidas em uma dessas categorias por captura genérica.
+
+O AI Engine captura apenas as categorias específicas enumeradas, não a base genérica `AIProviderError`, e, conforme ADR-025, retorna `ControlledFailureResult` com códigos estáveis e mensagens seguras. Exceções desconhecidas propagam-se com sua causa, conforme as regras gerais de [Core Execution Contracts](09-core-execution-contracts.md).
+
+| Exceção | Código do `ControlledFailureResult` |
+|---|---|
+| `AIProviderAuthenticationError` | `ai_provider_authentication_error` |
+| `AIProviderRateLimitError` | `ai_provider_rate_limit` |
+| `AIProviderTimeoutError` | `ai_provider_timeout` |
+| `AIProviderUnavailableError` | `ai_provider_unavailable` |
+| `AIProviderInvalidResponseError` | `ai_provider_invalid_response` |
+| `AIProviderRequestError` | `ai_provider_request_rejected` |
+
+## 5. Limites da primeira implementação
+
+- Somente geração textual, uma geração por chamada e resposta completa aguardada de forma assíncrona.
+- Sem streaming, múltiplas gerações, ranqueamento ou fallback entre providers.
+- Sem `ContentPart` ou tipos de imagem, áudio, vídeo e arquivo.
+- Sem `temperature`, `top_p`, `max_output_tokens` ou `stop_sequences` no contrato comum.
+- Modelo, credenciais e configurações próprias da OpenAI pertencem à configuração do Adapter; segredos não pertencem ao Core.
+- O Adapter não aceita silenciosamente parâmetros ou conteúdo fora do contrato.
+- Esses limites descrevem a primeira implementação. O estado de cada componente está em [Estado do Projeto](../project-status.md).
 
 ## Referências
 
 - [ADR-004 — Abstração de Provedores de Inteligência Artificial](../adr/ADR-004-ai-provider.md)
 - [ADR-021 — Propriedade dos contratos do AI Provider](../adr/ADR-021-ai-provider-contract-ownership.md)
+- [ADR-024 — Modelo de execução assíncrona do Core](../adr/ADR-024-async-core-execution.md)
+- [ADR-025 — Interpretação de respostas e falhas do AI Provider](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md)
 - [Core Execution Contracts](09-core-execution-contracts.md)
 - [AI Engine](04-components/09-ai-engine.md)

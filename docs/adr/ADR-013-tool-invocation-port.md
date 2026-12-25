@@ -3,6 +3,8 @@
 **Status:** Aceita
 **Data:** 2026-11-24
 
+**Evolução:** A assinatura síncrona do contrato geral `Executor` citada nesta ADR foi substituída pela assinatura assíncrona da [ADR-024](ADR-024-async-core-execution.md). A decisão desta ADR sobre a porta técnica de Tools permanece vigente.
+
 ## Contexto
 
 O Assist Engine precisa permitir que componentes de domínio utilizem capacidades técnicas disponibilizadas pelo subsistema de Tools. Essa utilização tem natureza diferente da execução estratégica coordenada pelo Decision Engine: o consumidor de domínio já conhece a capacidade necessária e solicita sua invocação diretamente.
@@ -74,7 +76,7 @@ Tool Engine e `ToolInvocationPort` compartilharão o mecanismo interno do subsis
 Não será criado um segundo Tool Engine nem um novo Executor. `Executor` representa uma estratégia de execução escolhida pelo Decision Engine:
 
 ```text
-execute(request: Request, context: Context) -> Result
+async execute(request: Request, context: Context) -> Result
 ```
 
 A invocação técnica é uma solicitação de capacidade por um consumidor que já a conhece:

@@ -65,6 +65,10 @@ O Orchestrator coordena a participação do ContextBuilder e a execução do Pip
 
 Todo atendimento inicial percorre obrigatoriamente esse fluxo.
 
+Na execução da estratégia, o contrato de Executor é assíncrono e o Orchestrator aguarda sua conclusão antes de encaminhar `Result` ao ResponseBuilder. ContextBuilder, Pipeline, Decision Engine e ResponseBuilder permanecem síncronos. A ordem continua sequencial; async não introduz concorrência ou paralelismo, conforme a [ADR-024](../adr/ADR-024-async-core-execution.md).
+
+A Application Layer aguarda a operação assíncrona do Orchestrator no ponto de invocação; isso não altera a responsabilidade ou a sincronidade das demais operações da Application Layer.
+
 A estratégia escolhida pelo Decision Engine pode variar, mas a estrutura geral permanece a mesma.
 
 A retomada de esclarecimento é a exceção explícita: ela não percorre novamente Pipeline e Decision Engine e está descrita na seção 4.6.
@@ -168,6 +172,8 @@ Essa avaliação considera fatores como:
 
 Os mecanismos permitidos e seus limites estão registrados na [ADR-018 — Identificação de Intenção no Decision Engine](../adr/ADR-018-intent-identification-in-decision-engine.md) e detalhados em [Decision Engine](04-components/06-decision-engine.md).
 
+Na execução inicial, o Orchestrator solicita sincronamente a seleção por `select_executor(request, context) -> Executor`, conforme a [ADR-026](../adr/ADR-026-executor-selection-contract.md), e depois aguarda assincronamente a estratégia retornada. Essa interface não transfere a seleção ao Orchestrator.
+
 O Decision Engine nunca executa diretamente nenhuma ação.
 
 Ele seleciona exatamente uma estratégia de execução que será responsável pelo atendimento. As estratégias permanecem independentes; selecionar o Tool Engine não significa que o Decision Engine selecione uma Tool individual.
@@ -229,7 +235,7 @@ Na retomada:
 * a pré-validação usa a capacidade disponibilizada pela composição; uma composição ausente ou incompatível impede o consumo da interação;
 * o claim é solicitado após a validação; o `Context` é reconstruído somente depois do claim; e o marcador é persistido e confirmado antes de qualquer invocação do Executor;
 * o Orchestrator recebe o Executor já resolvido e o contexto preparado, sem conhecer o Composition Catalog;
-* o contrato geral do Executor permanece `execute(request: Request, context: Context) -> Result`.
+* o contrato geral do Executor permanece `async execute(request: Request, context: Context) -> Result`.
 
 Uma resposta semanticamente inválida não consome a referência, não incrementa tentativas, não altera o estado e não executa o Executor. A orientação para correção é transportada pela Application Layer como `ApplicationMessage`, sem passar pelo ResponseBuilder como resultado de execução.
 
@@ -281,7 +287,7 @@ Exemplos:
 
 ## 5.3 Execução de Módulos de Negócio
 
-Quando a solicitação pertence a um domínio específico da aplicação, o Decision Engine pode selecionar um Business Module como estratégia de execução. O módulo implementa diretamente `Executor`, sem adaptador intermediário, usando `execute(request: Request, context: Context) -> Result`.
+Quando a solicitação pertence a um domínio específico da aplicação, o Decision Engine pode selecionar um Business Module como estratégia de execução. O módulo implementa diretamente `Executor`, sem adaptador intermediário, usando `async execute(request: Request, context: Context) -> Result`.
 
 O Business Module encapsula as regras e os processos de seu domínio e produz seu próprio `Result`. O Orchestrator coordena a execução por `Executor` e não conhece a implementação concreta do módulo.
 

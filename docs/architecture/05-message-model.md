@@ -78,7 +78,7 @@ A partir desse momento, o Core deixa de conhecer o canal de origem.
 
 Representa a solicitação que será processada pelo Core.
 
-É preparada a partir da `Message` com as informações necessárias à execução. Sua estrutura conceitual contém `message`, obrigatório, e `interaction_id`, opcional, somente quando houver uma interação previamente validada pela Application Layer. O Executor recebe `Request` e `Context` como argumentos independentes; `Request` não contém `Context`.
+É preparada a partir da `Message` com as informações necessárias à execução. Sua estrutura mínima contém `message: Message`, obrigatório, e `interaction_id: str | None`, opcional e somente presente quando houver uma interação previamente validada pela Application Layer. O identificador é opaco ao Core, não vazio quando presente e distinto de `Message.id`. O Executor recebe `Request` e `Context` como argumentos independentes; `Request` não contém `Context`. O contrato principal está em [Core Execution Contracts](09-core-execution-contracts.md).
 
 `Request` não contém `conversation_id`, `execution_id`, identificador de deduplicação, campo genérico `metadata`, `request_id`, `correlation_id`, `trace_id`, timestamps, `participant_id`, `continuation_reference`, histórico conversacional ou estado persistido. A Application Layer valida a referência externa fornecida pelo Adapter e encaminha somente o `interaction_id` validado. O contrato principal detalha esses limites.
 

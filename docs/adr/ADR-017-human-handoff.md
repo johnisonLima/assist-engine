@@ -3,6 +3,8 @@
 **Status:** Aceita
 **Data:** 2026-12-05
 
+**Evolução:** A assinatura síncrona de Executor mostrada nesta ADR foi substituída pela assinatura assíncrona da [ADR-024](ADR-024-async-core-execution.md). A posição do Human Handoff como estratégia que implementa o contrato geral permanece vigente.
+
 ## Context
 
 O Assist Engine prevê o encaminhamento de uma solicitação para atendimento humano como estratégia possível, mas a arquitetura ainda não formaliza as responsabilidades, referências entre canais, controle operacional e recuperação dessa transferência. Sem limites explícitos, o fluxo pode acoplar o Core a integrações específicas, confundir o estado do Handoff com o Interaction Lifecycle ou deixar transferências concorrentes e resultados incertos sem tratamento definido.
@@ -30,7 +32,7 @@ Essa opção reutiliza o contrato de execução existente, mantém a coordenaç�
 `HumanHandoff` implementa diretamente o contrato geral `Executor`, sem adaptador intermediário:
 
 ```text
-execute(request: Request, context: Context) -> Result
+async execute(request: Request, context: Context) -> Result
 ```
 
 O Decision Engine seleciona Human Handoff como estratégia por meio do contrato `Executor`. O Orchestrator coordena a execução selecionada e encaminha o `Result` pelo fluxo existente, sem conhecer a implementação concreta de `HumanHandoff` ou interpretar variantes de `Result` para administrar a transferência.

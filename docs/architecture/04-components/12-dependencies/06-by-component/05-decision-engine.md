@@ -46,7 +46,11 @@ O Decision Engine possui uma única dependência arquitetural aprovada.
 | ----------- | -------- | ----------------------------------- |
 | Executor    | Contrato | Seleção da estratégia de execução.  |
 
+O contrato síncrono de seleção é `select_executor(request: Request, context: Context) -> Executor`, conforme a [ADR-026](../../../../adr/ADR-026-executor-selection-contract.md). O Decision Engine retorna a estratégia; não a executa. O Executor é assíncrono conforme ADR-024, mas isso não altera a sincronidade do Decision Engine.
+
 `Request` e `Context` são modelos de dados de entrada recebidos como argumentos independentes do Orchestrator; não são serviços, componentes ou dependências externas do Decision Engine.
+
+O Decision Engine permanece síncrono. O contrato `Executor` que ele seleciona é assíncrono, conforme a [ADR-024](../../../../adr/ADR-024-async-core-execution.md); seleção e execução continuam responsabilidades distintas.
 
 Políticas de decisão e estratégias de seleção são mecanismos internos do Decision Engine e não constituem dependências arquiteturais ou contratos formalizados enquanto não houver decisão arquitetural específica.
 

@@ -19,7 +19,9 @@
 
 ---
 
-O status estável refere-se à especificação arquitetural deste componente. A implementação atual é parcial: recebe `Message`, coordena ContextBuilder e Pipeline e retorna uma confirmação `Response` provisória; ainda não coordena Decision Engine, Executor e ResponseBuilder.
+O status estável refere-se à especificação arquitetural deste componente. A implementação atual cobre a execução inicial por contratos; a retomada de esclarecimento, a observabilidade e um Decision Engine concreto ainda não estão implementados.
+
+Conforme a [ADR-024](../../adr/ADR-024-async-core-execution.md), a coordenação do Orchestrator é assíncrona para aguardar o Executor. ContextBuilder, Pipeline, Decision Engine e ResponseBuilder permanecem síncronos; sua participação não introduz concorrência nem paralelismo.
 
 # 1. Objetivo
 
@@ -68,13 +70,19 @@ Compete exclusivamente ao Orchestrator:
 * coordenar a sequência de execução do Core;
 * coordenar a execução do Pipeline sobre o `Context` inicial;
 * solicitar ao Decision Engine a estratégia de execução na execução inicial;
+* receber a estratégia pelo contrato síncrono `select_executor(request, context) -> Executor`;
 * encaminhar a requisição ao executor escolhido;
-* receber o resultado produzido;
+* aguardar a execução assíncrona e receber o resultado produzido;
 * encaminhar o `Result` à observabilidade e ao Response Builder;
 * finalizar o fluxo da requisição;
 * no modo de retomada, receber o Executor já resolvido e o `Context` preparado e coordenar sua execução sem nova seleção de estratégia.
 
-O Orchestrator atua como coordenador do processo, nunca como executor da lógica de negócio. Encaminha `Result` sem interpretar suas variantes.
+O método `process` é assíncrono e recebe `Request`, prepara `Context` pelas etapas síncronas, solicita sincronamente o Executor selecionado e aguarda `Executor.execute(request, context)`. Em seguida chama sincronamente o ResponseBuilder e retorna `Response`. Ele nunca executa lógica de negócio nem interpreta as variantes de `Result`. A execução permanece sequencial.
+
+```python
+async def process(request: Request) -> Response:
+    ...
+```
 
 ---
 
@@ -98,9 +106,9 @@ Sempre que uma dessas responsabilidades surgir, ela deve ser delegada ao compone
 
 # 5. Entradas
 
-O Orchestrator coordena o ContextBuilder, que constrói o `Context` inicial, e o Pipeline, que executa os PipelineSteps sequencialmente e devolve o `Context` final. O `Request`, preparado pela Application Layer com a mensagem normalizada e, quando aplicável, o `interaction_id` validado, permanece separado e não é recebido nem transformado pelo Pipeline. O Orchestrator encaminha `Request` e `Context` como argumentos independentes ao Executor selecionado. Coordenar esses componentes não exige dependência direta obrigatória entre todos eles.
+O Orchestrator recebe o `Request` preparado pela Application Layer. O ContextBuilder constrói o `Context` inicial e o Pipeline executa os PipelineSteps sequencialmente, de forma síncrona, e devolve o `Context` final. O Pipeline não recebe nem transforma o `Request`. O Orchestrator passa `Request` e `Context` como argumentos independentes ao contrato síncrono de seleção do Decision Engine; recebe o Executor selecionado e o aguarda por `async execute(request, context)`. Coordenar esses componentes não exige dependência direta obrigatória entre todos eles.
 
-A forma concreta de composição que permite ao Orchestrator coordenar o ContextBuilder sem presumir dependência direta não está especificada. Esta documentação não introduz uma nova assinatura ou contrato para essa coordenação.
+O contrato mínimo de seleção e suas responsabilidades estão definidos na [ADR-026](../../adr/ADR-026-executor-selection-contract.md). Ele não define nem implementa a política completa de decisão da Sprint 3.
 
 Na retomada de esclarecimento, a Application Layer valida a continuidade, realiza a pré-validação e o claim, reconstrói o `Context` e resolve o Executor decorado no Composition Catalog. O Orchestrator recebe esse Executor já resolvido e o contexto preparado. Ele não conhece o Composition Catalog, o estado de continuidade, a pré-validação ou as regras semânticas da estratégia.
 
@@ -133,23 +141,23 @@ participant ResponseBuilder
 participant Application
 participant Adapter
 
-Application->>Orchestrator: Request e início do fluxo
+Application->>Orchestrator: await process(Request)
 Orchestrator->>ContextBuilder: Solicita Context inicial
 ContextBuilder-->>Orchestrator: Context inicial
 Orchestrator->>Pipeline: Context inicial
 Pipeline-->>Orchestrator: Context final devolvido
 
-Orchestrator->>Decision: Solicita estratégia
+Orchestrator->>Decision: select_executor(Request, Context) (síncrono)
 
 Decision-->>Orchestrator: Executor
 
-Orchestrator->>Executor: Executa estratégia
+Orchestrator->>Executor: await execute(Request, Context)
 
 Executor-->>Orchestrator: Result
 
 Orchestrator->>Observability: Expõe Result
 
-Orchestrator->>ResponseBuilder: Result
+Orchestrator->>ResponseBuilder: Result (chamada síncrona)
 
 ResponseBuilder-->>Orchestrator: Response
 Orchestrator-->>Application: Response
@@ -173,7 +181,7 @@ participant ResponseBuilder
 participant Adapter
 
 Application->>Orchestrator: Executor resolvido e Context preparado
-Orchestrator->>Executor: execute(Request, Context)
+Orchestrator->>Executor: await execute(Request, Context)
 Executor-->>Orchestrator: Result
 Orchestrator->>ResponseBuilder: Result
 ResponseBuilder-->>Orchestrator: Response
@@ -213,7 +221,7 @@ Na execução inicial, após consultar o Decision Engine, o Orchestrator executa
 * Business Modules que implementam diretamente o contrato `Executor`;
 * Human Handoff (quando aplicável).
 
-O Orchestrator coordena a estratégia por meio do contrato geral `Executor`, recebe seu `Result` e não conhece implementações concretas. Após a conclusão, o fluxo segue para o Response Builder.
+O Orchestrator coordena a estratégia por meio do contrato assíncrono geral `Executor`, aguarda e recebe seu `Result` e não conhece implementações concretas. Após a conclusão, o fluxo segue para o Response Builder síncrono.
 
 O Orchestrator não executa múltiplas estratégias em sequência na versão 1.0 da arquitetura.
 
@@ -302,7 +310,7 @@ A arquitetura permite diversas evoluções para o Orchestrator sem alterar sua r
 
 Entre elas:
 
-* execução assíncrona de estratégias;
+* execução concorrente ou paralela de estratégias, caso venha a ser aprovada em decisão futura; a arquitetura atual executa sequencialmente e não inclui essa capacidade;
 * orquestração distribuída;
 * monitoramento de fluxo;
 * telemetria;

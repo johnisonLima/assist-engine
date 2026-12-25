@@ -245,7 +245,7 @@ participant ResponseBuilder
 Communication->>Adapter: Evento externo
 
 Adapter->>Application: Mensagem normalizada e dados de origem
-Application->>Orchestrator: Inicia fluxo com Request
+Application->>Orchestrator: await process(request)
 Orchestrator->>ContextBuilder: Solicita Context inicial
 ContextBuilder-->>Orchestrator: Context inicial
 Orchestrator->>Pipeline: Context inicial
@@ -253,7 +253,7 @@ Pipeline-->>Orchestrator: Context final
 
 Orchestrator->>DecisionEngine: Solicita estratégia
 DecisionEngine-->>Orchestrator: Executor selecionado
-Orchestrator->>Executor: Request e Context final
+Orchestrator->>Executor: await execute(Request, Context)
 Executor-->>Orchestrator: Result
 Orchestrator->>ResponseBuilder: Result
 ResponseBuilder-->>Orchestrator: Response
