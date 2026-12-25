@@ -3,13 +3,15 @@
 **Status:** Aceita
 **Data:** 2026-12-06
 
+**Evolução:** As referências nesta ADR à assinatura síncrona do contrato geral de Executor foram substituídas pela assinatura assíncrona da [ADR-024](ADR-024-async-core-execution.md). As responsabilidades de retomada, pré-validação, Application Layer e Lifecycle permanecem vigentes; o Orchestrator aguarda a execução do Executor.
+
 ## Contexto
 
 A ADR-014 estabeleceu o Interaction Lifecycle como responsabilidade da Application Layer para preservar a continuidade de interações que aguardam esclarecimentos, incluindo claim atômico, TTL, Execution Lease, deduplicação e recuperação conservadora. A decisão, porém, não determinou como a execução retomada recupera a estratégia original, como a resposta recebida é validada semanticamente antes do consumo, onde reside o estado necessário à reconstrução da execução e como uma mensagem que não resulta de execução pode ser entregue sem violar a exclusividade do ResponseBuilder na produção de `Response`.
 
 Sem essas definições, a retomada poderia reexecutar Pipeline e Decision Engine, selecionar uma estratégia diferente da original, consumir uma referência antes de saber se a resposta é semanticamente válida, tratar uma falha anterior à invocação do Executor como execução incerta ou transferir ao Lifecycle responsabilidades sobre conteúdo de estratégia e regras semânticas.
 
-É necessário estabelecer essas decisões preservando o contrato geral `execute(request: Request, context: Context) -> Result`, a separação entre Core e Application Layer, a independência de estratégias, a autoridade do Lifecycle sobre o estado operacional e a regra de que somente o ResponseBuilder produz `Response`.
+É necessário estabelecer essas decisões preservando o contrato geral `async execute(request: Request, context: Context) -> Result`, a separação entre Core e Application Layer, a independência de estratégias, a autoridade do Lifecycle sobre o estado operacional e a regra de que somente o ResponseBuilder produz `Response`.
 
 ## Alternativas consideradas
 
@@ -142,7 +144,7 @@ Na retomada, a ordem é obrigatória: a composição é resolvida e verificada a
 - o Orchestrator recebe o Executor decorado e o contexto preparado;
 - o Orchestrator não conhece nem depende do Composition Catalog.
 
-O contrato geral do Executor permanece `execute(request: Request, context: Context) -> Result`. Não se introduzem dependências específicas de retomada no contrato geral do Core.
+O contrato geral do Executor permanece com os mesmos argumentos independentes e retorno `Result`, usando a operação assíncrona `async execute(request: Request, context: Context) -> Result` conforme a ADR-024. Não se introduzem dependências específicas de retomada no contrato geral do Core.
 
 ### 6. Composition Catalog e Decorators
 
@@ -309,7 +311,7 @@ O marcador `execution_start_committed_at` e as regras de compensação estabelec
 | Composition Root | Aplica os Decorators e compõe as implementações na inicialização da aplicação. |
 | Orchestrator | Coordena a execução recebida. No modo de retomada, recebe o Executor já resolvido e o `Context` preparado; não executa Pipeline nem Decision Engine e não conhece o Composition Catalog. |
 | Decision Engine | Seleciona a estratégia apenas na execução inicial. Não participa da retomada e não seleciona estratégia alternativa. |
-| Executor | Implementa `execute(request: Request, context: Context) -> Result` e as regras semânticas de sua estratégia. O contrato geral não é alterado. |
+| Executor | Implementa `async execute(request: Request, context: Context) -> Result` e as regras semânticas de sua estratégia. O contrato geral assíncrono segue a ADR-024; esta ADR não introduz dependências específicas de retomada nele. |
 | Typed Observer | Observa o `Result` antes do ResponseBuilder, preservando sua responsabilidade de observação, sem assumir persistência ou coordenação da retomada. |
 | ResponseBuilder | Produz `Response` exclusivamente a partir de `Result`. |
 | Adapter | Adapta ao canal `Response`, com os metadados de continuidade aplicáveis, e `ApplicationMessage`, sem conhecer variantes internas de `Result` nem validar continuidade. |

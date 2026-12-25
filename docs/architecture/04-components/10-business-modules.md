@@ -31,13 +31,13 @@ Cada módulo representa um domínio funcional e pode evoluir de forma independen
 
 # 2. Papel na Arquitetura
 
-Os Business Modules encapsulam regras e processos dos domínios de negócio e implementam diretamente o contrato geral `Executor`, sem adaptador intermediário. Assim, podem ser selecionados pelo Decision Engine e participar do fluxo do Core. Cada módulo utiliza `execute(request: Request, context: Context) -> Result` e produz seu próprio `Result`.
+Os Business Modules encapsulam regras e processos dos domínios de negócio e implementam diretamente o contrato geral `Executor`, sem adaptador intermediário. Assim, podem ser selecionados pelo Decision Engine e participar do fluxo do Core. Cada módulo utiliza `async execute(request: Request, context: Context) -> Result` e produz seu próprio `Result`.
 
 ```mermaid
 flowchart LR
 
 DecisionEngine["Decision Engine"] -->|Seleciona estratégia Executor| BusinessModule["Business Module"]
-Orchestrator -->|Coordena execute(Request, Context)| BusinessModule
+Orchestrator -->|Aguarda async execute(Request, Context)| BusinessModule
 BusinessModule --> DomainRules["Aplica regras de domínio"]
 BusinessModule -->|Retorna Result próprio| Orchestrator
 ```
@@ -77,7 +77,7 @@ Seu foco exclusivo é o domínio de negócio.
 
 # 5. Entradas
 
-Como implementação de `Executor`, o módulo recebe `Request` e `Context` como argumentos independentes por meio de `execute(request: Request, context: Context) -> Result`. O Decision Engine seleciona a estratégia; o Orchestrator encaminha a execução e coordena o fluxo. A aplicação define os dados e casos de uso específicos do domínio dentro desses contratos.
+Como implementação de `Executor`, o módulo recebe `Request` e `Context` como argumentos independentes por meio de `async execute(request: Request, context: Context) -> Result`. O Decision Engine seleciona a estratégia; o Orchestrator encaminha e aguarda a execução assincronamente. A aplicação define os dados e casos de uso específicos do domínio dentro desses contratos.
 
 Quando uma Tool individual for necessária, o módulo pode invocá-la pelo `ToolInvocationPort`, sem depender do Tool Engine ou de uma implementação concreta. A porta retorna `ToolResult`, não `Result` nem ToolFlow. O Business Module interpreta esse resultado técnico conforme suas regras de domínio e produz seu próprio `Result`. A invocação individual é interna ao módulo e não constitui outra estratégia selecionada pelo Decision Engine; Business Modules não executam ToolFlows diretamente.
 
@@ -186,13 +186,13 @@ participant BusinessModule
 
 Orchestrator->>DecisionEngine: Solicita estratégia para Request e Context
 DecisionEngine-->>Orchestrator: Business Module selecionado como Executor
-Orchestrator->>BusinessModule: execute(request, context)
+Orchestrator->>BusinessModule: await execute(request, context)
 BusinessModule->>BusinessModule: Aplica regras de domínio
 BusinessModule-->>Orchestrator: Result próprio
 
 ```
 
-O Orchestrator coordena a execução e recebe o `Result` pelo contrato geral `Executor`. O Business Module não seleciona estratégias nem assume a coordenação global.
+O Orchestrator aguarda a execução assíncrona e recebe o `Result` pelo contrato geral `Executor`. O Business Module não seleciona estratégias nem assume a coordenação global.
 
 ---
 

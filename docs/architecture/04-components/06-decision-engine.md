@@ -35,12 +35,24 @@ A seleção ocorre na execução inicial. Na retomada de esclarecimento, a estra
 
 O Decision Engine representa o mecanismo de tomada de decisão do Assist Engine.
 
+Seu contrato mínimo com o Orchestrator é síncrono:
+
+```python
+def select_executor(
+    request: Request,
+    context: Context,
+) -> Executor:
+    ...
+```
+
+O contrato e seus limites estão aprovados pela [ADR-026](../../adr/ADR-026-executor-selection-contract.md). Ele seleciona e retorna exatamente um Executor; não executa essa estratégia. O Executor retornado é aguardado assincronamente pelo Orchestrator conforme ADR-024.
+
 ```mermaid
 flowchart LR
 
 Orchestrator[Orchestrator]
 Decision[Decision Engine]
-ExecutorContract["Executor contract<br/>execute(Request, Context) -> Result"]
+ExecutorContract["Executor contract<br/>async execute(Request, Context) -> Result"]
 Result[Result]
 
 RuleEngine[Rule Engine]
@@ -50,9 +62,9 @@ BusinessModules[Business Modules]
 HumanHandoff[Human Handoff]
 
 Orchestrator -->|solicita seleção| Decision
-Decision -->|identifica intenção e seleciona exatamente um por contrato| ExecutorContract
+Decision -->|select_executor(Request, Context), síncrono| ExecutorContract
 Decision -->|retorna Executor selecionado| Orchestrator
-Orchestrator -->|invoca a execução selecionada por contrato| ExecutorContract
+Orchestrator -->|await execução selecionada por contrato| ExecutorContract
 ExecutorContract -->|produz| Result
 Result -->|retorna ao Orchestrator| Orchestrator
 
@@ -75,7 +87,7 @@ Compete exclusivamente ao Decision Engine:
 * analisar as informações disponíveis;
 * avaliar as estratégias de execução possíveis;
 * selecionar exatamente uma estratégia de execução e o Executor correspondente;
-* devolver essa decisão ao Orchestrator;
+* devolver o Executor ao Orchestrator por `select_executor(request, context) -> Executor`;
 * preservar os princípios arquiteturais de seleção.
 
 O Decision Engine nunca participa da execução da estratégia escolhida.
@@ -103,6 +115,8 @@ Seu papel limita-se exclusivamente à tomada de decisão.
 # 5. Entradas
 
 O Decision Engine recebe `Request` e `Context` como argumentos independentes encaminhados pelo Orchestrator. Ambos são modelos de dados de entrada, não serviços ou dependências externas. `Request` contém a mensagem e, quando aplicável, o `interaction_id` validado; `Context` transporta informações transitórias explicitamente estruturadas que sejam necessárias à execução.
+
+A chamada de seleção é síncrona e retorna o contrato `Executor`; sua assinatura não inclui a execução da estratégia. O Orchestrator realiza essa chamada e depois aguarda a operação assíncrona do Executor.
 
 O Decision Engine não consulta diretamente Memory ou RAG, Tool Engine ou ferramentas, AI Engine ou AI Providers, Composition Catalog, nem serviços externos ou APIs. A recuperação de memória permanece responsabilidade do Pipeline, conforme a ADR-019. A estrutura concreta de `Context` e seus campos ainda não está aprovada.
 

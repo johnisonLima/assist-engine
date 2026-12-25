@@ -63,7 +63,7 @@ Contains the implemented domain models `Message`, `Context`, `Response` and `Res
 
 ### `system/src/core/application/`
 
-Contains `Orchestrator`, which receives a `Message`, coordinates the injected `ContextBuilder` and `Pipeline`, and returns a provisional confirmation `Response`. It does not yet coordinate the Decision Engine, Executor or `ResponseBuilder`.
+Contains `Orchestrator`, which currently receives a `Message`, coordinates the injected `ContextBuilder` and `Pipeline`, and returns a provisional confirmation `Response` synchronously. The approved architecture now requires asynchronous coordination to await Executor, according to [ADR-024](../adr/ADR-024-async-core-execution.md); that contract evolution is not yet implemented. The Orchestrator does not yet coordinate the Decision Engine, Executor or `ResponseBuilder`.
 
 ### `system/src/core/pipeline/`
 

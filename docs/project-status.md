@@ -27,7 +27,7 @@ Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/test
 |---|---|---|
 | `Message` e `Response` | Implementados | Modelos imutáveis com conteúdo, papel (em `Message`) e UUID; rejeitam conteúdo vazio ou composto apenas por espaços. |
 | `Context` | Implementado, mínimo | Dataclass imutável sem campos, conforme a ADR-012. |
-| `Orchestrator` | Implementado, parcial | Recebe `Message`, coordena ContextBuilder e Pipeline (injetados no construtor) e retorna uma confirmação textual provisória. Não coordena Decision Engine, Executor nem ResponseBuilder. |
+| `Orchestrator` | Implementado, parcial | Recebe `Message`, coordena ContextBuilder e Pipeline (injetados no construtor) e retorna uma confirmação textual provisória. A implementação ainda é síncrona; a arquitetura aprovada agora exige coordenação assíncrona para aguardar Executor (ADR-024), ainda não implementada. Não coordena Decision Engine, Executor nem ResponseBuilder. |
 | Pipeline e `PipelineStep` | Implementados, iniciais | Executa etapas em sequência, propaga `Context` e converte falhas em `PipelineStepError`. Não há etapa concreta em `system/src/`; exemplos são usados nos testes. |
 | `ContextBuilder` | Implementado, mínimo | Cria um `Context` vazio. |
 | `Result` e variantes | Implementados, mínimos | `SuccessResult`, `NegativeResult`, `NeedsInputResult` e `ControlledFailureResult`, imutáveis, com `content` não vazio e `code` obrigatório na última. `data` não foi declarado porque sua definição está pendente. |
@@ -73,7 +73,10 @@ A relação abaixo confere títulos, estados e datas com os arquivos em `docs/ad
 | [ADR-020](adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md) | Retomada de esclarecimentos e pré-validação semântica | Aceita; 2026-12-06 | Define decisões complementares para retomada e validação semântica. |
 | [ADR-021](adr/ADR-021-ai-provider-contract-ownership.md) | Propriedade dos contratos do AI Provider | Aceita; 2026-12-16 | Define a propriedade dos contratos da fronteira `IAIProvider`. |
 | [ADR-022](adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md) | Coordenação entre Orchestrator, ContextBuilder e Pipeline | Aceita; 2026-12-24 | Define a coordenação do fluxo pelo Orchestrator e a responsabilidade sequencial do Pipeline. |
-| [ADR-023](adr/ADR-023-execution-and-response-contracts.md) | Contratos de execução e construção de Response | Aceita; 2026-12-24 | Define Executor, Result, ResponseBuilder e a fronteira de Response com Adapter. |
+| [ADR-023](adr/ADR-023-execution-and-response-contracts.md) | Contratos de execução e construção de Response | Aceita; assinatura de Executor parcialmente substituída pela ADR-024; 2026-12-24 | Define Result, ResponseBuilder e a fronteira de Response com Adapter; sua assinatura síncrona de Executor é histórica. |
+| [ADR-024](adr/ADR-024-async-core-execution.md) | Modelo de execução assíncrona do Core | Aceita; 2026-12-25 | Evolui a operação geral de Executor e a coordenação do Orchestrator para async, sem introduzir concorrência; implementação pendente. |
+| [ADR-025](adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Interpretação de respostas e falhas do AI Provider | Aceita; 2026-12-25 | Define a conversão de AIProviderResponse para Result pelo AI Engine e a normalização de falhas conhecidas; implementação pendente. |
+| [ADR-026](adr/ADR-026-executor-selection-contract.md) | Contrato de seleção de Executor | Aceita; 2026-12-25 | Define a chamada síncrona do Orchestrator ao Decision Engine e o retorno do Executor selecionado; a política completa de decisão e a implementação permanecem pendentes. |
 
 Os ADRs sem data histórica registrada são identificados como “data não registrada”; nenhuma data foi inferida. O [índice completo de ADRs](adr/README.md) contém a relação atualizada. A relação Business Modules–`Executor` está formalizada na ADR-015; a decisão arquitetural não significa que os módulos ou sua integração já estejam implementados.
 

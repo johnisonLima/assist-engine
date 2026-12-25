@@ -22,7 +22,7 @@ Orchestrator -. coordena .-> ContextBuilder
 ContextBuilder -->|Context inicial| Orchestrator
 Orchestrator -->|Context| Pipeline --> PipelineSteps[PipelineSteps sequenciais]
 Pipeline -->|Context final| Orchestrator
-Orchestrator --> Decision[Decision Engine] --> Executor --> Result
+Orchestrator[Orchestrator async] --> Decision[Decision Engine síncrono] --> Executor[Executor async] --> Result
 Result --> Orchestrator --> ResponseBuilder --> Response
 
 Pipeline -.-> PipelineStep
@@ -73,7 +73,11 @@ Novas políticas podem ser adicionadas sem modificar o mecanismo de coordenaçã
 
 A arquitetura permite incorporar novas estratégias de execução.
 
-O contrato geral de execução está definido em [Core Execution Contracts](09-core-execution-contracts.md), sua fonte principal, e formalizado na [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md). Ele descreve `execute(request: Request, context: Context) -> Result`.
+O contrato geral de execução está definido em [Core Execution Contracts](09-core-execution-contracts.md), sua fonte principal, e formalizado pela [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md), com a assinatura evoluída pela [ADR-024 — Modelo de execução assíncrona do Core](../adr/ADR-024-async-core-execution.md). O contrato é `async execute(request: Request, context: Context) -> Result`.
+
+O Orchestrator aguarda o Executor e chama o ResponseBuilder síncrono depois de sua conclusão; essa sequência não representa concorrência ou paralelismo.
+
+Na execução inicial, ele obtém a estratégia pelo contrato síncrono `select_executor(request, context) -> Executor`, conforme a [ADR-026](../adr/ADR-026-executor-selection-contract.md). O Decision Engine completo permanece uma implementação separada.
 
 Exemplos:
 

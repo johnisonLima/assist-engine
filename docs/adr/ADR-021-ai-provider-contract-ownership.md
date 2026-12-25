@@ -3,6 +3,8 @@
 **Status:** Aceita
 **Data:** 2026-12-16
 
+**Evolução:** A transformação de `AIProviderResponse` em `Result`, pendente nesta decisão original, foi definida pela [ADR-025](ADR-025-ai-engine-response-interpretation-and-provider-failures.md). A assinatura assíncrona da porta está definida pela [ADR-024](ADR-024-async-core-execution.md).
+
 ## Contexto
 
 A arquitetura nomeia `AIProviderRequest` e `AIProviderResponse` na fronteira `IAIProvider`, mas não determina onde suas definições normativas devem residir nem distingue a propriedade documental da responsabilidade de construir a requisição. Essa definição é necessária para manter a fronteira do Core independente dos formatos dos provedores externos.

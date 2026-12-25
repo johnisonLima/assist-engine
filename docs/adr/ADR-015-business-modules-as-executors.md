@@ -3,6 +3,8 @@
 **Status:** Aceita
 **Data:** 2026-12-03
 
+**Evolução:** A forma síncrona de `Executor` registrada nesta ADR foi substituída pela operação assíncrona aprovada na [ADR-024](ADR-024-async-core-execution.md). A decisão de Business Modules implementarem diretamente o contrato geral e as responsabilidades aqui descritas permanecem vigentes.
+
 ## Contexto
 
 Business Modules concentram regras e processos de domínio e podem invocar Tools individuais por meio de `ToolInvocationPort`. A documentação mantinha pendente a relação desses módulos com o contrato geral `Executor`, o que gerava representações divergentes sobre sua seleção pelo Decision Engine e sua participação no fluxo do Core.
@@ -28,14 +30,14 @@ Essa opção permite selecionar módulos de domínio como estratégias sem criar
 Business Modules são estratégias de execução selecionáveis pelo Decision Engine e implementam diretamente o contrato geral `Executor`, sem adaptador intermediário. A assinatura é:
 
 ```text
-execute(request: Request, context: Context) -> Result
+async execute(request: Request, context: Context) -> Result
 ```
 
 O Decision Engine seleciona uma estratégia por meio do contrato `Executor`. O Orchestrator coordena sua execução e recebe o `Result` pelo mesmo contrato, sem conhecer implementações concretas ou detalhes dos domínios.
 
 O Business Module aplica as regras e os processos do domínio sob sua responsabilidade e produz seu próprio `Result`. Quando necessário, pode utilizar `ToolInvocationPort` internamente para invocar Tools individuais. Essa invocação é uma capacidade interna do módulo, não uma estratégia adicional selecionada pelo Decision Engine. A porta não permite invocar ToolFlows diretamente.
 
-Esta decisão mantém inalteradas a assinatura geral de `Executor`, as responsabilidades do Decision Engine e do Orchestrator, e as decisões sobre Tools e `ToolInvocationPort`.
+Esta decisão mantém as responsabilidades do Decision Engine e do Orchestrator, e as decisões sobre Tools e `ToolInvocationPort`. A assinatura geral assíncrona atual é definida pela ADR-024.
 
 ## Fora do escopo
 

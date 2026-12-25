@@ -1,198 +1,62 @@
 # AI Engine
 
----
+Este documento registra as dependências permitidas e proibidas do AI Engine. A responsabilidade de conversão de `AIProviderResponse` em `Result` está na [ADR-025](../../../../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md); a execução assíncrona está na [ADR-024](../../../../adr/ADR-024-async-core-execution.md).
 
-# Objetivo
+## Visão de fluxo e dependências
 
-Este documento define as dependências permitidas e proibidas do AI Engine.
-
-Seu objetivo é garantir que o AI Engine permaneça responsável exclusivamente pela utilização de capacidades de Inteligência Artificial, preservando sua independência em relação aos provedores, à infraestrutura e aos demais executores.
-
-As regras aqui descritas complementam a documentação do componente, especificando exclusivamente seus relacionamentos arquiteturais.
-
----
-
-# Visão Geral
-
-O AI Engine é um executor especializado em processamento de linguagem natural.
-
-Sua responsabilidade limita-se a utilizar um AI Provider por meio de contratos definidos pelo Core e devolver um resultado padronizado ao Assist Engine.
-
-```mermaid id="xj7m4k"
-flowchart LR
-
-Orchestrator
-
--->
-
-AIEngine
-
--->
-
-IAIProvider
-
--->
-
-Result
+```mermaid
+flowchart TD
+    Orchestrator[Orchestrator async] -->|solicitação síncrona de seleção| Decision[Decision Engine síncrono]
+    Decision -->|Executor selecionado| Orchestrator
+    Orchestrator -->|await Executor.execute| AIEngine[AI Engine async]
+    AIEngine -->|constrói| Request[AIProviderRequest]
+    Request -->|await generate| Port[IAIProvider async]
+    Port -. implementado por .-> Adapter[AI Provider Adapter async]
+    Adapter -->|SDK/API| External[Provider externo]
+    External --> Adapter
+    Adapter -->|AIProviderResponse| AIEngine
+    AIEngine -->|converte| Result[Result]
+    Result --> Orchestrator
+    Orchestrator -->|chamada síncrona| Builder[ResponseBuilder]
+    Builder --> Response[Response]
+    Root[Composition Root] -. seleciona e instancia .-> Adapter
+    Root -. injeta IAIProvider .-> AIEngine
 ```
 
-O AI Engine permanece completamente independente das implementações concretas dos provedores.
+O fluxo externo do provider é assíncrono. O Adapter implementa `IAIProvider`, retorna `AIProviderResponse` e não depende de `Result`. O AI Engine interpreta a resposta normalizada e produz `Result`. O Orchestrator aguarda o Executor e depois chama o ResponseBuilder síncrono. O Decision Engine seleciona a estratégia; o Orchestrator não seleciona o provider. O Composition Root escolhe e injeta a implementação de `IAIProvider`. A sequência é serial; async não indica concorrência ou paralelismo.
 
----
+## Dependências permitidas
 
-# Dependências Permitidas
+| Dependência | Tipo | Justificativa |
+|---|---|---|
+| `Executor` | Contrato assíncrono | Permite ao AI Engine executar a estratégia selecionada. |
+| `IAIProvider` | Porta assíncrona | Único acesso à capacidade de geração. |
+| `Request`, `Context`, `Result` | Modelos do Core | Entrada e saída da execução. |
+| `AIProviderRequest`, `AIProviderResponse` e exceções da porta | Contratos do Core | Dados normalizados na fronteira de provider. |
 
-O AI Engine pode conhecer apenas os seguintes elementos.
+O Composition Root seleciona, instancia e injeta o Adapter. Essa composição não é dependência do AI Engine e não se confunde com a decisão da estratégia.
 
-| Dependência                                  | Tipo     | Justificativa                                       |
-| -------------------------------------------- | -------- | --------------------------------------------------- |
-| Contrato do Executor                         | Contrato | Implementação da estratégia de execução.            |
-| Contrato de AI Provider (`IAIProvider`)      | Contrato | Processamento por Inteligência Artificial.          |
-| Modelos internos (Request, Context e Result) | Contrato | Processamento da requisição e retorno do resultado. |
+## Dependências proibidas
 
-O AI Engine depende exclusivamente do contrato `IAIProvider` para acessar essa capacidade. O Composition Root seleciona o provedor configurado, instancia o Adapter que implementa o contrato e injeta essa implementação no AI Engine. Essa composição não é uma dependência do AI Engine nem se confunde com a seleção da estratégia de execução pelo Decision Engine.
+O AI Engine não conhece Orchestrator, Decision Engine, Pipeline, ResponseBuilder, outros Executors, canal, Adapter concreto, SDK ou provider externo. O Adapter não conhece `Result`, `Response`, variantes de resultado ou semântica de negócio.
 
-Todas as dependências devem permanecer independentes da implementação dos provedores.
+## Responsabilidades
 
----
+- AI Engine constrói `AIProviderRequest`, aguarda `IAIProvider`, interpreta `AIProviderResponse`, converte-a em `Result` e captura somente as exceções conhecidas do contrato.
+- Adapter traduz contratos comuns para o provider e traduz erros conhecidos do SDK para as exceções da porta, preservando a causa.
+- Orchestrator aguarda a estratégia selecionada e encaminha `Result`, sem interpretar suas variantes.
+- ResponseBuilder recebe `Result` e utiliza somente `Result.content`.
 
-# Dependências Proibidas
+## Limites da primeira implementação
 
-O AI Engine nunca deve conhecer diretamente:
+Somente texto, uma geração por execução e resposta completa. Sem streaming, múltiplas gerações, fallback, parâmetros de geração comuns ou suporte multimodal. O modelo e as credenciais ficam na configuração do Adapter.
 
-| Componente                                                         | Motivo                                           |
-| ------------------------------------------------------------------ | ------------------------------------------------ |
-| Communication Layer                                                | Infraestrutura não participa da execução.        |
-| Adapter Layer                                                      | Conversão de formatos pertence à infraestrutura. |
-| Pipeline                                                           | A preparação do Context já foi concluída.        |
-| Orchestrator                                                       | O fluxo é coordenado externamente.               |
-| Decision Engine                                                    | A estratégia já foi selecionada.                 |
-| Rule Engine                                                        | Executores permanecem independentes.             |
-| Tool Engine                                                        | Executores permanecem independentes.             |
-| Business Modules                                                   | Domínios de negócio permanecem isolados.         |
-| Response Builder                                                   | O AI Engine produz apenas um Result.             |
-| OpenAI, Claude, Gemini, Ollama ou qualquer outro provedor concreto | O AI Engine conhece apenas contratos.            |
+## Referências
 
-Essas restrições preservam a independência tecnológica da arquitetura.
-
----
-
-# Comunicação Permitida
-
-O AI Engine comunica-se exclusivamente por contratos arquiteturais.
-
-```mermaid id="bg9aor"
-flowchart LR
-
-Executor
-
--->
-
-AIEngine
-
--->
-
-IAIProvider
-
--->
-
-Result
-```
-
-Toda comunicação com modelos de IA ocorre por meio do contrato do provedor.
-
----
-
-# Comunicação por Contratos
-
-O AI Engine comunica-se apenas por abstrações definidas pelo Core.
-
-Exemplos:
-
-```text id="w4y8y7"
-Executor
-
-IAIProvider
-
-Request
-
-Result
-```
-
-Essa abordagem permite substituir provedores sem qualquer alteração no AI Engine.
-
----
-
-# Fluxo Arquitetural
-
-O AI Engine participa apenas da execução da estratégia selecionada.
-
-```mermaid id="2htq3g"
-flowchart LR
-
-Decision
-
--->
-
-AIEngine
-
--->
-
-IAIProvider
-
--->
-
-Result
-```
-
-Após produzir o resultado, sua participação é encerrada.
-
----
-
-# Restrições Arquiteturais
-
-O AI Engine deve obedecer às seguintes restrições.
-
-* Nunca selecionar estratégias.
-* Nunca conhecer implementações concretas de provedores.
-* Nunca conhecer outros executores.
-* Nunca comunicar-se diretamente com infraestrutura de comunicação.
-* Nunca executar Tools.
-* Nunca construir respostas.
-* Nunca acessar canais de comunicação.
-
-Sua responsabilidade limita-se exclusivamente à utilização da capacidade de processamento de linguagem natural disponibilizada pelos AI Providers.
-
----
-
-# Justificativa Arquitetural
-
-O AI Engine representa a abstração arquitetural responsável pela utilização de Inteligência Artificial.
-
-Ao depender exclusivamente de contratos de AI Providers, preserva a independência tecnológica do Assist Engine e permite incorporar novos modelos ou substituir provedores existentes sem alterar o Core.
-
-Essa decisão está alinhada ao princípio arquitetural de que a Inteligência Artificial é uma capacidade especializada do sistema, e não o elemento central da arquitetura.
-
----
-
-# Checklist Arquitetural
-
-Antes de adicionar uma nova dependência ao AI Engine, responda às seguintes perguntas:
-
-* Essa dependência representa uma capacidade de IA?
-* Ela pode ser acessada por um contrato?
-* Ela introduz conhecimento sobre um provedor específico?
-* Ela depende de outro executor?
-* Ela aumenta o acoplamento com infraestrutura?
-
-Caso alguma resposta seja positiva para as três últimas perguntas, a dependência não deve ser adicionada.
-
----
-
-# Considerações Finais
-
-O AI Engine permanece completamente desacoplado dos provedores concretos de Inteligência Artificial.
-
-Ao comunicar-se exclusivamente por contratos, garante que a arquitetura permaneça independente de fornecedores, preparada para incorporar novas tecnologias e alinhada aos princípios de baixo acoplamento definidos na Architecture v1.0.
-
-Essa abordagem reforça uma das principais características do Assist Engine: a Inteligência Artificial é apenas uma capacidade da arquitetura, nunca uma dependência estrutural do Core.
+- [AI Engine](../../09-ai-engine.md)
+- [AI Provider Contracts](../../../11-ai-provider-contracts.md)
+- [Core Execution Contracts](../../../09-core-execution-contracts.md)
+- [ADR-004](../../../../adr/ADR-004-ai-provider.md)
+- [ADR-021](../../../../adr/ADR-021-ai-provider-contract-ownership.md)
+- [ADR-024](../../../../adr/ADR-024-async-core-execution.md)
+- [ADR-025](../../../../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md)

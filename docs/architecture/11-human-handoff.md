@@ -18,7 +18,7 @@ As decisões específicas estão registradas em [ADR-017 — Human Handoff](../a
 `HumanHandoff` implementa diretamente o contrato geral `Executor`, sem adaptador intermediário:
 
 ```text
-execute(request: Request, context: Context) -> Result
+async execute(request: Request, context: Context) -> Result
 ```
 
 O Decision Engine seleciona Human Handoff como a estratégia para uma requisição. O Orchestrator coordena genericamente a execução selecionada por `Executor` e encaminha seu `Result` no fluxo existente. Ele não coordena detalhes da transferência, não conhece a implementação concreta da estratégia e não interpreta variantes de `Result` para administrar o Handoff.

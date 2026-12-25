@@ -48,11 +48,11 @@ Adapter[Adapter Layer]
 
 Pipeline[Pipeline]
 
-Orchestrator[Orchestrator]
+Orchestrator[Orchestrator async]
 
 Decision[Decision Engine]
 
-Executor[Executor contract]
+Executor[Executor contract async]
 
 Rule[Rule Engine]
 
@@ -102,7 +102,7 @@ Communication --> Channel
 Channel --> User
 ```
 
-Rule Engine, Tool Engine, AI Engine, Business Modules e Human Handoff implementam diretamente o contrato geral `Executor`. O Decision Engine seleciona uma estratégia e o Orchestrator coordena sua execução por esse contrato, sem dependência direta das implementações concretas. A estratégia selecionada produz seu `Result`, que retorna ao Orchestrator pelo contrato.
+Rule Engine, Tool Engine, AI Engine, Business Modules e Human Handoff implementam diretamente o contrato geral assíncrono `Executor`. O Decision Engine, síncrono, seleciona uma estratégia e o Orchestrator, assíncrono, aguarda sua execução por esse contrato, sem dependência direta das implementações concretas. A estratégia selecionada produz seu `Result`, que retorna ao Orchestrator pelo contrato. A sequência permanece serial e não implica paralelismo.
 
 O fluxo dos Executors mostra o resultado consolidado retornando ao Orchestrator antes da construção da resposta. O `Result` é um contrato/modelo, não um componente Executor.
 

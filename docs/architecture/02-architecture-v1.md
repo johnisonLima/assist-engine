@@ -112,6 +112,8 @@ O diagrama representa o fluxo coordenado, não dependências diretas obrigatóri
 
 Cada componente possui responsabilidades específicas descritas nas próximas seções.
 
+O Executor e o Orchestrator usam operação assíncrona para permitir I/O externo sem bloqueio implícito. ContextBuilder, Pipeline, Decision Engine e ResponseBuilder permanecem síncronos; a coordenação continua sequencial e não implica concorrência ou paralelismo, conforme a [ADR-024](../adr/ADR-024-async-core-execution.md).
+
 A retomada de esclarecimento possui caminho próprio: não reexecuta o Pipeline nem o Decision Engine e reutiliza a estratégia original, conforme [Request Flow](03-request-flow.md) e [ADR-020 — Retomada de esclarecimentos e pré-validação semântica](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md).
 
 ---

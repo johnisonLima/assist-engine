@@ -73,7 +73,7 @@ Os Business Modules devem:
 * manter a lógica de domínio independente das implementações concretas do Engine e de Tools;
 * não coordenar o fluxo arquitetural nem construir respostas;
 * não estabelecer dependências entre domínios de negócio;
-* implementar `Executor` com `execute(request: Request, context: Context) -> Result`;
+* implementar `Executor` com `async execute(request: Request, context: Context) -> Result`;
 * utilizar `ToolInvocationPort` somente para invocar Tools individuais, recebendo `ToolResult`, sem invocar ToolFlows diretamente.
 
 O módulo aplica regras e processos de domínio e produz seu próprio `Result`. O Orchestrator coordena o fluxo por `Executor` e não conhece implementações concretas.

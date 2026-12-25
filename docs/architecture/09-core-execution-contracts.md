@@ -3,7 +3,7 @@
 **Status:** Contratos arquiteturais aprovados; implementação parcial (seção 8)  
 **Escopo:** contratos de execução e resultados do Core
 
-As decisões de Executor, Result, ResponseBuilder e da fronteira com Response estão formalizadas na [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md). Este documento detalha os contratos e identifica separadamente os pontos pendentes.
+As decisões de Result, ResponseBuilder e da fronteira com Response estão formalizadas na [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md). A operação assíncrona do Executor está na [ADR-024](../adr/ADR-024-async-core-execution.md); a seleção por `select_executor` está na [ADR-026](../adr/ADR-026-executor-selection-contract.md). Este documento detalha os contratos e identifica separadamente os pontos pendentes.
 
 Este documento é a referência principal para `Executor`, `Request`, `Context` e `Result`. Ele descreve a arquitetura-alvo, não afirma que esses contratos ou seus consumidores já estejam implementados.
 
@@ -12,16 +12,16 @@ Este documento é a referência principal para `Executor`, `Request`, `Context` 
 O Executor representa uma estratégia de execução selecionada pelo Decision Engine. Seu contrato geral é:
 
 ```python
-execute(request: Request, context: Context) -> Result
+async def execute(request: Request, context: Context) -> Result
 ```
 
-O Executor recebe `Request` e `Context` como argumentos independentes e retorna um resultado controlado da execução por meio de `Result`. Ele implementa a estratégia selecionada; não escolhe a estratégia nem assume a coordenação global da aplicação.
+O Executor recebe `Request` e `Context` como argumentos independentes e retorna um resultado controlado da execução por meio de `Result`. A operação é assíncrona e deve ser aguardada pelo Orchestrator. Ele implementa a estratégia selecionada; não escolhe a estratégia nem assume a coordenação global da aplicação. Async não implica concorrência ou paralelismo.
 
 Business Modules implementam diretamente este contrato, sem adaptador intermediário, quando selecionados como estratégias de domínio. Cada módulo aplica suas regras e processos de domínio e produz seu próprio `Result`. O uso interno de `ToolInvocationPort` não constitui uma estratégia adicional.
 
 O Decision Engine seleciona a estratégia. O Orchestrator coordena o fluxo por contratos, encaminha a execução selecionada e encaminha o `Result` ao ResponseBuilder. O contrato não atribui ao Executor responsabilidades adicionais de orquestração, construção de `Response` ou gerenciamento geral do Interaction Lifecycle.
 
-A capacidade de pré-validação semântica necessária à retomada de esclarecimentos é independente deste contrato geral. Ela pertence à estratégia, é verificada pela Application Layer e não introduz parâmetros, dependências ou responsabilidades de retomada em `execute(request: Request, context: Context) -> Result`. Estratégias que possam retornar `NeedsInputResult` devem oferecê-la, conforme a [ADR-020](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md).
+A capacidade de pré-validação semântica necessária à retomada de esclarecimentos é independente deste contrato geral. Ela pertence à estratégia, é verificada pela Application Layer e não introduz parâmetros, dependências ou responsabilidades de retomada em `async execute(request: Request, context: Context) -> Result`. Estratégias que possam retornar `NeedsInputResult` devem oferecê-la, conforme a [ADR-020](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md). A assinatura assíncrona foi aprovada pela [ADR-024](../adr/ADR-024-async-core-execution.md), que evolui a assinatura registrada na ADR-023.
 
 ### Resultados e exceções
 
@@ -39,10 +39,21 @@ Quando uma exceção inesperada alcançar a fronteira externa, esta a captura pa
 
 ## 2. Request
 
-`Request` é a entrada da estratégia selecionada e representa a solicitação preparada para processamento pelo Core. Sua estrutura conceitual contém:
+`Request` é a entrada da estratégia selecionada e representa a solicitação preparada para processamento pelo Core. Sua estrutura mínima contém:
 
-- `message`, obrigatório;
-- `interaction_id`, opcional e presente somente quando houver uma interação previamente validada pela Application Layer.
+- `message: Message`, obrigatório;
+- `interaction_id: str | None`, opcional e presente somente quando houver uma interação previamente validada pela Application Layer. É um identificador opaco ao Core; quando presente, não pode ser vazio ou composto somente por espaços.
+
+Forma conceitual mínima:
+
+```python
+Request(
+    message=Message(...),
+    interaction_id=None,  # ou identificador validado pela Application Layer
+)
+```
+
+`Message` contém conteúdo textual não vazio, um papel (`user` ou `assistant`) e seu identificador próprio. `interaction_id` não substitui nem reutiliza `Message.id`. A Application Layer é responsável por validar o identificador antes de incluí-lo. `Request` não contém campos adicionais implícitos.
 
 `Request` não contém `conversation_id`, `execution_id`, identificador de deduplicação, campo genérico `metadata`, `request_id`, `correlation_id`, `trace_id` ou timestamps. Também não contém `Context`, histórico conversacional, estado operacional persistido do Interaction Lifecycle, `participant_id` nem `continuation_reference`. O Adapter fornece a referência externa de continuidade e a Application Layer a valida e associa à conversa e ao participante antes de encaminhar somente o `interaction_id` validado. O identificador de deduplicação pertence à Application Layer / Interaction Lifecycle e é distinto de `Message.id`.
 
@@ -121,7 +132,7 @@ Application Layer (validação da referência → recuperação do estado → re
 Executor → Result → Typed Observer → Orchestrator → ResponseBuilder → ApplicationOutput → Adapter
 ```
 
-A Application Layer valida a `continuation_reference`, recupera o estado de continuidade, resolve a composição original no Composition Catalog e verifica sua compatibilidade, executa a pré-validação semântica com a capacidade dessa composição, solicita o claim atômico, reconstrói o `Context` com os recursos da composição, persiste e confirma `execution_start_committed_at` e entrega o Executor decorado e o contexto preparado ao Orchestrator. O Orchestrator recebe o Executor já resolvido e o contexto preparado; não executa Pipeline, não consulta o Decision Engine, não seleciona estratégia alternativa e não conhece o Composition Catalog. O Executor continua implementando `execute(request: Request, context: Context) -> Result`. O detalhamento operacional está em [Interaction Lifecycle](08-interaction-lifecycle.md#42-retomada) e na [ADR-020](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md).
+A Application Layer valida a `continuation_reference`, recupera o estado de continuidade, resolve a composição original no Composition Catalog e verifica sua compatibilidade, executa a pré-validação semântica com a capacidade dessa composição, solicita o claim atômico, reconstrói o `Context` com os recursos da composição, persiste e confirma `execution_start_committed_at` e entrega o Executor decorado e o contexto preparado ao Orchestrator. O Orchestrator recebe o Executor já resolvido e o contexto preparado; não executa Pipeline, não consulta o Decision Engine, não seleciona estratégia alternativa e não conhece o Composition Catalog. O Executor continua implementando `async execute(request: Request, context: Context) -> Result`, aguardado pelo Orchestrator. O detalhamento operacional está em [Interaction Lifecycle](08-interaction-lifecycle.md#42-retomada), na [ADR-020](../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md) e na evolução de assinatura da [ADR-024](../adr/ADR-024-async-core-execution.md).
 
 O payload normalizado pela pré-validação é fornecido à estratégia em contexto específico, não em `Request` ou `Context` geral. O Executor Decorator executa o Executor e obtém o `Result`; o Typed Observer observa o `Result` antes de devolvê-lo ao Orchestrator, que o encaminha ao ResponseBuilder. A Application Layer coordena a persistência e o fluxo de retomada.
 

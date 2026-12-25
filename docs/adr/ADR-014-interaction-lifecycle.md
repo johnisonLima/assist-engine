@@ -3,6 +3,8 @@
 **Status:** Aceita
 **Data:** 2026-12-02
 
+**Evolução:** As referências nesta ADR à assinatura síncrona de Executor foram substituídas pela assinatura assíncrona da [ADR-024](ADR-024-async-core-execution.md). As transições e operações de persistência do Lifecycle continuam síncronas conforme definido nesta ADR; a Application Layer aguarda a execução assíncrona do Executor.
+
 ## 1. Contexto
 
 Determinadas estratégias de execução podem precisar solicitar informações adicionais ao usuário antes de concluir uma operação. A execução atual termina com `NeedsInputResult`, e o sistema precisa preservar estado operacional entre execuções, validar a continuidade, impedir consumo concorrente e tratar expiração e resultados incertos.
@@ -19,7 +21,7 @@ O Lifecycle mantém estados operacionais, valida referências, reivindica retoma
 
 ## 3. Responsabilidades e limites
 
-O Executor Decorator preserva o contrato geral `execute(request: Request, context: Context) -> Result`; observa o resultado antes de devolvê-lo ao Orchestrator e não implementa regras de negócio nem interpreta detalhes internos do Tool Engine. O Typed Observer reconhece `NeedsInputResult` e resultados terminais, solicita transições síncronas e não mantém armazenamento, constrói respostas ou implementa políticas de negócio.
+O Executor Decorator preserva o contrato geral `async execute(request: Request, context: Context) -> Result`; observa o resultado antes de devolvê-lo ao Orchestrator e não implementa regras de negócio nem interpreta detalhes internos do Tool Engine. O Typed Observer reconhece `NeedsInputResult` e resultados terminais, solicita transições síncronas e não mantém armazenamento, constrói respostas ou implementa políticas de negócio.
 
 O Lifecycle persiste estado e aplica transições. Não executa Tools, seleciona Executors, constrói Responses ou recupera memória conversacional. Não será criado `SessionManager` ou `ConversationManager` genérico.
 
@@ -71,7 +73,7 @@ A [ADR-020 — Retomada de esclarecimentos e pré-validação semântica](ADR-02
 
 ## 10. Fora do escopo
 
-Esta decisão não determina implementação imediata; SessionManager/ConversationManager genéricos; persistência de todas as mensagens; estado em Context ou Memory Provider; continuidade no Tool Engine; alteração do contrato de Executor, ResponseBuilder ou Response; execução assíncrona obrigatória; filas, eventos, Outbox ou workers automáticos; reconciliação automática; recuperação global da primeira execução; schema físico ou tecnologia de armazenamento; algoritmo, tamanho ou biblioteca específica para a referência; prazo de retenção; parâmetros operacionais de TTL e lease; estrutura concreta do Application Output Contract. A reconciliação é explicitamente sob demanda em sua forma inicial. Esses pontos podem ser avaliados em decisões futuras quando houver necessidade concreta.
+Esta decisão não determina implementação imediata; SessionManager/ConversationManager genéricos; persistência de todas as mensagens; estado em Context ou Memory Provider; continuidade no Tool Engine; alteração do contrato de Executor, ResponseBuilder ou Response; filas, eventos, Outbox ou workers automáticos; reconciliação automática; recuperação global da primeira execução; schema físico ou tecnologia de armazenamento; algoritmo, tamanho ou biblioteca específica para a referência; prazo de retenção; parâmetros operacionais de TTL e lease; estrutura concreta do Application Output Contract. A assinatura assíncrona do contrato geral de Executor foi decidida posteriormente pela ADR-024 e não altera os limites de responsabilidade desta ADR. A reconciliação é explicitamente sob demanda em sua forma inicial. Esses pontos podem ser avaliados em decisões futuras quando houver necessidade concreta.
 
 ## 11. Consequências
 

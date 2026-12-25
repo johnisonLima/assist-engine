@@ -154,7 +154,7 @@ Não existem relações como:
 * Rule Engine → Tool Engine
 * Tool Engine → AI Engine
 
-O Decision Engine seleciona uma estratégia por meio do contrato geral de `Executor`; essa seleção em tempo de execução não cria dependência entre estratégias. O Executor selecionado recebe `Request` e `Context`, executa sua responsabilidade e devolve `Result` ao Orchestrator.
+O Decision Engine seleciona uma estratégia por meio do contrato geral assíncrono de `Executor`; essa seleção em tempo de execução não cria dependência entre estratégias. O Executor selecionado recebe `Request` e `Context`, executa sua responsabilidade assincronamente e devolve `Result` ao Orchestrator, que aguarda a execução. A sequência permanece serial.
 
 Business Modules concentram regras de domínio, implementam diretamente `Executor` e podem invocar Tools individuais por `ToolInvocationPort`. Essa invocação é interna à estratégia e não constitui uma seleção adicional.
 
@@ -168,11 +168,11 @@ O fluxo de execução abaixo é distinto do mapa de dependências:
 
 ```mermaid
 flowchart LR
-    Orchestrator --> DecisionEngine["Decision Engine seleciona estratégia"]
-    DecisionEngine --> Executor["Executor selecionado"]
+    Orchestrator["Orchestrator async"] -->|select_executor(Request, Context), síncrono| DecisionEngine["Decision Engine"]
+    DecisionEngine -->|retorna Executor async| Executor["Executor selecionado"]
     Executor --> Result
     Result --> Orchestrator
-    Orchestrator --> ResponseBuilder["Response Builder"]
+    Orchestrator -->|chamada síncrona após await| ResponseBuilder["Response Builder"]
 ```
 
 As comunicações entre componentes ocorrem pelos contratos necessários. O fluxo não implica dependências entre estratégias. Business Modules selecionados recebem `Request` e `Context` por `Executor` e devolvem seu `Result` ao Orchestrator pelo mesmo contrato.
