@@ -68,7 +68,7 @@ BusinessModules[Business Modules]
 HumanHandoff[Human Handoff]
 
 Orchestrator -->|solicita seleção| Decision
-Decision -->|select_executor(Request, Context), síncrono| ExecutorContract
+Decision -->|seleciona um Executor pelo contrato| ExecutorContract
 Decision -->|retorna ExecutorSelection| Orchestrator
 Orchestrator -->|await execução selecionada por contrato| ExecutorContract
 ExecutorContract -->|produz| Result
@@ -181,7 +181,6 @@ O restante da arquitetura permanece independente da estratégia utilizada para d
 
 Um reconhecimento sem correspondência ou com múltiplas correspondências não autoriza a escolha arbitrária de uma capacidade. A política para resolver ambiguidades entre estratégias diferentes ainda precisa de decisão própria; até sua definição, esses casos não podem iniciar execução de Tool. Quando uma capacidade já estiver identificada, mas faltarem dados semânticos, a estratégia selecionada poderá retornar `NeedsInputResult` conforme ADR-020.
 
-Quando a estratégia selecionada for o Tool Engine, o Decision Engine coordena os reconhecedores registrados pela Composition Root. Cada reconhecedor é implementado pelo módulo que conhece o tipo semântico e retorna uma `CapabilityIntent[T]` ou ausência de correspondência. O Decision Engine não interpreta o payload; transporta a intenção no Context retornado por `ExecutorSelection`. A composição não é o Composition Catalog de continuidade e não deve ser confundida com ele. Reconhecimento sem correspondência única não autoriza seleção arbitrária de uma capacidade.
 
 ---
 
