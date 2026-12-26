@@ -25,7 +25,7 @@ O Decision Engine é o componente responsável por determinar qual estratégia d
 
 Sua responsabilidade consiste em analisar o contexto disponível e selecionar exatamente um executor capaz de processar a solicitação.
 
-O Decision Engine não executa a estratégia escolhida. Sua responsabilidade termina no momento em que a decisão é tomada.
+O Decision Engine não executa a estratégia escolhida. Sua responsabilidade termina no momento em que a decisão é tomada. Quando a seleção exigir uma intenção tipada, ele coordena reconhecedores fornecidos pela composição e devolve o Context enriquecido junto ao Executor em `ExecutorSelection`.
 
 A seleção ocorre na execução inicial. Na retomada de esclarecimento, a estratégia original é recuperada pela Application Layer; o Decision Engine não participa, não é executado novamente e não seleciona estratégia alternativa.
 
@@ -164,7 +164,7 @@ O uso de modelos não autoriza o Decision Engine a acessar diretamente modelos o
 
 A utilização de IA para identificação de intenção permanece uma possibilidade futura, não uma dependência atualmente aprovada. Uma eventual integração com modelos ou provedores de IA dependerá de decisão arquitetural complementar que estabeleça o caminho de mediação e, se necessário, o contrato correspondente; essa pendência não altera as dependências atuais do Decision Engine.
 
-A arquitetura não define o mecanismo concreto de identificação ou como a decisão deve ser implementada.
+A arquitetura não define o mecanismo concreto de identificação nem a política de decisão completa. Quando o reconhecimento de uma capacidade semântica exigir tipos definidos por módulos, a Composition Root fornece colaboradores que implementam `CapabilityRecognizer[T]`. Cada reconhecedor produz uma `CapabilityIntent[T]` ou indica ausência de correspondência. O Decision Engine coordena esses contratos, sem importar tipos concretos de domínio, e inclui a intenção no Context retornado por `ExecutorSelection`. O payload permanece opaco ao Decision Engine.
 
 O mecanismo utilizado pode evoluir ao longo do tempo, desde que preserve o contrato do componente.
 
@@ -178,6 +178,8 @@ Exemplos de critérios possíveis:
 * capacidades dos executores.
 
 O restante da arquitetura permanece independente da estratégia utilizada para decidir.
+
+Um reconhecimento sem correspondência ou com múltiplas correspondências não autoriza a escolha arbitrária de uma capacidade. A política para resolver ambiguidades entre estratégias diferentes ainda precisa de decisão própria; até sua definição, esses casos não podem iniciar execução de Tool. Quando uma capacidade já estiver identificada, mas faltarem dados semânticos, a estratégia selecionada poderá retornar `NeedsInputResult` conforme ADR-020.
 
 Quando a estratégia selecionada for o Tool Engine, o Decision Engine coordena os reconhecedores registrados pela Composition Root. Cada reconhecedor é implementado pelo módulo que conhece o tipo semântico e retorna uma `CapabilityIntent[T]` ou ausência de correspondência. O Decision Engine não interpreta o payload; transporta a intenção no Context retornado por `ExecutorSelection`. A composição não é o Composition Catalog de continuidade e não deve ser confundida com ele. Reconhecimento sem correspondência única não autoriza seleção arbitrária de uma capacidade.
 
@@ -255,9 +257,9 @@ Essas regras preservam a responsabilidade única do componente.
 
 # 13. Relação com os Executores
 
-O Decision Engine não possui conhecimento sobre o funcionamento interno dos executores.
+O Decision Engine não possui conhecimento sobre o funcionamento interno dos executores. Ele pode transportar dados semânticos reconhecidos no Context, mas não os interpreta depois da seleção.
 
-Seu papel limita-se a identificar qual executor é capaz de atender a requisição.
+Seu papel limita-se a identificar a intenção, avaliar as estratégias e selecionar qual Executor é capaz de atender a requisição.
 
 Essa separação garante que novos executores possam ser adicionados sem alterar a arquitetura do Core.
 

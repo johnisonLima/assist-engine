@@ -108,7 +108,7 @@ Sempre que uma dessas responsabilidades surgir, ela deve ser delegada ao compone
 
 O Orchestrator recebe o `Request` preparado pela Application Layer. O ContextBuilder constrói o `Context` inicial e o Pipeline executa os PipelineSteps sequencialmente, de forma síncrona, e devolve o `Context` final. O Pipeline não recebe nem transforma o `Request`. O Orchestrator passa `Request` e `Context` como argumentos independentes ao contrato síncrono de seleção do Decision Engine; recebe `ExecutorSelection` e aguarda `selection.executor.execute(request, selection.context)`. Coordenar esses componentes não exige dependência direta obrigatória entre todos eles.
 
-O contrato mínimo de seleção e suas responsabilidades estão definidos na [ADR-026](../../adr/ADR-026-executor-selection-contract.md). Ele não define nem implementa a política completa de decisão da Sprint 3.
+O contrato mínimo de seleção e suas responsabilidades estão definidos na [ADR-026](../../adr/ADR-026-executor-selection-contract.md). O Orchestrator encaminha ao Executor o Context retornado, sem interpretar os dados de intenção. A política completa de decisão permanece responsabilidade do Decision Engine.
 
 Na retomada de esclarecimento, a Application Layer valida a continuidade, realiza a pré-validação e o claim, reconstrói o `Context` e resolve o Executor decorado no Composition Catalog. O Orchestrator recebe esse Executor já resolvido e o contexto preparado. Ele não conhece o Composition Catalog, o estado de continuidade, a pré-validação ou as regras semânticas da estratégia.
 
@@ -149,7 +149,7 @@ Pipeline-->>Orchestrator: Context final devolvido
 
 Orchestrator->>Decision: select_executor(Request, Context) (síncrono)
 
-Decision-->>Orchestrator: ExecutorSelection (Executor + Context)
+Decision-->>Orchestrator: ExecutorSelection (Executor + Context)Selection (Executor + Context)
 
 Orchestrator->>Executor: await execute(Request, Context da seleção)
 
@@ -181,7 +181,7 @@ participant ResponseBuilder
 participant Adapter
 
 Application->>Orchestrator: Executor resolvido e Context preparado
-Orchestrator->>Executor: await execute(Request, Context)
+Orchestrator->>Executor: await execute(Request, Context retornado)
 Executor-->>Orchestrator: Result
 Orchestrator->>ResponseBuilder: Result
 ResponseBuilder-->>Orchestrator: Response

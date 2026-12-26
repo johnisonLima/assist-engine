@@ -15,7 +15,7 @@ O Orchestrator é responsável por coordenar o fluxo de execução, incluindo Co
 
 A coordenação do ContextBuilder pertence ao fluxo coordenado pelo Orchestrator. Essa atribuição define responsabilidade de coordenação; não exige uma dependência direta obrigatória entre o Orchestrator e todos os componentes envolvidos. A composição e a direção das dependências devem permanecer compatíveis com os contratos arquiteturais.
 
-Na execução inicial, o Orchestrator solicita ao Decision Engine um `ExecutorSelection`, conforme ADR-026. Ele encaminha ao Executor selecionado o `Request` original e o `Context` retornado pela seleção. O Orchestrator não interpreta nem modifica os dados estruturados adicionados ao Context durante o reconhecimento de intenção.
+Na execução inicial, o Orchestrator solicita ao Decision Engine um `ExecutorSelection`, conforme ADR-026. Ele encaminha ao Executor selecionado o `Request` original e o `Context` retornado pela seleção. O Orchestrator não interpreta nem modifica os dados estruturados adicionados ao Context durante o reconhecimento de intenção. Essa coordenação não transfere ao Orchestrator a responsabilidade de reconhecer intenções ou escolher capacidades.
 
 O Pipeline é responsável exclusivamente por executar sequencialmente os PipelineSteps e propagar o `Context` retornado entre as etapas. O Pipeline não depende do Orchestrator, e os PipelineSteps não precisam conhecer o Orchestrator.
 
@@ -33,7 +33,7 @@ Não devem existir dependências circulares entre esses componentes.
 ### Limitações
 
 - A implementação atual está em estágio inicial e ainda não realiza essa coordenação completa.
-- Esta decisão não determina assinaturas adicionais nem exige dependências diretas entre todos os componentes coordenados.
+- O contrato de seleção e sua propagação são definidos pela ADR-026; esta ADR não cria outro contrato nem exige dependências diretas entre todos os componentes coordenados.
 
 ## Decisões relacionadas
 
