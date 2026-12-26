@@ -70,14 +70,14 @@ Compete exclusivamente ao Orchestrator:
 * coordenar a sequência de execução do Core;
 * coordenar a execução do Pipeline sobre o `Context` inicial;
 * solicitar ao Decision Engine a estratégia de execução na execução inicial;
-* receber a estratégia pelo contrato síncrono `select_executor(request, context) -> Executor`;
+* receber `ExecutorSelection` pelo contrato síncrono `select_executor(request, context) -> ExecutorSelection`;
 * encaminhar a requisição ao executor escolhido;
 * aguardar a execução assíncrona e receber o resultado produzido;
 * encaminhar o `Result` à observabilidade e ao Response Builder;
 * finalizar o fluxo da requisição;
 * no modo de retomada, receber o Executor já resolvido e o `Context` preparado e coordenar sua execução sem nova seleção de estratégia.
 
-O método `process` é assíncrono e recebe `Request`, prepara `Context` pelas etapas síncronas, solicita sincronamente o Executor selecionado e aguarda `Executor.execute(request, context)`. Em seguida chama sincronamente o ResponseBuilder e retorna `Response`. Ele nunca executa lógica de negócio nem interpreta as variantes de `Result`. A execução permanece sequencial.
+O método `process` é assíncrono e recebe `Request`, prepara `Context` pelas etapas síncronas, solicita sincronamente `ExecutorSelection` e aguarda `selection.executor.execute(request, selection.context)`. Em seguida chama sincronamente o ResponseBuilder e retorna `Response`. Ele nunca executa lógica de negócio nem interpreta as variantes de `Result`. A execução permanece sequencial.
 
 ```python
 async def process(request: Request) -> Response:
@@ -106,7 +106,7 @@ Sempre que uma dessas responsabilidades surgir, ela deve ser delegada ao compone
 
 # 5. Entradas
 
-O Orchestrator recebe o `Request` preparado pela Application Layer. O ContextBuilder constrói o `Context` inicial e o Pipeline executa os PipelineSteps sequencialmente, de forma síncrona, e devolve o `Context` final. O Pipeline não recebe nem transforma o `Request`. O Orchestrator passa `Request` e `Context` como argumentos independentes ao contrato síncrono de seleção do Decision Engine; recebe o Executor selecionado e o aguarda por `async execute(request, context)`. Coordenar esses componentes não exige dependência direta obrigatória entre todos eles.
+O Orchestrator recebe o `Request` preparado pela Application Layer. O ContextBuilder constrói o `Context` inicial e o Pipeline executa os PipelineSteps sequencialmente, de forma síncrona, e devolve o `Context` final. O Pipeline não recebe nem transforma o `Request`. O Orchestrator passa `Request` e `Context` como argumentos independentes ao contrato síncrono de seleção do Decision Engine; recebe `ExecutorSelection` e aguarda `selection.executor.execute(request, selection.context)`. Coordenar esses componentes não exige dependência direta obrigatória entre todos eles.
 
 O contrato mínimo de seleção e suas responsabilidades estão definidos na [ADR-026](../../adr/ADR-026-executor-selection-contract.md). Ele não define nem implementa a política completa de decisão da Sprint 3.
 
@@ -149,9 +149,9 @@ Pipeline-->>Orchestrator: Context final devolvido
 
 Orchestrator->>Decision: select_executor(Request, Context) (síncrono)
 
-Decision-->>Orchestrator: Executor
+Decision-->>Orchestrator: ExecutorSelection (Executor + Context)
 
-Orchestrator->>Executor: await execute(Request, Context)
+Orchestrator->>Executor: await execute(Request, Context da seleção)
 
 Executor-->>Orchestrator: Result
 

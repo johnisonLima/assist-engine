@@ -3,7 +3,7 @@
 **Status:** Contratos arquiteturais aprovados; implementação parcial (seção 8)  
 **Escopo:** contratos de execução e resultados do Core
 
-As decisões de Result, ResponseBuilder e da fronteira com Response estão formalizadas na [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md). A operação assíncrona do Executor está na [ADR-024](../adr/ADR-024-async-core-execution.md); a seleção por `select_executor` está na [ADR-026](../adr/ADR-026-executor-selection-contract.md). Este documento detalha os contratos e identifica separadamente os pontos pendentes.
+As decisões de Result, ResponseBuilder e da fronteira com Response estão formalizadas na [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md). A operação assíncrona do Executor está na [ADR-024](../adr/ADR-024-async-core-execution.md); a seleção por `ExecutorSelection` está na [ADR-026](../adr/ADR-026-executor-selection-contract.md). Este documento detalha os contratos e identifica separadamente os pontos pendentes.
 
 Este documento é a referência principal para `Executor`, `Request`, `Context` e `Result`. Ele descreve a arquitetura-alvo, não afirma que esses contratos ou seus consumidores já estejam implementados.
 
@@ -63,6 +63,8 @@ Request(
 
 `Context` utiliza campos explícitos e tipados. Não é um recipiente genérico de dados, e uma coleção genérica como `Mapping[str, object]` não é o mecanismo padrão para transportar informações.
 
+Quando a identificação de intenção reconhecer uma capacidade, o Context pode transportar uma `CapabilityIntent[T]` imutável, contendo uma `CapabilityKey` e seu payload semântico tipado. O Decision Engine produz essa intenção por reconhecedores fornecidos pela Composition Root, conforme ADR-018. O payload é opaco para o Core e sua compatibilidade em runtime é verificada pelo Capability Binding associado, conforme ADR-010. A forma concreta de armazenamento desse dado no modelo Context permanece detalhe de implementação; não se autoriza transformar Context em um dicionário genérico.
+
 `Context` é imutável. Um componente, inclusive um `PipelineStep`, não modifica a instância recebida: retorna uma nova instância quando enriquece ou atualiza o contexto, e pode retornar a mesma instância quando não há modificações. O Pipeline propaga o Context retornado para a etapa seguinte.
 
 `Context` não é memória, histórico conversacional nem estado persistido. A memória conversacional pertence à abstração definida na ADR-005; o estado operacional de continuidade pertence ao Interaction Lifecycle da Application Layer, conforme ADR-014. `clarification_attempt` pertence ao `ToolEngineExecutionContext`, auxiliar e específico do Tool Engine. Política de retry permanece no subsistema de Tools, e configurações específicas permanecem sob responsabilidade dos componentes correspondentes.
@@ -75,7 +77,7 @@ O payload normalizado pela pré-validação de esclarecimentos não integra o `C
 
 O `ContextBuilder` constrói deterministicamente o `Context` inicial a partir de informações explicitamente fornecidas e as organiza conforme o contrato. Ele não consulta diretamente Memory, bancos de dados ou outros serviços externos, não valida continuidade e não recupera histórico. RAG permanece uma capacidade futura, sem contrato aprovado para integração.
 
-A estrutura concreta de `Context` e seus campos ainda não estão aprovados. A implementação atual é intencionalmente vazia.
+A estrutura física completa de `Context` ainda precisa ser implementada. O transporte conceitual de `CapabilityIntent` está aprovado pelas ADRs-010, 012 e 018; a implementação atual permanece intencionalmente vazia.
 
 ## 4. Result[T]
 
