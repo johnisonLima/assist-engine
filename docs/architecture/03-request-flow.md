@@ -172,7 +172,7 @@ Essa avaliação considera fatores como:
 
 Os mecanismos permitidos e seus limites estão registrados na [ADR-018 — Identificação de Intenção no Decision Engine](../adr/ADR-018-intent-identification-in-decision-engine.md) e detalhados em [Decision Engine](04-components/06-decision-engine.md).
 
-Na execução inicial, o Orchestrator solicita sincronamente a seleção por `select_executor(request, context) -> Executor`, conforme a [ADR-026](../adr/ADR-026-executor-selection-contract.md), e depois aguarda assincronamente a estratégia retornada. Essa interface não transfere a seleção ao Orchestrator.
+Na execução inicial, o Orchestrator solicita sincronamente `ExecutorSelection` por `select_executor(request, context) -> ExecutorSelection`, conforme a [ADR-026](../adr/ADR-026-executor-selection-contract.md), e depois aguarda assincronamente `selection.executor.execute(request, selection.context)`. O objeto carrega o Context resultante do reconhecimento, sem transferir a seleção ao Orchestrator.
 
 O Decision Engine nunca executa diretamente nenhuma ação.
 
