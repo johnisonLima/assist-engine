@@ -252,8 +252,8 @@ Orchestrator->>Pipeline: Context inicial
 Pipeline-->>Orchestrator: Context final
 
 Orchestrator->>DecisionEngine: Solicita estratégia
-DecisionEngine-->>Orchestrator: Executor selecionado
-Orchestrator->>Executor: await execute(Request, Context)
+DecisionEngine-->>Orchestrator: ExecutorSelection (Executor + Context)
+Orchestrator->>Executor: await execute(Request, Context retornado)
 Executor-->>Orchestrator: Result
 Orchestrator->>ResponseBuilder: Result
 ResponseBuilder-->>Orchestrator: Response
