@@ -27,6 +27,42 @@ Essa opção não foi adotada porque a identificação pode utilizar mecanismos 
 
 A identificação da intenção da solicitação é uma responsabilidade interna do Decision Engine. O `Intent Engine` não será um componente independente da arquitetura.
 
+### Reconhecimento tipado de capacidades
+
+Quando a identificação precisar produzir uma intenção semântica consumida pelo Tool Engine, o Decision Engine poderá coordenar contratos de reconhecimento tipado definidos pelo Core e implementados pelos módulos que possuem os respectivos tipos semânticos.
+
+O contrato conceitual é:
+
+```python
+@dataclass(frozen=True)
+class CapabilityIntent(Generic[T]):
+    capability_key: CapabilityKey
+    payload: T
+
+
+class CapabilityRecognizer(Protocol[T]):
+    def recognize(
+        self,
+        request: Request,
+        context: Context,
+    ) -> CapabilityIntent[T] | None:
+        ...
+```
+
+Os reconhecedores:
+
+- são implementados pelo módulo que conhece o tipo semântico;
+- não selecionam Executors nem executam capacidades;
+- não implementam regras de execução técnica;
+- produzem somente dados semânticos necessários à identificação;
+- permanecem síncronos e sem efeitos colaterais, respeitando o contrato síncrono de seleção do Decision Engine.
+
+A Composition Root registra e fornece os reconhecedores ao Decision Engine como colaboradores de sua política interna. Isso não cria um componente independente `Intent Engine`, não utiliza o Composition Catalog de continuidade e não permite ao Core importar tipos concretos dos módulos.
+
+O Decision Engine coordena os reconhecedores, identifica a intenção e seleciona exatamente um Executor. Quando a estratégia selecionada for o Tool Engine, a intenção reconhecida é transportada em um novo `Context`, por meio do contrato `ExecutorSelection` definido na ADR-026. O payload permanece opaco para o Decision Engine e para o Orchestrator; a validação em runtime e a transformação para parâmetros técnicos pertencem ao Capability Binding e ao ParameterAdapter, conforme ADR-010.
+
+Um reconhecimento sem correspondência única não autoriza seleção arbitrária nem execução de Tool. A política geral para ambiguidades entre estratégias diferentes permanece fora do escopo desta decisão e deverá ser definida antes de uma implementação que pretenda cobrir esses casos. Não se introduz `ClarificationRequired` como saída alternativa do Decision Engine. Quando uma capacidade já estiver identificada, mas exigir esclarecimento de dados semânticos, aplica-se `NeedsInputResult` e a continuidade definida na ADR-020.
+
 O Decision Engine é responsável por:
 
 - identificar a intenção da solicitação;

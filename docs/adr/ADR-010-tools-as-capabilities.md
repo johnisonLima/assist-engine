@@ -85,6 +85,39 @@ O Tool Engine não deve implementar regras de negócio nem assumir a responsabil
 
 A seleção da estratégia de execução permanece sob responsabilidade do Decision Engine. Quando a estratégia selecionada for o Tool Engine, cabe a ele selecionar a capacidade específica que deverá executar.
 
+#### Capability Intent e Capability Binding
+
+A seleção determinística de uma capacidade pelo Tool Engine utiliza uma intenção de capacidade reconhecida pelo Decision Engine e transportada no `Context`.
+
+`CapabilityIntent[T]` é um dado imutável que associa:
+
+- `capability_key`: identificador estável da capacidade semântica reconhecida;
+- `payload`: dados semânticos tipados produzidos pelo mecanismo de reconhecimento.
+
+O Tool Engine não interpreta a mensagem original para descobrir a intenção e não conhece os tipos concretos de domínio. Ele utiliza a `capability_key` para localizar um `CapabilityBinding` registrado na composição.
+
+O `CapabilityBinding` associa uma chave semântica a um destino técnico e a um adaptador de parâmetros:
+
+```python
+@dataclass(frozen=True)
+class CapabilityBinding:
+    capability_key: CapabilityKey
+    execution_target: ExecutionTarget
+    parameter_adapter: ParameterAdapter
+```
+
+`ExecutionTarget` identifica uma Tool individual ou um ToolFlow. O Tool Engine resolve o destino de forma determinística; o Tool Registry continua responsável somente por registrar e disponibilizar Tools individuais.
+
+O `ParameterAdapter` transforma o payload semântico nos parâmetros estruturados exigidos pelo destino técnico. Sua implementação pode ser fornecida pelo módulo que conhece o tipo semântico, mas é registrada na composição e utilizada pelo Tool Engine por contrato. O módulo não precisa participar diretamente da execução.
+
+A genericidade de `CapabilityIntent[T]` auxilia a tipagem estática, mas não substitui a validação em runtime. O adaptador associado ao Binding deve verificar se o payload recebido é compatível com o tipo esperado antes de transformá-lo. O Core mantém o payload opaco; não importa nem interpreta tipos concretos de domínio.
+
+O ParameterAdapter deve realizar transformação estrutural e determinística, sem executar Tools, aplicar regras de negócio ou realizar I/O externo. Quando a preparação exigir consulta a serviços, resolução de entidades ou aplicação de regras de domínio, essa responsabilidade pertence a um Business Module que implemente `Executor`, conforme ADR-015, e não ao caminho genérico do Tool Engine.
+
+Uma incompatibilidade conhecida do payload ou uma falha controlada de adaptação deve ser representada como falha de invocação `ToolFailureResult`, com código `invocation.invalid_parameters` e `retryable=False`. Nenhuma Tool é executada e não há retry. Exceções inesperadas não são convertidas automaticamente em falhas controladas.
+
+O Tool Engine exige uma intenção única e compatível com um Binding para iniciar a execução. A resolução de ambiguidades entre estratégias de execução permanece responsabilidade do Decision Engine; esta ADR não introduz uma saída alternativa `ClarificationRequired` nem um segundo fluxo de seleção.
+
 ### 4. Business Modules
 
 Os Business Modules são responsáveis pelas regras e pelos processos de negócio.

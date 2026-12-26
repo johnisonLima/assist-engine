@@ -19,6 +19,10 @@ O `Context` do Assist Engine representa o **contexto de execução de uma opera�
 
 O `Context` poderá ser enriquecido ao longo da evolução do sistema com informações necessárias para a execução atual, conforme necessidades concretas forem identificadas nas próximas Sprints.
 
+Entre essas informações, o `Context` poderá transportar uma `CapabilityIntent` imutável, produzida pelo mecanismo de reconhecimento do Decision Engine e destinada ao Executor selecionado. Essa intenção é um dado estruturado explícito da execução, não uma coleção genérica de valores arbitrários. Seu payload permanece opaco para o Core e sua compatibilidade em runtime é verificada pelo Capability Binding correspondente, conforme ADR-010 e ADR-018.
+
+O transporte da intenção não torna o `Context` persistente. Em retomadas, o estado durável e os payloads normalizados seguem os contratos específicos da Application Layer definidos na ADR-020.
+
 A memória conversacional permanece como uma responsabilidade independente. Quando o sistema de Memory for implementado, poderá recuperar informações relevantes e disponibilizá-las para a execução, mas Memory e Context permanecerão conceitualmente distintos.
 
 A implementação inicial do `Context` é intencionalmente vazia, pois o Core ainda não necessita de informações adicionais para sua execução.
