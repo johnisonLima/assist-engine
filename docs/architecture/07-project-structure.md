@@ -136,8 +136,8 @@ The current Core path is:
 Request → Orchestrator → Response
               ├── ContextBuilder → initial Context
               ├── Pipeline → ordered PipelineSteps → final Context
-              ├── IDecisionEngine.select_executor(Request, Context) → Executor
-              ├── await Executor.execute(Request, Context) → Result
+              ├── IDecisionEngine.select_executor(Request, Context) → ExecutorSelection (Executor + Context)
+              ├── await ExecutorSelection.executor.execute(Request, ExecutorSelection.context) → Result
               └── ResponseBuilder → Response
 ```
 
