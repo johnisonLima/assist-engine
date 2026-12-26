@@ -149,7 +149,7 @@ Pipeline-->>Orchestrator: Context final devolvido
 
 Orchestrator->>Decision: select_executor(Request, Context) (síncrono)
 
-Decision-->>Orchestrator: ExecutorSelection (Executor + Context)Selection (Executor + Context)
+Decision-->>Orchestrator: ExecutorSelection (Executor + Context)
 
 Orchestrator->>Executor: await execute(Request, Context da seleção)
 
