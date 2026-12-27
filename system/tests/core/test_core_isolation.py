@@ -20,3 +20,21 @@ def test_core_does_not_import_infrastructure_or_sdk():
 
     assert "core" in imported
     assert not imported & FORBIDDEN
+
+
+def test_domain_does_not_import_other_core_layers():
+    imported: set[str] = set()
+
+    for path in (CORE_ROOT / "domain").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                # Um import relativo não teria o caminho completo verificado.
+                assert node.level == 0
+                imported.add(node.module)
+
+    core_imports = {name for name in imported if name.split(".")[0] == "core"}
+
+    assert core_imports
+    assert all(name.startswith("core.domain.") for name in core_imports)
