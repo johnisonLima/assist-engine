@@ -23,7 +23,7 @@ class Orchestrator:
         initial_context = self._context_builder.build()
         context = self._pipeline.execute(initial_context)
 
-        executor = self._decision_engine.select_executor(request, context)
-        result = await executor.execute(request, context)
+        selection = self._decision_engine.select_executor(request, context)
+        result = await selection.executor.execute(request, selection.context)
 
         return self._response_builder.build(result)
