@@ -115,6 +115,15 @@ class Tool(Protocol):
         ...
 
 
+class ToolInvocationPort(Protocol):
+    """Porta para invocação técnica de uma Tool individual (ADR-013)."""
+
+    async def invoke(
+        self, tool_id: str, parameters: Mapping[str, object]
+    ) -> ToolResult[object]:
+        ...
+
+
 def _require_text(value: object, label: str) -> None:
     if not isinstance(value, str):
         raise TypeError(f"{label} must be text.")
