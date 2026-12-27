@@ -92,7 +92,7 @@ O objeto de seleção evita estado implícito e permite transportar dados tipado
 
 - Orchestrator e testes de integração precisam consumir `ExecutorSelection` em vez de receber diretamente um Executor.
 - O Decision Engine real deverá implementar o contrato evoluído.
-- A política para reconhecimento sem correspondência única ou ambiguidade entre estratégias permanece pendente; não se deve escolher arbitrariamente uma capacidade.
+- A política de cardinalidade de recognizers de capacidade é complementada pela ADR-018; nenhuma capacidade é escolhida arbitrariamente.
 - Esta decisão não afirma que o contrato ou o Decision Engine estejam implementados no código.
 
 ## Decisões relacionadas
@@ -105,3 +105,9 @@ O objeto de seleção evita estado implícito e permite transportar dados tipado
 - [ADR-024 — Modelo de execução assíncrona do Core](ADR-024-async-core-execution.md)
 - [Decision Engine](../architecture/04-components/06-decision-engine.md)
 - [Orchestrator](../architecture/04-components/05-orchestrator.md)
+
+## Consolidação da Sprint 4
+
+O contrato de seleção permanece síncrono e retorna `ExecutorSelection`; não retorna `Result` diretamente. A integração do Tool Engine não altera o fluxo do Orchestrator. Para múltiplas intenções reconhecidas, o Decision Engine retorna o `AmbiguousIntentExecutor` fornecido pela Composition Root dentro de `ExecutorSelection`; esse Executor terminal produz `ControlledFailureResult(code="decision.ambiguous_intent")`. O Context retornado não contém uma das intenções ambíguas.
+
+O estado atual de `system/src/core/application/decision_engine.py` ainda declara retorno `Executor`. A Sprint 4 deve alinhá-lo à ADR-026 e atualizar os testes afetados; essa divergência de implementação não altera a decisão aprovada.

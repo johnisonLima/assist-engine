@@ -268,7 +268,7 @@ Nesse cenário nenhum modelo de IA é utilizado.
 
 Quando uma solicitação exige acesso a recursos externos, o Decision Engine pode delegar o processamento ao Tool Engine.
 
-Ao ser selecionado como estratégia, o Tool Engine seleciona deterministicamente uma Tool ou um ToolFlow, executa as capacidades e interpreta os resultados técnicos. Cada Tool produz um `ToolResult`; o Tool Engine interpreta esses resultados e consolida um `Result` para sua estratégia.
+Ao ser selecionado como estratégia, o Tool Engine recupera a `CapabilityIntent` do Context, consulta o CapabilityBinding pela chave e adapta o payload. O Binding indica um destino de Tool individual ou ToolFlow. O ToolRunner executa Tools individuais e mantém validação e retry compartilhados; o ToolFlowRunner coordena etapas em sequência e delega cada Tool ao ToolRunner. O resultado técnico final passa pelo `ToolResultConverter` do Binding para produzir o `Result` da estratégia.
 
 As Tools representam ações executadas fora do modelo de linguagem.
 
@@ -282,6 +282,8 @@ Exemplos:
 * executar cálculos.
 
 `ToolResult` não é encaminhado diretamente ao Orchestrator ou ao Response Builder. O Response Builder recebe o `Result` produzido pela estratégia, conforme o contrato geral do Core.
+
+Falhas anteriores à existência de `ToolResult`, como intenção ausente ou binding inexistente, são retornadas diretamente pelo Tool Engine como `ControlledFailureResult`. Falhas já representadas por `ToolResult`, inclusive falhas de resolução de parâmetros do ToolFlow, passam pelo conversor específico do Binding. Exceções inesperadas propagam-se conforme o contrato geral de exceções.
 
 ---
 
@@ -317,7 +319,7 @@ Essa decisão também é responsabilidade do Decision Engine.
 
 O ResponseBuilder recebe `Result`, utiliza somente `content` e produz `Response`, conforme [Core Execution Contracts](09-core-execution-contracts.md) e [ADR-023](../adr/ADR-023-execution-and-response-contracts.md). Não interpreta `data` nem as variantes internas de `Result`. O Adapter recebe `Response` e não conhece essas variantes.
 
-Independentemente da estratégia utilizada, o fluxo geral é `Executor → Result → Typed Observer → Orchestrator → ResponseBuilder → ApplicationOutput → Adapter`. No caminho de Tools, o Executor é o Tool Engine e o `Result` é consolidado a partir de `ToolResult`. Quando selecionado, o Business Module implementa `Executor` e produz seu próprio `Result` conforme suas regras de domínio.
+Independentemente da estratégia utilizada, o fluxo geral é `Executor → Result → Typed Observer → Orchestrator → ResponseBuilder → ApplicationOutput → Adapter`. No caminho de Tools, o Executor é o Tool Engine e o `Result` é produzido pelo conversor do CapabilityBinding a partir do `ToolResult` final. Quando selecionado, o Business Module implementa `Executor` e produz seu próprio `Result` conforme suas regras de domínio.
 
 O mesmo contrato de construção de resposta é preservado na retomada: o Executor original produz `Result`, o Typed Observer o observa antes de devolvê-lo ao Orchestrator, o Orchestrator o encaminha ao ResponseBuilder, e o ResponseBuilder produz a `Response`. A Application Layer transporta a `Response` e os metadados de continuidade aplicáveis ao Adapter por `ApplicationOutput`.
 

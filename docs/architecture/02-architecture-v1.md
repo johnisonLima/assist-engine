@@ -199,7 +199,7 @@ A recuperação de memória ocorre por meio de um PipelineStep especializado, co
 
 Esse componente é responsável por minimizar chamadas desnecessárias aos modelos de linguagem.
 
-O Decision Engine seleciona a estratégia de execução, não uma Tool individual. Quando a estratégia selecionada é o Tool Engine, esse componente seleciona deterministicamente a Tool ou o ToolFlow e interpreta os `ToolResult` para produzir o `Result` da estratégia. As estratégias de execução permanecem independentes entre si. Os contratos de execução e de resultados estão especificados em [Core Execution Contracts](09-core-execution-contracts.md) e [Tool Result Contract](10-tool-result-contract.md).
+O Decision Engine seleciona a estratégia de execução, não uma Tool individual. Quando a estratégia selecionada é o Tool Engine, esse componente seleciona deterministicamente a Tool ou o ToolFlow por CapabilityBinding e converte o `ToolResult` final pelo conversor do binding para produzir o `Result` da estratégia. As estratégias de execução permanecem independentes entre si. Os contratos de execução e de resultados estão especificados em [Core Execution Contracts](09-core-execution-contracts.md) e [Tool Result Contract](10-tool-result-contract.md).
 
 ---
 

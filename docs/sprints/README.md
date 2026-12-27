@@ -56,8 +56,9 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 - **Estado:** Planejada
 - **Pergunta:** O Tool Engine consegue executar deterministicamente uma capacidade selecionada dentro da estratégia de Tools?
-- **Missões:** Tool Engine como implementação de `Executor`; contrato de Tool e primeira Tool como capacidade técnica atômica; Tool Registry; seleção e execução determinísticas de uma Tool ou ToolFlow linear; `ToolResult`; `ToolInvocationPort` para invocação de Tools individuais por consumidores autorizados; mecanismo compartilhado do subsistema de Tools para validação, execução, retry conforme política aprovada e tratamento de falhas técnicas.
+- **Missões:** Tool Engine como implementação de `Executor`; contratos de Tool, `ToolResult`, ParameterSpec e RetryPolicy; Tool Registry e ToolRunner compartilhado; `ToolInvocationPort` para Tools individuais; intenção e CapabilityBinding; ToolFlow linear; ToolResultConverter; integração com `ExecutorSelection` e Composition Root.
 - **Entrega esperada:** Tool Engine, selecionado pelo Decision Engine como estratégia, seleciona deterministicamente uma Tool ou ToolFlow linear, executa as capacidades e retorna `Result`. A invocação por `ToolInvocationPort` reutiliza o mecanismo técnico compartilhado e retorna `ToolResult`; regras de domínio permanecem nos Business Modules.
+- **Preparação documental:** [Contexto de implementação da Sprint 4](../implementation/sprint-4-tool-engine-implementation-context.md). A arquitetura está consolidada; a implementação ainda não começou.
 
 ## Fase 3 — Memória
 

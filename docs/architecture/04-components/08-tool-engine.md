@@ -29,7 +29,7 @@ Seu objetivo é permitir que a arquitetura execute ações no ambiente externo s
 
 Cada Tool representa uma capacidade disponível ao sistema.
 
-Quando selecionado como estratégia pelo Decision Engine, o Tool Engine seleciona deterministicamente uma Tool ou um ToolFlow, executa as capacidades e consolida o resultado da estratégia em `Result`.
+Quando selecionado como estratégia pelo Decision Engine, o Tool Engine seleciona deterministicamente uma Tool ou um ToolFlow por CapabilityBinding, executa a capacidade e converte o ToolResult final em `Result` por meio do conversor do binding.
 
 ---
 
@@ -50,7 +50,7 @@ Result --> Orchestrator
 Orchestrator --> ResponseBuilder
 ```
 
-O Decision Engine identifica a intenção e seleciona o Tool Engine como estratégia, retornando o Context enriquecido por `ExecutorSelection`. A seleção interna de Tool ou ToolFlow ocorre no Tool Engine por meio do `CapabilityBinding` correspondente à `CapabilityKey` da `CapabilityIntent`; o Orchestrator não seleciona nem fornece previamente uma Tool. O Tool Engine interpreta os `ToolResult` e devolve o `Result` consolidado ao Orchestrator.
+O Decision Engine identifica a intenção e seleciona o Tool Engine como estratégia, retornando o Context enriquecido por `ExecutorSelection`. A seleção interna de Tool ou ToolFlow ocorre no Tool Engine por meio do `CapabilityBinding` correspondente à `CapabilityKey` da `CapabilityIntent`; o Orchestrator não seleciona nem fornece previamente uma Tool. O Tool Engine encaminha o `ToolResult` final ao conversor do Binding e devolve o `Result` ao Orchestrator.
 
 ---
 
@@ -147,7 +147,37 @@ Esse princípio favorece extensibilidade e reutilização.
 
 ## ToolFlows
 
-Um ToolFlow compõe Tools em sequência linear e sequencial. Cada etapa referencia explicitamente uma Tool; mapeamentos de parâmetros e dependências entre etapas são declarados explicitamente. A consolidação dos resultados é estrutural e determinística. Na versão inicial, não há ramificações, condições ou ToolFlows aninhados. Se uma etapa falhar após as tentativas permitidas para ela, as etapas seguintes não são executadas. O retry, quando permitido, ocorre somente na etapa que falhou; etapas anteriores concluídas não são repetidas e não há retry automático do ToolFlow inteiro. A política e os critérios de segurança estão definidos na [ADR-016](../../adr/ADR-016-tool-retry-policy.md).
+Um ToolFlow compõe Tools em sequência linear e sequencial. Cada etapa referencia explicitamente uma Tool; mapeamentos de parâmetros e dependências entre etapas são declarados explicitamente. `output_step_id` seleciona o ToolResult final; na ausência dele, vale a última etapa. Não há agregação automática dos dados de todas as etapas. Na versão inicial, não há ramificações, condições ou ToolFlows aninhados. Se uma etapa falhar após as tentativas permitidas para ela, as etapas seguintes não são executadas. O retry, quando permitido, ocorre somente na etapa que falhou; etapas anteriores concluídas não são repetidas e não há retry automático do ToolFlow inteiro. A política e os critérios de segurança estão definidos na [ADR-016](../../adr/ADR-016-tool-retry-policy.md).
+
+### Contratos de composição da Sprint 4
+
+`ExecutionTarget` é a união de `ToolTarget(tool_id)` e `ToolFlowTarget(flow)`. O primeiro é resolvido pelo ToolRunner/ToolRegistry; o segundo carrega um ToolFlow configurado. `ToolFlow` tem tuple não vazia de etapas, IDs de etapa únicos dentro do Flow, referência somente a etapas anteriores e `output_step_id` opcional que deve identificar etapa existente. Mapeamentos são copiados ao construir a etapa e expostos como somente leitura; isso protege o mapping, não torna payloads profundamente imutáveis.
+
+ToolFlowRunner coordena resolução de parâmetros e ordem das etapas, mas delega cada execução ao ToolRunner. Não valida `ParameterSpec` nem implementa retry. `FromInput` obtém da entrada original; `FromStep` obtém de `ToolSuccessResult.data` de etapa anterior, que deve ser Mapping. Falha de resolução encerra o fluxo com `ToolFailureResult(code="tool_flow.parameter_resolution_failed", retryable=False)`. Valor `None` presente em chave existente é encaminhado ao ToolRunner para validação de tipo. Sem `output_step_id`, o ToolResult de saída vem da última etapa; não há agregação automática.
+
+### Conversão e fronteira de falhas
+
+`ToolResultConverter` pertence ao CapabilityBinding. O Tool Engine envia ao conversor todo `ToolResult` produzido por Tool individual ou ToolFlow, incluindo falhas controladas de adaptação, lookup, validação e resolução de Flow. O conversor específico da capacidade produz o `Result` final.
+
+Falhas anteriores à existência de ToolResult são responsabilidade direta do Tool Engine: ausência de intenção (`capability.intent_missing`), intenção inválida (`capability.invalid_intent`) e binding não encontrado (`capability.binding_not_found`) retornam `ControlledFailureResult`. Não se cria ToolResult artificial para essas situações. Ambiguidade é tratada pelo Decision Engine selecionando `AmbiguousIntentExecutor`, que retorna `ControlledFailureResult(code="decision.ambiguous_intent")`.
+
+### Validação de composição
+
+Depois de construir o ToolRegistry e os bindings, a Composition Root valida que cada `ToolFlowStep.tool_id` referenciado nos flows de `ToolFlowTarget` exista no Registry. Uma referência ausente invalida a composição antes da execução. ToolFlowRunner não recebe Registry para fazer essa validação. A composição também rejeita CapabilityKeys duplicadas e associações incompletas. A correspondência entre tipo concreto de payload e adapter é declarada explicitamente e validada pelo código tipado da composição quando possível; o adapter ainda verifica o payload em runtime, pois seu contrato público recebe `object`.
+
+### Falhas técnicas consolidadas
+
+| Código | Produtor | Resultado |
+|---|---|---|
+| `capability.intent_missing` | Tool Engine | `ControlledFailureResult` |
+| `capability.invalid_intent` | Tool Engine | `ControlledFailureResult` |
+| `capability.binding_not_found` | Tool Engine | `ControlledFailureResult` |
+| `invocation.invalid_parameters` | ParameterAdapter ou ToolRunner | `ToolFailureResult`, não retryable |
+| `invocation.tool_not_found` | ToolRunner | `ToolFailureResult`, não retryable |
+| `tool_flow.parameter_resolution_failed` | ToolFlowRunner | `ToolFailureResult`, não retryable |
+| `decision.ambiguous_intent` | AmbiguousIntentExecutor | `ControlledFailureResult` |
+
+Exceções inesperadas propagam-se segundo as regras gerais; não são convertidas automaticamente em falhas retryable.
 
 ---
 

@@ -1,6 +1,6 @@
 # Estado do Projeto — Assist Engine
 
-**Última atualização:** 2026-12-25
+**Última atualização:** 2026-12-27
 **Escopo:** resumo do estado verificável no repositório nesta data. Para decisões e contratos completos, consulte as ADRs e a documentação arquitetural.
 
 ## 1. Visão geral
@@ -17,7 +17,7 @@ O projeto está em estágio inicial de implementação. As Sprints 1 a 3 estão 
 | Em andamento | Nenhuma indicada | O planejamento geral não marca uma Sprint como em andamento. |
 | Planejadas | Sprints 4 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
 
-O estado planejado não indica implementação concluída. Entre as capacidades previstas para Sprints futuras estão Tool Engine, memória, RAG, Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
+O estado planejado não indica implementação concluída. A arquitetura e o plano de transferência da Sprint 4 foram consolidados em [Sprint 4 Tool Engine — contexto de implementação](implementation/sprint-4-tool-engine-implementation-context.md), mas nenhum contrato ou componente da Sprint 4 está implementado. Entre as capacidades previstas para Sprints futuras estão Tool Engine, memória, RAG, Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
 
 ## 3. Implementação observada
 
@@ -74,7 +74,7 @@ A relação abaixo confere títulos, estados e datas com os arquivos em `docs/ad
 | [ADR-015](adr/ADR-015-business-modules-as-executors.md) | Business Modules como estratégias de execução | Aceita; 2026-12-03 | Business Modules implementam diretamente `Executor`, podem ser selecionados pelo Decision Engine e retornam seu `Result` pelo fluxo do Core; `ToolInvocationPort` continua sendo capacidade interna para Tools individuais. |
 | [ADR-016](adr/ADR-016-tool-retry-policy.md) | Política de Retry do Subsistema de Tools | Aceita; 2026-12-03 | Define condições independentes de segurança da operação e elegibilidade da falha, mecanismo compartilhado e retry apenas na etapa que falhou em ToolFlow; configurações não podem superar a exigência de segurança comprovada. |
 | [ADR-017](adr/ADR-017-human-handoff.md) | Human Handoff | Aceita; 2026-12-05 | Define a estratégia e os limites arquiteturais para encaminhamento a atendimento humano. |
-| [ADR-018](adr/ADR-018-intent-identification-in-decision-engine.md) | Identificação de Intenção no Decision Engine | Aceita; 2026-12-05 | Registra a responsabilidade de identificação de intenção no Decision Engine. |
+| [ADR-018](adr/ADR-018-intent-identification-in-decision-engine.md) | Identificação de Intenção no Decision Engine | Aceita; 2026-12-05 | Registra reconhecimento no Decision Engine e política consolidada para nenhuma, uma ou múltiplas intenções; implementação pendente. |
 | [ADR-019](adr/ADR-019-memory-retrieval-as-pipeline-step.md) | Memory Retrieval as Pipeline Step | Aceita; 2026-12-05 | Define recuperação de memória por PipelineStep. |
 | [ADR-020](adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md) | Retomada de esclarecimentos e pré-validação semântica | Aceita; 2026-12-06 | Define decisões complementares para retomada e validação semântica. |
 | [ADR-021](adr/ADR-021-ai-provider-contract-ownership.md) | Propriedade dos contratos do AI Provider | Aceita; 2026-12-16 | Define a propriedade dos contratos da fronteira `IAIProvider`. |
@@ -82,7 +82,7 @@ A relação abaixo confere títulos, estados e datas com os arquivos em `docs/ad
 | [ADR-023](adr/ADR-023-execution-and-response-contracts.md) | Contratos de execução e construção de Response | Aceita; assinatura de Executor parcialmente substituída pela ADR-024; 2026-12-24 | Define Result, ResponseBuilder e a fronteira de Response com Adapter; sua assinatura síncrona de Executor é histórica. |
 | [ADR-024](adr/ADR-024-async-core-execution.md) | Modelo de execução assíncrona do Core | Aceita; 2026-12-25 | Evolui a operação geral de Executor e a coordenação do Orchestrator para async, sem introduzir concorrência; implementada em Executor, Orchestrator, AI Engine e `IAIProvider`. |
 | [ADR-025](adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Interpretação de respostas e falhas do AI Provider | Aceita; 2026-12-25 | Define a conversão de AIProviderResponse para Result pelo AI Engine e a normalização de falhas conhecidas; implementada. |
-| [ADR-026](adr/ADR-026-executor-selection-contract.md) | Contrato de seleção de Executor | Aceita; 2026-12-25 | Define a chamada síncrona do Orchestrator ao Decision Engine e o retorno de `ExecutorSelection`, com Executor e Context resultante; a evolução documental foi registrada em 2026-12-26. O contrato de seleção ainda precisa ser atualizado na implementação; o Decision Engine concreto e sua política permanecem pendentes. |
+| [ADR-026](adr/ADR-026-executor-selection-contract.md) | Contrato de seleção de Executor | Aceita; 2026-12-25 | Define a chamada síncrona do Orchestrator ao Decision Engine e o retorno de `ExecutorSelection`, com Executor e Context resultante; a evolução documental foi registrada em 2026-12-26. O código ainda precisa ser alinhado; Decision Engine concreto e política geral permanecem pendentes. |
 
 Os ADRs sem data histórica registrada são identificados como “data não registrada”; nenhuma data foi inferida. O [índice completo de ADRs](adr/README.md) contém a relação atualizada. A relação Business Modules–`Executor` está formalizada na ADR-015; a decisão arquitetural não significa que os módulos ou sua integração já estejam implementados.
 
@@ -93,8 +93,8 @@ Os ADRs sem data histórica registrada são identificados como “data não regi
 | Alta | Implementar o Decision Engine. | O Orchestrator depende de `IDecisionEngine`, sem implementação em `system/src/`; por isso o fluxo só é executável nos testes. |
 | Média | Definir obrigatoriedade e valor padrão de `Result.data`. | [Core Execution Contracts](architecture/09-core-execution-contracts.md#9-pontos-pendentes-de-definição); o campo não foi declarado no código. |
 | Média | Implementar as capacidades previstas em Sprints futuras conforme planejamento e decisões aplicáveis. | Tools, memória, RAG, providers de dados e adapters de canais não estão em `system/src/`. |
-| Média | Implementar a `ToolInvocationPort` e o mecanismo associado. | ADR-013 e ADR-010 aprovam a capacidade, mas registram arquitetura-alvo; não há implementação correspondente em `system/src/`. |
-| Média | Implementar a política compartilhada de retry e definir os detalhes deixados em aberto. | [ADR-016](adr/ADR-016-tool-retry-policy.md) formaliza os critérios; representação de segurança, tipagem de `retryable`, limites/temporização, origem e armazenamento de configuração e resultado após esgotamento permanecem pendentes. |
+| Média | Implementar a Sprint 4 — Tool Engine. | Contratos e contexto de transferência consolidados; não há implementação correspondente em `system/src/`. Consulte [contexto de implementação](implementation/sprint-4-tool-engine-implementation-context.md). |
+| Média | Verificar os detalhes operacionais de retry durante a implementação. | [ADR-016](adr/ADR-016-tool-retry-policy.md) e o contexto da Sprint 4 especificam política, override, tentativas e backoff; não há implementação nem validação de execução ainda. |
 | Média | Planejar a implementação do Interaction Lifecycle. | ADR-014 está aceita, mas Lifecycle, armazenamento e contratos conceituais não estão implementados. |
 | Baixa | Decidir se `Message` e `Response` precisam de cobertura automatizada específica. | Não há testes dedicados em `system/tests/`. |
 

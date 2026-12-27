@@ -123,7 +123,27 @@ A matriz evidencia que:
 
 ---
 
-# 5.6 Checklist de Validação
+# 5.6 Dependências do subsistema de Tools na Sprint 4
+
+A matriz principal registra relações entre componentes arquiteturais. Para os contratos internos do subsistema de Tools, a direção permitida é:
+
+```text
+Context → contratos de domínio CapabilityKey / CapabilityIntent
+Decision Engine → CapabilityRecognizer, Executor e modelos Request/Context
+Tool Engine → CapabilityBindingCatalog, ParameterAdapter, ExecutionTarget,
+              ToolRunner, ToolFlowRunner, ToolResultConverter e contratos de Tool
+ToolFlowRunner → ToolRunner
+ToolRunner → ToolRegistry (contrato) e Tool/ToolResult (contratos)
+ToolInvocationPort Adapter → ToolRunner
+Business Modules → ToolInvocationPort (contrato) e ToolResult (contrato)
+Composition Root → implementações concretas e contratos que compõe
+```
+
+Tool Engine e ToolInvocationPort Adapter devem receber a mesma instância de ToolRunner pela composição. Business Modules não dependem de Tool Engine, ToolRegistry, ToolRunner ou ToolFlowRunner. ToolInvocationPort só permite Tools individuais. ToolRegistry não conhece bindings ou flows. ToolFlowRunner não possui Registry; a Composition Root valida antecipadamente que as Tools de cada Flow estão registradas.
+
+Os contratos de `CapabilityKey` e `CapabilityIntent` devem residir em módulo estável de domínio para que Context não dependa de componentes de Tools. `core/domain` não importa Runner, Registry, Binding ou ToolFlow. `ToolResult` permanece distinto de `Result`; ambos só se encontram no ToolResultConverter do Binding, exceto falhas do Tool Engine detectadas antes de existir ToolResult.
+
+## 5.7 Checklist de Validação
 
 Antes de adicionar uma dependência, recomenda-se verificar:
 
@@ -137,7 +157,7 @@ Uma relação não prevista nesta matriz não deve ser considerada permitida at�
 
 ---
 
-# 5.7 Referências
+# 5.8 Referências
 
 * [Princípios Gerais de Dependência](02-dependency-principles.md)
 * [Visão Geral das Dependências](03-dependency-overview.md)

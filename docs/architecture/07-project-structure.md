@@ -147,4 +147,26 @@ When the selected Executor is `AIEngine`, it awaits `IAIProvider`, implemented b
 
 Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 3 are recorded as completed; Sprints 4 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
 
+### Sprint 4 — proposta de organização, ainda não implementada
+
+A implementação da Sprint 4 deverá validar esta organização contra o código no momento do trabalho. É uma orientação de planejamento, não uma descrição da árvore atual:
+
+```text
+system/src/core/domain/capability.py       # CapabilityKey e CapabilityIntent
+system/src/core/domain/context.py          # Context e intenção opcional
+system/src/core/application/decision_engine.py
+                                            # seleção e ExecutorSelection
+system/src/core/tools/contracts.py         # Tool, ToolResult, specs, policy e portas
+system/src/core/tools/registry.py          # Registry e implementação em memória
+system/src/core/tools/runner.py            # ToolRunner e ToolContractError
+system/src/core/tools/invocation.py        # ToolInvocationPort Adapter
+system/src/core/tools/capabilities.py      # recognizer, adapter, binding e catálogo
+system/src/core/tools/flows.py             # fontes, steps, Flow, destinos e FlowRunner
+system/src/core/tools/tool_engine.py       # implementação do Executor Tool Engine
+system/src/composition_root.py             # composição explícita
+system/src/infrastructure/tools/           # Tools concretas com I/O, se houver
+```
+
+`CapabilityKey` e `CapabilityIntent` ficam em contrato estável de domínio para que Context não dependa de implementações do subsistema de Tools. `core/domain` não importa Registry, Runner, Binding ou Flow. A Composition Root constrói o Registry antes de validar todas as referências `tool_id` presentes em ToolFlows e então compõe bindings, Runner, FlowRunner e Tool Engine. A implementação pode agrupar arquivos se isso reduzir fragmentação sem misturar responsabilidades.
+
 This document should be updated when the repository structure changes, while keeping the current implementation distinct from architectural specifications and future plans.

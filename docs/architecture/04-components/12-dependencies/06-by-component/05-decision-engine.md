@@ -189,3 +189,7 @@ Caso alguma resposta seja positiva para as duas últimas perguntas, a dependênc
 O Decision Engine possui um conjunto reduzido de dependências porque sua responsabilidade limita-se à seleção da estratégia de execução.
 
 Ao conhecer exclusivamente o contrato `Executor` e manter políticas e estratégias como mecanismos internos, preserva o desacoplamento entre a tomada de decisão e a execução das estratégias, permitindo que o Assist Engine evolua continuamente sem comprometer sua arquitetura.
+
+## Reconhecedores de capacidade e ambiguidade
+
+Quando precisar de intenção de capacidade, o Decision Engine recebe `CapabilityRecognizer` por contrato, fornecido pela Composition Root. O payload continua opaco. Para múltiplas intenções, recebe pela composição um Executor terminal de ambiguidade e o devolve em `ExecutorSelection`; não executa Tool nem depende de Tool Engine concreto. A política e o código `decision.ambiguous_intent` estão definidos na ADR-018.

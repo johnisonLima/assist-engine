@@ -63,7 +63,7 @@ Request(
 
 `Context` utiliza campos explícitos e tipados. Não é um recipiente genérico de dados, e uma coleção genérica como `Mapping[str, object]` não é o mecanismo padrão para transportar informações.
 
-Quando a identificação de intenção reconhecer uma capacidade, o Context pode transportar uma `CapabilityIntent[T]` imutável, contendo uma `CapabilityKey` e seu payload semântico tipado. O Decision Engine produz essa intenção por reconhecedores fornecidos pela Composition Root, conforme ADR-018. O payload é opaco para o Core e sua compatibilidade em runtime é verificada pelo Capability Binding associado, conforme ADR-010. A forma concreta de armazenamento desse dado no modelo Context permanece detalhe de implementação; não se autoriza transformar Context em um dicionário genérico.
+Quando a identificação de intenção reconhecer uma capacidade, o Context transporta opcionalmente `CapabilityIntent[object]`, imutável e contendo uma `CapabilityKey` e payload semântico. `CapabilityKey` e `CapabilityIntent` são contratos de dados estáveis do domínio; `Context` pode importá-los sem depender do subsistema de Tools. O Decision Engine produz a intenção por reconhecedores fornecidos pela Composition Root, conforme ADR-018. O payload é opaco para o Core e sua compatibilidade em runtime é verificada pelo `ParameterAdapter` do CapabilityBinding, conforme ADR-010. Context permanece explícito e tipado; não se transforma em dicionário genérico.
 
 `Context` é imutável. Um componente, inclusive um `PipelineStep`, não modifica a instância recebida: retorna uma nova instância quando enriquece ou atualiza o contexto, e pode retornar a mesma instância quando não há modificações. O Pipeline propaga o Context retornado para a etapa seguinte.
 
@@ -77,7 +77,7 @@ O payload normalizado pela pré-validação de esclarecimentos não integra o `C
 
 O `ContextBuilder` constrói deterministicamente o `Context` inicial a partir de informações explicitamente fornecidas e as organiza conforme o contrato. Ele não consulta diretamente Memory, bancos de dados ou outros serviços externos, não valida continuidade e não recupera histórico. RAG permanece uma capacidade futura, sem contrato aprovado para integração.
 
-A estrutura física completa de `Context` ainda precisa ser implementada. O transporte conceitual de `CapabilityIntent` está aprovado pelas ADRs-010, 012 e 018; a implementação atual permanece intencionalmente vazia.
+O contrato físico aprovado para Context é `capability_intent: CapabilityIntent[object] | None`. A implementação atual permanece uma dataclass vazia; a Sprint 4 deverá implementar o campo sem introduzir dependência de Context em Registry, Runner, Binding ou ToolFlow. A organização recomendada mantém `CapabilityKey` e `CapabilityIntent` em um módulo estável de domínio, por exemplo `core/domain/capability.py`.
 
 ## 4. Result[T]
 

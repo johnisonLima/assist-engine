@@ -164,7 +164,7 @@ O uso de modelos não autoriza o Decision Engine a acessar diretamente modelos o
 
 A utilização de IA para identificação de intenção permanece uma possibilidade futura, não uma dependência atualmente aprovada. Uma eventual integração com modelos ou provedores de IA dependerá de decisão arquitetural complementar que estabeleça o caminho de mediação e, se necessário, o contrato correspondente; essa pendência não altera as dependências atuais do Decision Engine.
 
-A arquitetura não define o mecanismo concreto de identificação nem a política de decisão completa. Quando o reconhecimento de uma capacidade semântica exigir tipos definidos por módulos, a Composition Root fornece colaboradores que implementam `CapabilityRecognizer[T]`. Cada reconhecedor produz uma `CapabilityIntent[T]` ou indica ausência de correspondência. O Decision Engine coordena esses contratos, sem importar tipos concretos de domínio, e inclui a intenção no Context retornado por `ExecutorSelection`. O payload permanece opaco ao Decision Engine.
+A arquitetura não define o mecanismo geral de identificação nem a política de decisão completa. Quando o reconhecimento de uma capacidade semântica exigir tipos definidos por módulos, a Composition Root fornece colaboradores síncronos que implementam `CapabilityRecognizer[T]`. Cada reconhecedor produz uma `CapabilityIntent[T]` ou indica ausência de correspondência. O Decision Engine coordena esses contratos, sem importar tipos concretos de domínio, e inclui a intenção única no Context retornado por `ExecutorSelection`. O payload permanece opaco ao Decision Engine.
 
 O mecanismo utilizado pode evoluir ao longo do tempo, desde que preserve o contrato do componente.
 
@@ -179,7 +179,7 @@ Exemplos de critérios possíveis:
 
 O restante da arquitetura permanece independente da estratégia utilizada para decidir.
 
-Um reconhecimento sem correspondência ou com múltiplas correspondências não autoriza a escolha arbitrária de uma capacidade. A política para resolver ambiguidades entre estratégias diferentes ainda precisa de decisão própria; até sua definição, esses casos não podem iniciar execução de Tool. Quando uma capacidade já estiver identificada, mas faltarem dados semânticos, a estratégia selecionada poderá retornar `NeedsInputResult` conforme ADR-020.
+Nenhum reconhecimento segue os mecanismos de fallback disponíveis, priorizando abordagens determinísticas conforme ADR-009; não se fabrica uma intenção. Quando mais de um recognizer produzir intenção, o Decision Engine não escolhe uma delas nem inicia execução de capacidade. Retorna o `AmbiguousIntentExecutor`, fornecido pela Composition Root, em `ExecutorSelection`; esse Executor terminal produz `ControlledFailureResult(code="decision.ambiguous_intent")`. O Context retornado não contém uma das intenções ambíguas. Essa política está consolidada na ADR-018. Quando uma capacidade já estiver identificada, mas faltarem dados semânticos, a estratégia selecionada poderá retornar `NeedsInputResult` conforme ADR-020.
 
 
 ---

@@ -53,7 +53,7 @@ Falhas controladas durante a execução podem ter `retryable=True` ou `False`, c
 
 Cada etapa produz seu próprio `ToolResult`, associado ao respectivo `step_id` no contexto de execução do ToolFlow. `ToolResult` não possui campos `tool_id` ou `step_id`; em uma invocação individual, o contexto de execução conhece a Tool responsável. Informações de rastreamento e orquestração permanecem fora do contrato do resultado.
 
-O ToolFlow não introduz um terceiro tipo de resultado. A política da ADR-016 determina se uma etapa com falha pode ser tentada novamente. Sem nova tentativa, ou após esgotar as tentativas aplicáveis, a execução é interrompida e retorna o `ToolFailureResult` correspondente à falha final; etapas anteriores concluídas não são repetidas. Se todas as etapas forem concluídas, o ToolFlow retorna um `ToolSuccessResult` com os dados consolidados. A consolidação é estrutural e segue a configuração do ToolFlow, sem incorporar regras de negócio.
+O ToolFlow não introduz um terceiro tipo de resultado. A política da ADR-016 determina se uma etapa com falha pode ser tentada novamente. Sem nova tentativa, ou após esgotar as tentativas aplicáveis, a execução é interrompida e retorna o `ToolFailureResult` correspondente à falha final; etapas anteriores concluídas não são repetidas. Se todas as etapas forem concluídas, o ToolFlow retorna o `ToolResult` da etapa declarada em `output_step_id`, ou da última etapa quando não houver saída configurada. Não há agregação automática dos dados das etapas.
 
 ## 4. Relações entre componentes
 
@@ -63,7 +63,7 @@ O ToolFlow não introduz um terceiro tipo de resultado. A política da ADR-016 d
 Tool → ToolResult → Tool Engine → Result
 ```
 
-O Tool Engine interpreta os `ToolResult` de Tools individuais, coordena Tools ou ToolFlows quando selecionado como estratégia pelo Decision Engine e consolida os resultados em um `Result` da estratégia. `ToolResult` não segue diretamente ao Orchestrator ou ao ResponseBuilder.
+O Tool Engine coordena Tools ou ToolFlows quando selecionado como estratégia pelo Decision Engine e passa o `ToolResult` técnico final ao conversor do CapabilityBinding, que produz o `Result` da estratégia. `ToolResult` não segue diretamente ao Orchestrator ou ao ResponseBuilder.
 
 ### Business Module invocando uma Tool
 
@@ -94,10 +94,31 @@ As definições deste documento não afirmam implementação existente. O reposi
 
 ## 8. Pontos pendentes de definição
 
-- Representação da declaração de segurança da Tool, semântica operacional de retry, limites e temporização das tentativas, origem e armazenamento das configurações e detalhes internos do mecanismo compartilhado permanecem pendentes conforme a [ADR-016](../adr/ADR-016-tool-retry-policy.md).
 - Tipos concretos de `ToolSuccessResult[T].data` além de sua parametrização genérica.
 - Estrutura concreta usada para representar um valor legítimo `None` quando for necessário distingui-lo da ausência de dados.
 - Campos ou metadados adicionais, caso venham a ser necessários e aprovados.
+
+A política e os critérios arquiteturais de retry estão definidos na ADR-016 e em sua consolidação técnica da Sprint 4. Sua implementação ainda está pendente.
+
+## 9. Contratos da Sprint 4
+
+`ToolResult` é declarado como alias genérico da união `ToolSuccessResult[T] | ToolFailureResult`, compatível com Python 3.10 por meio de `TypeAlias`, `Union` e `TypeVar`. A anotação `ToolResult[object]` é utilizada pelos contratos de ToolRunner, ToolInvocationPort e ToolResultConverter. A definição de runtime deverá ser verificada no Python 3.10 mínimo do projeto.
+
+O ToolFlow retorna um `ToolResult` correspondente à etapa de saída configurada ou, quando `output_step_id` não for informado, à última etapa. Não há agregação automática de resultados. Uma falha de resolução de parâmetro interrompe o fluxo e retorna `ToolFailureResult(code="tool_flow.parameter_resolution_failed", retryable=False)`. Falhas técnicas de cada etapa e falhas de resolução permanecem `ToolResult` e passam pelo conversor do CapabilityBinding antes de produzir `Result`.
+
+Falhas anteriores à existência de um `ToolResult` não são artificialmente convertidas em resultado técnico. Ausência/invalidade de intenção e Binding ausente são falhas de estratégia produzidas diretamente pelo Tool Engine como `ControlledFailureResult`, com os códigos `capability.intent_missing`, `capability.invalid_intent` e `capability.binding_not_found`. Ambiguidade de reconhecimento é produzida pelo `AmbiguousIntentExecutor` com `decision.ambiguous_intent`.
+
+| Código | Produtor | Tipo | Retry |
+|---|---|---|---|
+| `invocation.tool_not_found` | ToolRunner | `ToolFailureResult` | Não |
+| `invocation.invalid_parameters` | ToolRunner ou ParameterAdapter | `ToolFailureResult` | Não |
+| `tool_flow.parameter_resolution_failed` | ToolFlowRunner | `ToolFailureResult` | Não |
+| `capability.intent_missing` | Tool Engine | `ControlledFailureResult` | Não aplicável |
+| `capability.invalid_intent` | Tool Engine | `ControlledFailureResult` | Não aplicável |
+| `capability.binding_not_found` | Tool Engine | `ControlledFailureResult` | Não aplicável |
+| `decision.ambiguous_intent` | AmbiguousIntentExecutor | `ControlledFailureResult` | Não aplicável |
+
+Todos os `ToolResult`, inclusive falhas, são entregues ao `ToolResultConverter` específico do Binding. Falhas anteriores à existência de `ToolResult` retornam diretamente um `Result` controlado. Exceções inesperadas propagam-se e não são convertidas automaticamente.
 
 Não se devem inferir campos extras a partir dos exemplos de falha, mecanismos de retry ou consumidores.
 

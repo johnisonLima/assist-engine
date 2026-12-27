@@ -38,11 +38,11 @@ O Assist Engine adotará uma porta independente denominada `ToolInvocationPort` 
 ```python
 class ToolInvocationPort(Protocol):
 
-    def invoke(
+    async def invoke(
         self,
         tool_id: str,
-        parameters: dict[str, object],
-    ) -> ToolResult:
+        parameters: Mapping[str, object],
+    ) -> ToolResult[object]:
         ...
 ```
 
@@ -94,6 +94,14 @@ O subsistema de Tools não interpretará regras de negócio. Quando o Tool Engin
 ### Escopo inicial
 
 `ToolInvocationPort` permitirá somente a invocação de Tools individuais. A invocação de ToolFlows por Business Modules está fora do escopo inicial e poderá ser avaliada futuramente se houver necessidade concreta. O Tool Engine continuará podendo utilizar ToolFlows internamente.
+
+### Consolidação técnica da Sprint 4
+
+A assinatura conceitual acima é assíncrona, usa `Mapping[str, object]` e retorna `ToolResult[object]`. O adapter concreto delega integralmente ao `ToolRunner`; Business Modules não recebem Registry, Runner ou implementações concretas de Tool. Tool Engine e ToolInvocationPort reutilizam a mesma instância compartilhada do Runner na composição.
+
+O ToolRunner valida parâmetros antes da execução, rejeita chave não string/vazia, parâmetros ausentes ou desconhecidos e incompatibilidade de tipo. Como `bool` é subclasse de `int` em Python, `True` e `False` não são aceitos como parâmetros declarados com `expected_type is int`. Falhas previstas de lookup/validação são `ToolFailureResult` não retryable. Exceções inesperadas propagam-se e não são convertidas automaticamente nem repetidas.
+
+Em ToolFlows, cada etapa delega execução e retry ao mesmo ToolRunner. A política específica da etapa, quando fornecida, substitui a política da Tool para aquela chamada; nenhuma etapa anterior concluída é repetida. `ToolInvocationPort` continua restrita a Tools individuais.
 
 ## Fluxos
 
