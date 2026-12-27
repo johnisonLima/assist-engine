@@ -1,6 +1,7 @@
 # Contexto de implementação — Sprint 4: Tool Engine
 
-**Estado:** arquitetura consolidada; implementação não iniciada  
+**Estado:** arquitetura consolidada; implementação concluída, conforme o [registro da Sprint 4](../sprints/sprint-04-tool-engine.md)
+
 **Escopo:** referência de transferência para o Agent implementador
 
 Este documento reúne o contexto necessário para implementar a Sprint 4 sem depender do histórico de conversas. As decisões arquiteturais detalhadas continuam nas ADRs e especificações referenciadas ao final. Se houver divergência, não altere silenciosamente contratos: reúna evidências e proponha uma resolução antes de implementar a parte afetada.
@@ -8,6 +9,8 @@ Este documento reúne o contexto necessário para implementar a Sprint 4 sem dep
 ## 1. Objetivo e estado atual
 
 A Sprint 4 implementa execução determinística de capacidades técnicas por uma Tool individual ou por um ToolFlow linear. O Tool Engine implementa `Executor` e devolve `Result`; Tools produzem `ToolResult`. Business Modules podem invocar Tools individuais por `ToolInvocationPort`, reutilizando o mesmo mecanismo técnico, sem conhecer Tool Engine ou ToolFlow.
+
+O parágrafo a seguir registra o estado anterior à implementação; o estado atual está em [Estado do Projeto](../project-status.md).
 
 A Sprint 4 ainda não foi implementada. A árvore observada contém as Sprints 1 a 3, não inclui contratos ou componentes de Tools, e não contém implementação concreta do Decision Engine. `Context` está implementado como dataclass vazia. O código de `IDecisionEngine` ainda declara retorno `Executor`, embora a ADR-026 aprove `ExecutorSelection`. O Orchestrator e `Executor` já são assíncronos conforme ADR-024.
 

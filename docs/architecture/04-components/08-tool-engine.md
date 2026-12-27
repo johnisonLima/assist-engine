@@ -283,8 +283,6 @@ Entre elas:
 * políticas de autorização;
 * métricas individuais;
 * timeout por Tool;
-* implementação das configurações de retry aprovadas para Tools e etapas de ToolFlow, conforme a [ADR-016](../../adr/ADR-016-tool-retry-policy.md);
-* execução assíncrona;
 * monitoramento de desempenho.
 
 Essas evoluções não alteram a responsabilidade principal do componente.

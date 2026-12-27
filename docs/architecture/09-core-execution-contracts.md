@@ -77,7 +77,7 @@ O payload normalizado pela pré-validação de esclarecimentos não integra o `C
 
 O `ContextBuilder` constrói deterministicamente o `Context` inicial a partir de informações explicitamente fornecidas e as organiza conforme o contrato. Ele não consulta diretamente Memory, bancos de dados ou outros serviços externos, não valida continuidade e não recupera histórico. RAG permanece uma capacidade futura, sem contrato aprovado para integração.
 
-O contrato físico aprovado para Context é `capability_intent: CapabilityIntent[object] | None`. A implementação atual permanece uma dataclass vazia; a Sprint 4 deverá implementar o campo sem introduzir dependência de Context em Registry, Runner, Binding ou ToolFlow. A organização recomendada mantém `CapabilityKey` e `CapabilityIntent` em um módulo estável de domínio, por exemplo `core/domain/capability.py`.
+O contrato físico aprovado para Context é `capability_intent: CapabilityIntent[object] | None`. Está implementado como campo opcional, informado somente por nome, sem dependência de Context em Registry, Runner, Binding ou ToolFlow. `CapabilityKey` e `CapabilityIntent` residem em `core/domain/capability.py`.
 
 ## 4. Result[T]
 
@@ -195,10 +195,10 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 
 | Elemento | Estado observado no repositório |
 |---|---|
-| Executor e contrato geral de execução | Contrato assíncrono implementado; o AI Engine é o único Executor concreto. |
-| Seleção de Executor | Contrato `IDecisionEngine` implementado; não há Decision Engine concreto. |
+| Executor e contrato geral de execução | Contrato assíncrono implementado; AI Engine, Tool Engine e `AmbiguousIntentExecutor` são os Executors concretos. |
+| Seleção de Executor | `ExecutorSelection`, contrato `IDecisionEngine` e `DecisionEngine` implementados. A seleção considera zero, uma ou múltiplas intenções de capacidade; a política geral entre estratégias permanece pendente. |
 | Request | Implementado com `message` e `interaction_id`, conforme a seção 2. |
-| Context | Implementado como objeto imutável vazio, sem campos concretos. |
+| Context | Implementado como objeto imutável, com `capability_intent` opcional. |
 | ContextBuilder | Implementado; sua implementação atual cria um Context vazio e não realiza a composição arquitetural de informações fornecidas. |
 | `Result[T]` e suas variantes | Implementação mínima: `content` nas quatro variantes e `code` em `ControlledFailureResult`. `data` e o parâmetro genérico `T` não foram implementados, pois a definição de `data` está pendente. |
 | Response | Implementada; valida que `content` não seja vazio. |

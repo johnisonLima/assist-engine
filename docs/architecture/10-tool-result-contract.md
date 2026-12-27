@@ -1,6 +1,7 @@
 # Tool Result Contract
 
-**Status:** Contratos arquiteturais aprovados; implementação pendente  
+**Status:** Contratos arquiteturais aprovados; implementados em `system/src/core/tools/`
+
 **Escopo:** resultados técnicos produzidos por Tools
 
 Este documento é a referência principal para `ToolResult` e suas variantes. `ToolResult` pertence ao subsistema de Tools e permanece independente de `Result`, o resultado controlado de uma estratégia do Core descrito em [Core Execution Contracts](09-core-execution-contracts.md).
@@ -90,7 +91,7 @@ Uma Tool não produz diretamente `Result`. O Tool Engine converte os resultados 
 
 ## 7. Arquitetura-alvo e implementação
 
-As definições deste documento não afirmam implementação existente. O repositório não contém classes para `ToolResult`, `ToolSuccessResult[T]`, `ToolFailureResult`, Tool Engine, Tool Registry ou `ToolInvocationPort` em `system/src/`.
+`ToolResult`, `ToolSuccessResult[T]`, `ToolFailureResult`, Tool Registry, ToolRunner, `ToolInvocationPort`, ToolFlowRunner e Tool Engine estão implementados em `system/src/core/tools/`. Não há Tools concretas em `system/src/`; os testes fornecem as suas.
 
 ## 8. Pontos pendentes de definição
 
@@ -98,11 +99,11 @@ As definições deste documento não afirmam implementação existente. O reposi
 - Estrutura concreta usada para representar um valor legítimo `None` quando for necessário distingui-lo da ausência de dados.
 - Campos ou metadados adicionais, caso venham a ser necessários e aprovados.
 
-A política e os critérios arquiteturais de retry estão definidos na ADR-016 e em sua consolidação técnica da Sprint 4. Sua implementação ainda está pendente.
+A política e os critérios arquiteturais de retry estão definidos na ADR-016 e em sua consolidação técnica da Sprint 4. Estão implementados no ToolRunner.
 
 ## 9. Contratos da Sprint 4
 
-`ToolResult` é declarado como alias genérico da união `ToolSuccessResult[T] | ToolFailureResult`, compatível com Python 3.10 por meio de `TypeAlias`, `Union` e `TypeVar`. A anotação `ToolResult[object]` é utilizada pelos contratos de ToolRunner, ToolInvocationPort e ToolResultConverter. A definição de runtime deverá ser verificada no Python 3.10 mínimo do projeto.
+`ToolResult` é declarado como alias genérico da união `ToolSuccessResult[T] | ToolFailureResult`, compatível com Python 3.10 por meio de `TypeAlias`, `Union` e `TypeVar`. A anotação `ToolResult[object]` é utilizada pelos contratos de ToolRunner, ToolInvocationPort e ToolResultConverter. A definição de runtime foi verificada no Python 3.10, versão mínima do projeto.
 
 O ToolFlow retorna um `ToolResult` correspondente à etapa de saída configurada ou, quando `output_step_id` não for informado, à última etapa. Não há agregação automática de resultados. Uma falha de resolução de parâmetro interrompe o fluxo e retorna `ToolFailureResult(code="tool_flow.parameter_resolution_failed", retryable=False)`. Falhas técnicas de cada etapa e falhas de resolução permanecem `ToolResult` e passam pelo conversor do CapabilityBinding antes de produzir `Result`.
 

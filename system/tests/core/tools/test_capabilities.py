@@ -10,12 +10,15 @@ from core.tools import capabilities
 from core.tools.capabilities import (
     CapabilityBinding,
     InMemoryCapabilityBindingCatalog,
+    ToolFlowTarget,
     ToolTarget,
 )
 from core.tools.contracts import ToolFailureResult, ToolSuccessResult
+from core.tools.flows import ToolFlow, ToolFlowStep
 
 
 KEY = CapabilityKey("orders.lookup")
+FLOW = ToolFlow("orders.flow", (ToolFlowStep("get", "orders.get", {}),))
 
 
 @dataclass(frozen=True)
@@ -51,7 +54,7 @@ def make_binding(**overrides):
     return CapabilityBinding(**{**values, **overrides})
 
 
-# ToolTarget e CapabilityBinding
+# ExecutionTarget e CapabilityBinding
 
 
 @pytest.mark.parametrize(
@@ -61,6 +64,25 @@ def make_binding(**overrides):
 def test_tool_target_rejects_invalid_id(tool_id, error):
     with pytest.raises(error):
         ToolTarget(tool_id)
+
+
+@pytest.mark.parametrize("flow", [None, "orders.flow", ToolTarget("orders.get")])
+def test_flow_target_rejects_anything_but_a_flow(flow):
+    with pytest.raises(TypeError):
+        ToolFlowTarget(flow)
+
+
+@pytest.mark.parametrize("target", [ToolTarget("orders.get"), ToolFlowTarget(FLOW)])
+def test_binding_accepts_both_execution_targets(target):
+    assert make_binding(execution_target=target).execution_target is target
+
+
+def test_flow_target_is_immutable():
+    target = ToolFlowTarget(FLOW)
+
+    assert target.flow is FLOW
+    with pytest.raises(FrozenInstanceError):
+        target.flow = None
 
 
 def test_binding_associates_key_target_adapter_and_converter():
@@ -82,6 +104,7 @@ def test_binding_associates_key_target_adapter_and_converter():
         ({"capability_key": None}, TypeError),
         ({"execution_target": "orders.get"}, TypeError),
         ({"execution_target": None}, TypeError),
+        ({"execution_target": FLOW}, TypeError),
         ({"parameter_adapter": None}, TypeError),
         ({"parameter_adapter": OrderConverter()}, TypeError),
         ({"result_converter": None}, TypeError),
@@ -178,4 +201,5 @@ def test_capabilities_depend_only_on_domain_and_tool_contracts():
         "core.domain.capability",
         "core.domain.result",
         "core.tools.contracts",
+        "core.tools.flows",
     }

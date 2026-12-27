@@ -124,7 +124,7 @@ O Decision Engine recebe `Request` e `Context` como argumentos independentes enc
 
 A chamada de seleção é síncrona e retorna `ExecutorSelection`; sua assinatura não inclui a execução da estratégia. O Orchestrator realiza essa chamada e depois aguarda a operação assíncrona do Executor, utilizando o Context retornado.
 
-O Decision Engine não consulta diretamente Memory ou RAG, Tool Engine ou ferramentas, AI Engine ou AI Providers, Composition Catalog, nem serviços externos ou APIs. A recuperação de memória permanece responsabilidade do Pipeline, conforme a ADR-019. A estrutura concreta de `Context` permanece explícita e tipada; o transporte conceitual de `CapabilityIntent` está aprovado pelas ADRs-010, 012 e 018, enquanto a estrutura física do modelo ainda precisa ser implementada.
+O Decision Engine não consulta diretamente Memory ou RAG, Tool Engine ou ferramentas, AI Engine ou AI Providers, Composition Catalog, nem serviços externos ou APIs. A recuperação de memória permanece responsabilidade do Pipeline, conforme a ADR-019. A estrutura concreta de `Context` permanece explícita e tipada; o transporte de `CapabilityIntent` está aprovado pelas ADRs-010, 012 e 018 e implementado no campo opcional `capability_intent`.
 
 ---
 

@@ -5,6 +5,7 @@ from typing import Protocol, TypeAlias
 from core.domain.capability import CapabilityKey
 from core.domain.result import Result
 from core.tools.contracts import ToolFailureResult, ToolResult
+from core.tools.flows import ToolFlow
 
 
 @dataclass(frozen=True)
@@ -17,8 +18,18 @@ class ToolTarget:
         _require_text(self.tool_id, "ToolTarget tool_id")
 
 
-# O destino de ToolFlow será acrescentado a esta união na integração (ADR-010).
-ExecutionTarget: TypeAlias = ToolTarget
+@dataclass(frozen=True)
+class ToolFlowTarget:
+    """Destino que contém o ToolFlow configurado."""
+
+    flow: ToolFlow
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.flow, ToolFlow):
+            raise TypeError("ToolFlowTarget flow must be a ToolFlow.")
+
+
+ExecutionTarget: TypeAlias = ToolTarget | ToolFlowTarget
 
 
 class ParameterAdapter(Protocol):
@@ -51,7 +62,7 @@ class CapabilityBinding:
     def __post_init__(self) -> None:
         _require_text(self.capability_key, "CapabilityBinding capability_key")
 
-        if not isinstance(self.execution_target, ToolTarget):
+        if not isinstance(self.execution_target, (ToolTarget, ToolFlowTarget)):
             raise TypeError(
                 "CapabilityBinding execution_target must be an ExecutionTarget."
             )

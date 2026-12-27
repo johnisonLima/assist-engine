@@ -274,6 +274,22 @@ def test_runner_forwards_present_none_values():
     assert [item.args[1] for item in calls] == [{"x": None}, {"x": None}]
 
 
+def test_flow_input_is_stable_while_steps_are_running():
+    parameters = {"x": 1}
+
+    async def change_input(tool_id, arguments, retry_policy):
+        parameters["x"] = 2
+        return success()
+
+    runner = create_autospec(ToolRunner, instance=True)
+    runner.run = AsyncMock(side_effect=change_input)
+    definition = flow(step("a", x=FromInput("x")), step("b", x=FromInput("x")))
+
+    asyncio.run(ToolFlowRunner(runner).run(definition, parameters))
+
+    assert [item.args[1] for item in runner.run.await_args_list] == [{"x": 1}] * 2
+
+
 def test_resolution_failure_message_does_not_expose_values():
     result, _ = run(flow(step("a", text=FromInput("t"))), {"other": "segredo"})
 

@@ -2,7 +2,7 @@
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
-A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes após a conclusão da Sprint 3 em 2026-12-25; componentes planejados não aparecem como se já estivessem implementados.
+A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-27, com a Sprint 4 concluída; componentes planejados não aparecem como se já estivessem implementados.
 
 ## Current Structure
 
@@ -11,6 +11,7 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
 ├── docs/
 │   ├── adr/
 │   ├── architecture/
+│   ├── implementation/
 │   ├── project-status.md
 │   └── sprints/
 └── system/
@@ -34,48 +35,72 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │       │   └── logging.py
     │       ├── application/
     │       │   ├── __init__.py
+    │       │   ├── ambiguous_intent_executor.py
+    │       │   ├── capability_recognizer.py
     │       │   ├── decision_engine.py
     │       │   ├── executor.py
     │       │   └── orchestrator.py
     │       ├── domain/
     │       │   ├── __init__.py
+    │       │   ├── capability.py
     │       │   ├── context.py
     │       │   ├── message.py
     │       │   ├── request.py
     │       │   ├── response.py
     │       │   └── result.py
-    │       └── pipeline/
+    │       ├── pipeline/
+    │       │   ├── __init__.py
+    │       │   ├── context_builder.py
+    │       │   ├── exceptions.py
+    │       │   ├── logging.py
+    │       │   ├── pipeline.py
+    │       │   ├── pipeline_step.py
+    │       │   └── response_builder.py
+    │       └── tools/
     │           ├── __init__.py
-    │           ├── context_builder.py
-    │           ├── exceptions.py
-    │           ├── logging.py
-    │           ├── pipeline.py
-    │           ├── pipeline_step.py
-    │           └── response_builder.py
+    │           ├── capabilities.py
+    │           ├── contracts.py
+    │           ├── flows.py
+    │           ├── invocation.py
+    │           ├── metadata.py
+    │           ├── registry.py
+    │           ├── runner.py
+    │           └── tool_engine.py
     └── tests/
         ├── infrastructure/
         │   └── ai/
         │       └── test_openai_provider.py
         ├── integration/
-        │   └── test_ai_flow.py
+        │   ├── test_ai_flow.py
+        │   └── test_tool_flow.py
         └── core/
             ├── test_core_isolation.py
             ├── ai/
             │   ├── test_ai_engine.py
             │   └── test_ai_provider.py
             ├── application/
+            │   ├── test_decision_engine.py
             │   └── test_orchestrator.py
             ├── domain/
+            │   ├── test_capability.py
             │   ├── test_context.py
             │   ├── test_request.py
             │   └── test_result.py
-            └── pipeline/
-                ├── test_context_builder.py
-                ├── test_pipeline.py
-                ├── test_pipeline_integration.py
-                ├── test_pipeline_logging.py
-                ├── test_pipeline_step.py
-                └── test_response_builder.py
+            ├── pipeline/
+            │   ├── test_context_builder.py
+            │   ├── test_pipeline.py
+            │   ├── test_pipeline_integration.py
+            │   ├── test_pipeline_logging.py
+            │   ├── test_pipeline_step.py
+            │   └── test_response_builder.py
+            └── tools/
+                ├── test_capabilities.py
+                ├── test_contracts.py
+                ├── test_flows.py
+                ├── test_invocation.py
+                ├── test_registry.py
+                ├── test_runner.py
+                └── test_tool_engine.py
 ```
 
 ## Implemented Components
@@ -84,11 +109,25 @@ The source code and tests are contained in `system/`.
 
 ### `system/src/core/domain/`
 
-Contains the implemented domain models `Message`, `Request`, `Context`, `Response` and `Result`. `Context` is currently an immutable, empty execution context. `Result` is abstract and has four variants; it does not declare `data`, whose definition is still pending.
+Contains the implemented domain models `Message`, `Request`, `Context`, `Response` and `Result`. `Context` is an immutable execution context with an optional `CapabilityIntent`, defined with `CapabilityKey` in `capability.py`. `Result` is abstract and has four variants; it does not declare `data`, whose definition is still pending.
 
 ### `system/src/core/application/`
 
-Contains the `Executor` and `IDecisionEngine` contracts and `Orchestrator`, whose asynchronous `process` coordinates the initial execution according to [ADR-024](../adr/ADR-024-async-core-execution.md) and [ADR-026](../adr/ADR-026-executor-selection-contract.md). There is no concrete Decision Engine.
+Contains the `Executor`, `CapabilityRecognizer` and `IDecisionEngine` contracts, `ExecutorSelection`, `DecisionEngine`, `AmbiguousIntentExecutor` and `Orchestrator`, whose asynchronous `process` coordinates the initial execution according to [ADR-024](../adr/ADR-024-async-core-execution.md) and [ADR-026](../adr/ADR-026-executor-selection-contract.md). `CapabilityRecognizer` lives here so that the Decision Engine does not load the Tools subsystem.
+
+### `system/src/core/tools/`
+
+Contains the Tools subsystem:
+
+* `contracts.py` defines `Tool`, `ToolResult`, `ParameterSpec`, `RetryPolicy` and `ToolInvocationPort`.
+* `metadata.py` validates the metadata declared by a Tool and defines `ToolContractError`. It is shared by the Registry and the Runner without an import cycle.
+* `registry.py` and `runner.py` locate Tools and provide the single mechanism for validation, execution and retry.
+* `invocation.py` implements `ToolInvocationPort` by delegating to the Runner.
+* `flows.py` defines the linear ToolFlow and `ToolFlowRunner`.
+* `capabilities.py` defines execution targets, `ParameterAdapter`, `ToolResultConverter`, `CapabilityBinding` and its catalog.
+* `tool_engine.py` implements `ToolEngine`, the asynchronous Executor that runs the capability identified by the intent.
+
+There are no concrete Tools in `system/src/`; the test suite supplies its own.
 
 ### `system/src/core/ai/`
 
@@ -100,7 +139,7 @@ Contains `OpenAIProvider`, the Adapter that implements `IAIProvider` with the of
 
 ### `system/src/composition_root.py`
 
-Reads the provider configuration, injects the Adapter into `AIEngine` and composes the `Orchestrator`, which receives an `IDecisionEngine` from the caller.
+Reads the provider configuration and injects the Adapter into `AIEngine`. `compose_tools` composes the Tools subsystem over a single `ToolRunner` and rejects duplicated Tools or capabilities and targets that reference unregistered Tools. `compose_application` connects that subsystem, the recognizers and a fallback Executor to the Decision Engine and the `Orchestrator`.
 
 ### `system/src/core/pipeline/`
 
@@ -116,17 +155,17 @@ The Orchestrator coordinates these components, as recorded in [ADR-022](../adr/A
 
 ### `system/tests/`
 
-Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, and the integrated flow with a stand-in Executor selector. One optional test calls the real OpenAI API.
+Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the integrated AI flow with a stand-in Executor selector, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
 
 ### `system/pyproject.toml` and `system/src/main.py`
 
-`pyproject.toml` configures the Python package, the OpenAI SDK dependency and the optional development dependencies used by the tests. `main.py` currently exits with a message, because the Orchestrator requires a Decision Engine that is not implemented.
+`pyproject.toml` configures the Python package, the OpenAI SDK dependency and the optional development dependencies used by the tests. `main.py` currently exits with a message, because no input channel is implemented.
 
 ## Architecture Documentation
 
 The `docs/` tree contains architectural specifications, ADRs, project status, and Sprint records. These documents describe approved architecture and planned capabilities as well as the current implementation. Their presence does not indicate that every described component has source code in `system/src/`.
 
-In particular, the architecture documents cover components and contracts not yet implemented, including Decision Engine, Rule Engine, Tool Engine and Tools, channel adapters, memory, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
+In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, memory, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
 
 ## Current Flows
 
@@ -141,32 +180,10 @@ Request → Orchestrator → Response
               └── ResponseBuilder → Response
 ```
 
-When the selected Executor is `AIEngine`, it awaits `IAIProvider`, implemented by `OpenAIProvider`. Because no concrete Decision Engine exists, this path currently runs only in tests, with a stand-in selector.
+When the selected Executor is `AIEngine`, it awaits `IAIProvider`, implemented by `OpenAIProvider`. When it is `ToolEngine`, it runs a Tool or a ToolFlow through the shared `ToolRunner`. Because no input channel exists, these paths currently run only in tests.
 
 ## Planned Work
 
-Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 3 are recorded as completed; Sprints 4 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
-
-### Sprint 4 — proposta de organização, ainda não implementada
-
-A implementação da Sprint 4 deverá validar esta organização contra o código no momento do trabalho. É uma orientação de planejamento, não uma descrição da árvore atual:
-
-```text
-system/src/core/domain/capability.py       # CapabilityKey e CapabilityIntent
-system/src/core/domain/context.py          # Context e intenção opcional
-system/src/core/application/decision_engine.py
-                                            # seleção e ExecutorSelection
-system/src/core/tools/contracts.py         # Tool, ToolResult, specs, policy e portas
-system/src/core/tools/registry.py          # Registry e implementação em memória
-system/src/core/tools/runner.py            # ToolRunner e ToolContractError
-system/src/core/tools/invocation.py        # ToolInvocationPort Adapter
-system/src/core/tools/capabilities.py      # recognizer, adapter, binding e catálogo
-system/src/core/tools/flows.py             # fontes, steps, Flow, destinos e FlowRunner
-system/src/core/tools/tool_engine.py       # implementação do Executor Tool Engine
-system/src/composition_root.py             # composição explícita
-system/src/infrastructure/tools/           # Tools concretas com I/O, se houver
-```
-
-`CapabilityKey` e `CapabilityIntent` ficam em contrato estável de domínio para que Context não dependa de implementações do subsistema de Tools. `core/domain` não importa Registry, Runner, Binding ou Flow. A Composition Root constrói o Registry antes de validar todas as referências `tool_id` presentes em ToolFlows e então compõe bindings, Runner, FlowRunner e Tool Engine. A implementação pode agrupar arquivos se isso reduzir fragmentação sem misturar responsabilidades.
+Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 4 are recorded as completed; Sprints 5 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
 
 This document should be updated when the repository structure changes, while keeping the current implementation distinct from architectural specifications and future plans.
