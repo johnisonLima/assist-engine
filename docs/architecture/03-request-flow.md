@@ -65,7 +65,7 @@ O Orchestrator coordena a participação do ContextBuilder e a execução do Pip
 
 Todo atendimento inicial percorre obrigatoriamente esse fluxo.
 
-Na execução da estratégia, o contrato de Executor é assíncrono e o Orchestrator aguarda sua conclusão antes de encaminhar `Result` ao ResponseBuilder. ContextBuilder, Decision Engine e ResponseBuilder permanecem síncronos. Pipeline e seus Steps são assíncronos e sequenciais conforme a ADR-024. A ordem continua sequencial; async não introduz concorrência ou paralelismo, conforme a [ADR-024](../adr/ADR-024-async-core-execution.md).
+Na execução da estratégia, o contrato de Executor é assíncrono e o Orchestrator aguarda sua conclusão antes de encaminhar `Result` ao ResponseBuilder. ContextBuilder, Decision Engine e ResponseBuilder permanecem síncronos. Pipeline e seus Steps são assíncronos e sequenciais conforme a ADR-024. Depois que ResponseBuilder produz a Response, o Orchestrator aguarda o Recorder para persistir o turno, quando há identidade de conversa. A ordem continua sequencial; async não introduz concorrência ou paralelismo, conforme a [ADR-024](../adr/ADR-024-async-core-execution.md).
 
 A Application Layer aguarda a operação assíncrona do Orchestrator no ponto de invocação; isso não altera a responsabilidade ou a sincronidade das demais operações da Application Layer.
 
