@@ -75,9 +75,13 @@ O payload normalizado pela pré-validação de esclarecimentos não integra o `C
 
 ### ContextBuilder
 
-O `ContextBuilder` constrói deterministicamente o `Context` inicial a partir de informações explicitamente fornecidas e as organiza conforme o contrato. Ele não consulta diretamente Memory, bancos de dados ou outros serviços externos, não valida continuidade e não recupera histórico. RAG permanece uma capacidade futura, sem contrato aprovado para integração.
+O `ContextBuilder` constrói deterministicamente o `Context` inicial a partir de informações explicitamente fornecidas, incluindo `ConversationId` opcional recebido separadamente de Request. Não consulta diretamente Memory, bancos de dados ou outros serviços externos, não valida continuidade e não recupera histórico; a recuperação pertence ao MemoryRetrievalStep. RAG permanece uma capacidade futura, sem contrato aprovado para integração.
 
-O contrato físico aprovado para Context é `capability_intent: CapabilityIntent[object] | None`. Está implementado como campo opcional, informado somente por nome, sem dependência de Context em Registry, Runner, Binding ou ToolFlow. `CapabilityKey` e `CapabilityIntent` residem em `core/domain/capability.py`.
+O contrato atualmente implementado de Context contém `capability_intent: CapabilityIntent[object] | None`. Para a arquitetura-alvo da Sprint 5, são acrescentados `conversation_id: ConversationId | None` e `memory_entries: tuple[MemoryEntry, ...]`, ambos opcionais e keyword-only. `ConversationId` e `MemoryEntry` pertencem a `core/domain/`; Context não importa `core/memory` nem infraestrutura. A implementação desses campos permanece pendente.
+
+### Memória conversacional — evolução aprovada para Sprint 5
+
+A arquitetura-alvo permite que Context transporte, de forma imutável, `conversation_id: ConversationId | None` e `memory_entries: tuple[MemoryEntry, ...]`. Esses dados são transitórios e pertencem à execução atual; o histórico persistente continua sob responsabilidade de IMemoryProvider. ConversationId e MemoryEntry são modelos de domínio em `core/domain/`, mantendo o isolamento de imports do Core. A definição e as regras estão na [ADR-027 — Memória Conversacional](../adr/ADR-027-conversational-memory.md).
 
 ## 4. Result[T]
 
