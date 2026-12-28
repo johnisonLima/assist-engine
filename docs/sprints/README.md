@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 4 estão concluídas; as Sprints 5 a 15 estão planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 4 estão concluídas; a Sprint 5 está em preparação documental com decisões aprovadas; as Sprints 6 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -66,10 +66,11 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 5 — Memory Provider
 
-- **Estado:** Planejada
+- **Estado:** Em preparação documental; decisões arquiteturais aprovadas, implementação pendente
 - **Pergunta:** O Assist Engine consegue lembrar da conversa?
-- **Missões:** `IMemoryProvider`; Conversation Memory; Context Recovery; persistência inicial; PipelineStep de recuperação de memória usando a abstração de Memory Provider; coordenação do Pipeline pelo Orchestrator.
-- **Entrega esperada:** Memória conversacional funcionando.
+- **Missões:** `IMemoryProvider`; `IMemoryRecorder`; Conversation Memory; Context Recovery; persistência inicial InMemory e SQLite; PipelineStep assíncrono de recuperação via Memory Provider; integração do histórico ao AIEngine; gravação do turno após ResponseBuilder; testes de isolamento, ordenação, falhas e atomicidade.
+- **Entrega esperada:** Memória conversacional textual funcionando, com persistência por conversa e recuperação limitada.
+- **Decisões:** [ADR-019](../adr/ADR-019-memory-retrieval-as-pipeline-step.md), [ADR-022](../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md), [ADR-024](../adr/ADR-024-async-core-execution.md) e [ADR-027](../adr/ADR-027-conversational-memory.md).
 
 ## Fase 4 — Conhecimento
 
