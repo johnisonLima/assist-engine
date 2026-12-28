@@ -7,14 +7,15 @@
 
 O Assist Engine é um motor reutilizável para construção de assistentes inteligentes, com um Core desacoplado de canais, provedores e domínios. Sua filosofia é que **a IA não é o sistema**: deve ser utilizada quando mecanismos determinísticos não forem suficientes.
 
-O projeto está em estágio inicial de implementação. As Sprints 1 a 4 estão concluídas; as Sprints 5 a 15 estão planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial, um Orchestrator assíncrono, o Decision Engine, o AI Engine, o Adapter OpenAI e o subsistema de Tools. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
+O projeto está em estágio inicial de implementação. As Sprints 1 a 4 estão concluídas; a Sprint 5 está em preparação documental e as Sprints 6 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial, um Orchestrator assíncrono, o Decision Engine, o AI Engine, o Adapter OpenAI e o subsistema de Tools. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
 
 ## 2. Estado das Sprints
 
 | Situação | Sprints | Evidência |
 |---|---|---|
 | Concluídas | Sprint 1 — Core; Sprint 2 — Pipeline; Sprint 3 — AI Provider; Sprint 4 — Tool Engine | Registros em [Sprint 1](sprints/sprint-01-core.md), [Sprint 2](sprints/sprint-02-pipeline.md), [Sprint 3](sprints/sprint-03-ai-provider.md) e [Sprint 4](sprints/sprint-04-tool-engine.md). |
-| Planejadas | Sprints 5 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
+| Em preparação documental | Sprint 5 — Memory Provider | Decisões aprovadas e registradas em [ADR-027](adr/ADR-027-conversational-memory.md); implementação pendente. |
+| Planejadas | Sprints 6 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
 
 O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final. Entre as capacidades previstas para Sprints futuras estão memória, RAG, Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
 
@@ -25,7 +26,7 @@ Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/test
 | Componente | Estado | Observação |
 |---|---|---|
 | `Message` e `Response` | Implementados | Modelos imutáveis com conteúdo, papel (em `Message`) e UUID; rejeitam conteúdo vazio ou composto apenas por espaços. |
-| `Context` | Implementado, mínimo | Dataclass imutável com `capability_intent` opcional, conforme as ADRs-012 e 018. |
+| `Context` | Implementado, mínimo | Dataclass imutável com `capability_intent` opcional; `conversation_id` e `memory_entries` estão definidos na ADR-027, mas ainda não implementados. |
 | `Request` | Implementado | Modelo imutável com `message` e `interaction_id` opcional, que não pode ser vazio. |
 | `Executor` e `IDecisionEngine` | Contratos implementados | `Executor.execute` é assíncrono (ADR-024); `IDecisionEngine.select_executor` é síncrono e retorna `ExecutorSelection` (ADR-026). |
 | `DecisionEngine` | Implementado para intenções de capacidade | Coordena os `CapabilityRecognizer` recebidos: nenhuma intenção seleciona o fallback, uma seleciona o Tool Engine e múltiplas selecionam o `AmbiguousIntentExecutor` (ADR-018). A política geral entre as demais estratégias está pendente. |
@@ -40,7 +41,7 @@ Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/test
 | `AIEngine` | Implementado | Executor assíncrono que projeta `Request.message` e converte a resposta ou falha conhecida em `Result` (ADR-025). |
 | `OpenAIProvider` | Implementado | Adapter em `infrastructure/ai/`, com o SDK oficial assíncrono e a API Chat Completions. A chamada real é uma validação externa pendente (seção 6). |
 | `composition_root.py` | Implementado | Lê a configuração e injeta o Adapter no AI Engine; compõe o subsistema de Tools sobre um único ToolRunner, recusando configurações inválidas; e conecta Decision Engine e Orchestrator em `compose_application`. |
-| Pipeline e `PipelineStep` | Implementados, iniciais | Executa etapas em sequência, propaga `Context` e converte falhas em `PipelineStepError`. Não há etapa concreta em `system/src/`; exemplos são usados nos testes. |
+| Pipeline e `PipelineStep` | Implementados, iniciais; evolução assíncrona aprovada para Sprint 5 | Estado atual síncrono; a ADR-024 foi complementada para converter Pipeline e Steps em async sequencial. Não há etapa concreta em `system/src/`. |
 | `ContextBuilder` | Implementado, mínimo | Cria um `Context` vazio. |
 | `Result` e variantes | Implementados, mínimos | `SuccessResult`, `NegativeResult`, `NeedsInputResult` e `ControlledFailureResult`, imutáveis, com `content` não vazio e `code` obrigatório na última. `data` não foi declarado porque sua definição está pendente. |
 | `ResponseBuilder` | Implementado | Recebe `Result` do Orchestrator e produz `Response` somente a partir de `content`, conforme a ADR-023. |
@@ -107,7 +108,7 @@ Essas pendências registram lacunas entre a arquitetura, o planejamento e a impl
 
 ## 7. Planejamento e próximos marcos
 
-O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): as Sprints 1 a 4 constam como concluídas; as Sprints 5 a 15 estão planejadas. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
+O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): as Sprints 1 a 4 constam como concluídas; a Sprint 5 está em preparação documental, com implementação pendente; as Sprints 6 a 15 permanecem planejadas. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
 
 A pergunta **“Sprint 2 — O Pipeline funciona?”** foi retomada, com [evolução registrada em 2026-12-25](sprints/sprint-02-pipeline.md#evolução-posterior--2026-12-25): o Pipeline foi integrado ao Orchestrator e o contrato do ResponseBuilder foi alinhado à ADR-023. O estado histórico da Sprint 2 permanece inalterado.
 
