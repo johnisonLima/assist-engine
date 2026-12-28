@@ -49,3 +49,4 @@ Não devem existir dependências circulares entre esses componentes.
 - [ADR-019 — Memory Retrieval as Pipeline Step](ADR-019-memory-retrieval-as-pipeline-step.md)
 - [ADR-023 — Contratos de execução e construção de Response](ADR-023-execution-and-response-contracts.md)
 - [ADR-024 — Modelo de execução assíncrona do Core](ADR-024-async-core-execution.md)
+- [ADR-027 — Memória Conversacional](ADR-027-conversational-memory.md)
