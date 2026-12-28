@@ -118,3 +118,4 @@ A memória conversacional desta Sprint é armazenamento textual cronológico por
 - [ADR-024 — Modelo de execução assíncrona do Core](ADR-024-async-core-execution.md)
 - [ADR-025 — Interpretação de respostas e falhas do AI Provider](ADR-025-ai-engine-response-interpretation-and-provider-failures.md)
 - [ADR-026 — Contrato de seleção de Executor](ADR-026-executor-selection-contract.md)
+- [ADR-027 — Memória Conversacional](ADR-027-conversational-memory.md)
