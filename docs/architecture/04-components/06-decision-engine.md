@@ -14,7 +14,7 @@
 | Tipo          | Componente               |
 | Estado        | Estável                  |
 | Introduzido   | Architecture v1.0        |
-| Depende de    | `Executor` (contrato)    |
+| Depende de    | `Executor`, `CapabilityRecognizer` (contratos) |
 | Utilizado por | Orchestrator             |
 
 ---
@@ -25,7 +25,7 @@ O Decision Engine é o componente responsável por determinar qual estratégia d
 
 Sua responsabilidade consiste em analisar o contexto disponível e selecionar exatamente um executor capaz de processar a solicitação.
 
-O Decision Engine não executa a estratégia escolhida. Sua responsabilidade termina no momento em que a decisão é tomada.
+O Decision Engine não executa a estratégia escolhida. Sua responsabilidade termina no momento em que a decisão é tomada. Quando a seleção exigir uma intenção tipada, ele coordena reconhecedores fornecidos pela composição e devolve o Context enriquecido junto ao Executor em `ExecutorSelection`.
 
 A seleção ocorre na execução inicial. Na retomada de esclarecimento, a estratégia original é recuperada pela Application Layer; o Decision Engine não participa, não é executado novamente e não seleciona estratégia alternativa.
 
@@ -38,14 +38,20 @@ O Decision Engine representa o mecanismo de tomada de decisão do Assist Engine.
 Seu contrato mínimo com o Orchestrator é síncrono:
 
 ```python
+@dataclass(frozen=True)
+class ExecutorSelection:
+    executor: Executor
+    context: Context
+
+
 def select_executor(
     request: Request,
     context: Context,
-) -> Executor:
+) -> ExecutorSelection:
     ...
 ```
 
-O contrato e seus limites estão aprovados pela [ADR-026](../../adr/ADR-026-executor-selection-contract.md). Ele seleciona e retorna exatamente um Executor; não executa essa estratégia. O Executor retornado é aguardado assincronamente pelo Orchestrator conforme ADR-024.
+O contrato e seus limites estão aprovados pela [ADR-026](../../adr/ADR-026-executor-selection-contract.md). Ele seleciona e retorna exatamente um Executor junto do Context resultante da identificação; não executa essa estratégia. O Executor retornado é aguardado assincronamente pelo Orchestrator conforme ADR-024.
 
 ```mermaid
 flowchart LR
@@ -62,8 +68,8 @@ BusinessModules[Business Modules]
 HumanHandoff[Human Handoff]
 
 Orchestrator -->|solicita seleção| Decision
-Decision -->|select_executor(Request, Context), síncrono| ExecutorContract
-Decision -->|retorna Executor selecionado| Orchestrator
+Decision -->|seleciona um Executor pelo contrato| ExecutorContract
+Decision -->|retorna ExecutorSelection| Orchestrator
 Orchestrator -->|await execução selecionada por contrato| ExecutorContract
 ExecutorContract -->|produz| Result
 Result -->|retorna ao Orchestrator| Orchestrator
@@ -87,7 +93,7 @@ Compete exclusivamente ao Decision Engine:
 * analisar as informações disponíveis;
 * avaliar as estratégias de execução possíveis;
 * selecionar exatamente uma estratégia de execução e o Executor correspondente;
-* devolver o Executor ao Orchestrator por `select_executor(request, context) -> Executor`;
+* devolver `ExecutorSelection` ao Orchestrator, contendo exatamente um Executor e o Context resultante da seleção;
 * preservar os princípios arquiteturais de seleção.
 
 O Decision Engine nunca participa da execução da estratégia escolhida.
@@ -116,17 +122,15 @@ Seu papel limita-se exclusivamente à tomada de decisão.
 
 O Decision Engine recebe `Request` e `Context` como argumentos independentes encaminhados pelo Orchestrator. Ambos são modelos de dados de entrada, não serviços ou dependências externas. `Request` contém a mensagem e, quando aplicável, o `interaction_id` validado; `Context` transporta informações transitórias explicitamente estruturadas que sejam necessárias à execução.
 
-A chamada de seleção é síncrona e retorna o contrato `Executor`; sua assinatura não inclui a execução da estratégia. O Orchestrator realiza essa chamada e depois aguarda a operação assíncrona do Executor.
+A chamada de seleção é síncrona e retorna `ExecutorSelection`; sua assinatura não inclui a execução da estratégia. O Orchestrator realiza essa chamada e depois aguarda a operação assíncrona do Executor, utilizando o Context retornado.
 
-O Decision Engine não consulta diretamente Memory ou RAG, Tool Engine ou ferramentas, AI Engine ou AI Providers, Composition Catalog, nem serviços externos ou APIs. A recuperação de memória permanece responsabilidade do Pipeline, conforme a ADR-019. A estrutura concreta de `Context` e seus campos ainda não está aprovada.
+O Decision Engine não consulta diretamente Memory ou RAG, Tool Engine ou ferramentas, AI Engine ou AI Providers, Composition Catalog, nem serviços externos ou APIs. A recuperação de memória permanece responsabilidade do Pipeline, conforme a ADR-019. A estrutura concreta de `Context` permanece explícita e tipada; o transporte de `CapabilityIntent` está aprovado pelas ADRs-010, 012 e 018 e implementado no campo opcional `capability_intent`.
 
 ---
 
 # 6. Saídas
 
-O resultado produzido pelo Decision Engine consiste exclusivamente na estratégia de execução selecionada.
-
-Essa estratégia representa o executor que deverá ser utilizado pelo Orchestrator.
+O resultado produzido pelo Decision Engine é `ExecutorSelection`, que contém exatamente um Executor selecionado e o Context correspondente à execução. O Context pode ser a mesma instância recebida ou uma nova instância imutável enriquecida com dados estruturados reconhecidos durante a seleção.
 
 Nenhuma lógica de processamento é executada nesta etapa.
 
@@ -160,7 +164,7 @@ O uso de modelos não autoriza o Decision Engine a acessar diretamente modelos o
 
 A utilização de IA para identificação de intenção permanece uma possibilidade futura, não uma dependência atualmente aprovada. Uma eventual integração com modelos ou provedores de IA dependerá de decisão arquitetural complementar que estabeleça o caminho de mediação e, se necessário, o contrato correspondente; essa pendência não altera as dependências atuais do Decision Engine.
 
-A arquitetura não define o mecanismo concreto de identificação ou como a decisão deve ser implementada.
+A arquitetura não define o mecanismo geral de identificação nem a política de decisão completa. Quando o reconhecimento de uma capacidade semântica exigir tipos definidos por módulos, a Composition Root fornece colaboradores síncronos que implementam `CapabilityRecognizer[T]`. Cada reconhecedor produz uma `CapabilityIntent[T]` ou indica ausência de correspondência. O Decision Engine coordena esses contratos, sem importar tipos concretos de domínio, e inclui a intenção única no Context retornado por `ExecutorSelection`. O payload permanece opaco ao Decision Engine.
 
 O mecanismo utilizado pode evoluir ao longo do tempo, desde que preserve o contrato do componente.
 
@@ -175,15 +179,19 @@ Exemplos de critérios possíveis:
 
 O restante da arquitetura permanece independente da estratégia utilizada para decidir.
 
+Nenhum reconhecimento segue os mecanismos de fallback disponíveis, priorizando abordagens determinísticas conforme ADR-009; não se fabrica uma intenção. Quando mais de um recognizer produzir intenção, o Decision Engine não escolhe uma delas nem inicia execução de capacidade. Retorna o `AmbiguousIntentExecutor`, fornecido pela Composition Root, em `ExecutorSelection`; esse Executor terminal produz `ControlledFailureResult(code="decision.ambiguous_intent")`. O Context retornado não contém uma das intenções ambíguas. Essa política está consolidada na ADR-018. Quando uma capacidade já estiver identificada, mas faltarem dados semânticos, a estratégia selecionada poderá retornar `NeedsInputResult` conforme ADR-020.
+
+
 ---
 
 # 9. Dependências Permitidas
 
 O Decision Engine possui uma única dependência arquitetural aprovada:
 
-* `Executor`: contrato geral para seleção da estratégia de execução.
+* `Executor`: contrato geral para seleção da estratégia de execução;
+* `CapabilityRecognizer`: contrato genérico de reconhecimento, fornecido como colaborador pela Composition Root quando a seleção precisar produzir uma intenção tipada.
 
-`Request` e `Context` são modelos de dados de entrada, recebidos como argumentos independentes do Orchestrator, e não constituem dependências externas, serviços ou contratos de componentes. Políticas de decisão e estratégias de seleção são mecanismos internos do Decision Engine e não representam dependências arquiteturais ou contratos formalizados enquanto não houver decisão arquitetural específica.
+`Request` e `Context` são modelos de dados de entrada, recebidos como argumentos independentes do Orchestrator, e não constituem dependências externas, serviços ou contratos de componentes. Políticas de decisão e estratégias de seleção permanecem mecanismos internos. Os reconhecedores são recebidos por injeção na composição e dependem somente de contratos do Core; o Decision Engine não importa tipos ou implementações concretas de módulos.
 
 O Decision Engine não consulta diretamente Memory ou RAG, Tool Engine ou ferramentas, AI Engine ou AI Providers, Composition Catalog, nem serviços externos ou APIs. A recuperação de memória permanece responsabilidade do Pipeline, conforme a ADR-019.
 
@@ -222,7 +230,7 @@ participant DecisionEngine
 
 Orchestrator->>DecisionEngine: Solicita estratégia
 
-DecisionEngine-->>Orchestrator: Executor selecionado
+DecisionEngine-->>Orchestrator: ExecutorSelection (Executor + Context)
 ```
 
 Após retornar sua decisão, o componente encerra sua participação. A retomada de esclarecimento não reativa o Decision Engine.
@@ -248,9 +256,9 @@ Essas regras preservam a responsabilidade única do componente.
 
 # 13. Relação com os Executores
 
-O Decision Engine não possui conhecimento sobre o funcionamento interno dos executores.
+O Decision Engine não possui conhecimento sobre o funcionamento interno dos executores. Ele pode transportar dados semânticos reconhecidos no Context, mas não os interpreta depois da seleção.
 
-Seu papel limita-se a identificar qual executor é capaz de atender a requisição.
+Seu papel limita-se a identificar a intenção, avaliar as estratégias e selecionar qual Executor é capaz de atender a requisição.
 
 Essa separação garante que novos executores possam ser adicionados sem alterar a arquitetura do Core.
 

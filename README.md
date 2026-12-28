@@ -174,7 +174,11 @@ O fluxo completo com a OpenAI é executado por um teste opcional, que faz uma ch
 ASSIST_ENGINE_LIVE_TESTS=1 pytest -s tests/integration/test_ai_flow.py -k live
 ```
 
-O teste usa um seletor de Executor simulado. `src/main.py` ainda não processa mensagens, pois o Decision Engine não está implementado.
+O teste usa um seletor de Executor simulado, que sempre escolhe o AI Engine. `src/main.py` ainda não processa mensagens, pois nenhum canal de entrada está implementado.
+
+### Composição com Tools
+
+`compose_application`, em `src/composition_root.py`, monta o fluxo principal a partir das Tools, dos `CapabilityBinding`, dos reconhecedores de capacidade e do Executor de fallback fornecidos. Uma configuração inválida, como um destino que referencia uma Tool não registrada, é recusada durante a composição. Há exemplos completos em `tests/integration/test_tool_flow.py`.
 
 ---
 

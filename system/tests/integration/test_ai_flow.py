@@ -19,7 +19,7 @@ from core.ai.ai_provider import (
     IAIProvider,
 )
 from core.ai.exceptions import AIProviderTimeoutError
-from core.application.decision_engine import IDecisionEngine
+from core.application.decision_engine import ExecutorSelection, IDecisionEngine
 from core.application.executor import Executor
 from core.domain.context import Context
 from core.domain.message import Message, MessageRole
@@ -37,8 +37,10 @@ class FixedDecisionEngine(IDecisionEngine):
     def __init__(self, executor: Executor) -> None:
         self._executor = executor
 
-    def select_executor(self, request: Request, context: Context) -> Executor:
-        return self._executor
+    def select_executor(
+        self, request: Request, context: Context
+    ) -> ExecutorSelection:
+        return ExecutorSelection(self._executor, context)
 
 
 class FakeProvider(IAIProvider):

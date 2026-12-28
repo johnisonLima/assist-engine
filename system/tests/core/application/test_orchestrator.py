@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from core.application.decision_engine import IDecisionEngine
+from core.application.decision_engine import ExecutorSelection, IDecisionEngine
 from core.application.executor import Executor
 from core.application.orchestrator import Orchestrator
 from core.domain.context import Context
@@ -34,6 +34,7 @@ class Recorder:
         self.result = result
         self.initial = NamedContext("inicial")
         self.final = NamedContext("final")
+        self.selected = NamedContext("selecionado")
         recorder = self
 
         class StubContextBuilder(ContextBuilder):
@@ -56,9 +57,11 @@ class Recorder:
                 return recorder.result
 
         class StubDecisionEngine(IDecisionEngine):
-            def select_executor(self, request: Request, context: Context) -> Executor:
+            def select_executor(
+                self, request: Request, context: Context
+            ) -> ExecutorSelection:
                 recorder.calls.append(("select", request, context))
-                return StubExecutor()
+                return ExecutorSelection(StubExecutor(), recorder.selected)
 
         class RecordingResponseBuilder(ResponseBuilder):
             def build(self, result: Result) -> Response:
@@ -101,7 +104,7 @@ def test_orchestrator_coordinates_components_in_order(request_):
         ("build_context",),
         ("pipeline", recorder.initial),
         ("select", request_, recorder.final),
-        ("execute", request_, recorder.final),
+        ("execute", request_, recorder.selected),
         ("executed",),
         ("build_response", result),
     ]

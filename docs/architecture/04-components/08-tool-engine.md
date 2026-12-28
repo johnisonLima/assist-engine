@@ -29,7 +29,7 @@ Seu objetivo é permitir que a arquitetura execute ações no ambiente externo s
 
 Cada Tool representa uma capacidade disponível ao sistema.
 
-Quando selecionado como estratégia pelo Decision Engine, o Tool Engine seleciona deterministicamente uma Tool ou um ToolFlow, executa as capacidades e consolida o resultado da estratégia em `Result`.
+Quando selecionado como estratégia pelo Decision Engine, o Tool Engine seleciona deterministicamente uma Tool ou um ToolFlow por CapabilityBinding, executa a capacidade e converte o ToolResult final em `Result` por meio do conversor do binding.
 
 ---
 
@@ -50,7 +50,7 @@ Result --> Orchestrator
 Orchestrator --> ResponseBuilder
 ```
 
-O Decision Engine seleciona a estratégia de execução. A seleção da Tool ou do ToolFlow ocorre dentro do Tool Engine; o Orchestrator não seleciona nem fornece previamente uma Tool. O Tool Engine interpreta os `ToolResult` e devolve o `Result` consolidado ao Orchestrator.
+O Decision Engine identifica a intenção e seleciona o Tool Engine como estratégia, retornando o Context enriquecido por `ExecutorSelection`. A seleção interna de Tool ou ToolFlow ocorre no Tool Engine por meio do `CapabilityBinding` correspondente à `CapabilityKey` da `CapabilityIntent`; o Orchestrator não seleciona nem fornece previamente uma Tool. O Tool Engine encaminha o `ToolResult` final ao conversor do Binding e devolve o `Result` ao Orchestrator.
 
 ---
 
@@ -58,7 +58,10 @@ O Decision Engine seleciona a estratégia de execução. A seleção da Tool ou 
 
 Compete exclusivamente ao Tool Engine:
 
-* selecionar deterministicamente a Tool ou o ToolFlow apropriado para a estratégia;
+* recuperar do Context a `CapabilityIntent` reconhecida pelo Decision Engine;
+* localizar o `CapabilityBinding` registrado para sua `CapabilityKey`;
+* validar a compatibilidade em runtime do payload semântico e adaptá-lo aos parâmetros técnicos;
+* resolver deterministicamente a Tool ou o ToolFlow indicado pelo `ExecutionTarget`;
 * executar a Tool selecionada;
 * interpretar `ToolResult` e consolidar a execução em `Result`;
 * tratar falhas relacionadas à execução da Tool;
@@ -87,7 +90,9 @@ Sua responsabilidade limita-se à execução das capacidades disponibilizadas pe
 
 O Tool Engine recebe `Request` e `Context` como argumentos separados do contrato geral de Executor. O Orchestrator encaminha a execução da estratégia selecionada, sem escolher uma Tool individual.
 
-Os parâmetros de cada execução seguem o contrato declarado pela Tool selecionada.
+O Tool Engine exige uma `CapabilityIntent` compatível no Context. O `CapabilityBinding` associa sua `CapabilityKey` a um `ExecutionTarget` e a um `ParameterAdapter`. O Adapter valida o tipo do payload em runtime e realiza transformação estrutural, síncrona e determinística para os parâmetros técnicos declarados pela Tool ou pelo ToolFlow. O Core não importa nem interpreta tipos concretos de domínio. Falhas esperadas de adaptação são representadas por `ToolFailureResult` com `code=invocation.invalid_parameters` e `retryable=False`, conforme ADR-013; exceções inesperadas propagam-se.
+
+O Adapter não consulta serviços, resolve entidades de domínio nem aplica regras de negócio. Quando essas operações forem necessárias, um Business Module deverá implementá-las como estratégia própria (`Executor`) e poderá invocar Tools individuais pela `ToolInvocationPort`.
 
 ---
 
@@ -134,7 +139,7 @@ ToolRegistry -->|Disponibiliza| ToolC["Tool C"]
 ToolRegistry -->|Disponibiliza| ToolN["Tool N"]
 ```
 
-O Tool Registry registra e disponibiliza Tools como capacidades técnicas individuais e independentes. As ligações representam capacidades disponíveis, não uma ordem de execução nem uma sequência entre Tools. O Tool Engine seleciona deterministicamente uma Tool ou um ToolFlow para execução, conforme a estratégia.
+O Tool Registry registra e disponibiliza somente Tools individuais como capacidades técnicas independentes. Ele não registra intenções semânticas, CapabilityBindings ou ToolFlows, não seleciona destinos e não executa capacidades. O Tool Engine utiliza o CapabilityBinding registrado na composição para resolver deterministicamente o `ExecutionTarget`; quando o destino contém uma Tool, consulta o Tool Registry.
 
 Novas capacidades podem ser adicionadas registrando novas Tools, sem necessidade de alterar o funcionamento do Tool Engine.
 
@@ -142,7 +147,37 @@ Esse princípio favorece extensibilidade e reutilização.
 
 ## ToolFlows
 
-Um ToolFlow compõe Tools em sequência linear e sequencial. Cada etapa referencia explicitamente uma Tool; mapeamentos de parâmetros e dependências entre etapas são declarados explicitamente. A consolidação dos resultados é estrutural e determinística. Na versão inicial, não há ramificações, condições ou ToolFlows aninhados. Se uma etapa falhar após as tentativas permitidas para ela, as etapas seguintes não são executadas. O retry, quando permitido, ocorre somente na etapa que falhou; etapas anteriores concluídas não são repetidas e não há retry automático do ToolFlow inteiro. A política e os critérios de segurança estão definidos na [ADR-016](../../adr/ADR-016-tool-retry-policy.md).
+Um ToolFlow compõe Tools em sequência linear e sequencial. Cada etapa referencia explicitamente uma Tool; mapeamentos de parâmetros e dependências entre etapas são declarados explicitamente. `output_step_id` seleciona o ToolResult final; na ausência dele, vale a última etapa. Não há agregação automática dos dados de todas as etapas. Na versão inicial, não há ramificações, condições ou ToolFlows aninhados. Se uma etapa falhar após as tentativas permitidas para ela, as etapas seguintes não são executadas. O retry, quando permitido, ocorre somente na etapa que falhou; etapas anteriores concluídas não são repetidas e não há retry automático do ToolFlow inteiro. A política e os critérios de segurança estão definidos na [ADR-016](../../adr/ADR-016-tool-retry-policy.md).
+
+### Contratos de composição da Sprint 4
+
+`ExecutionTarget` é a união de `ToolTarget(tool_id)` e `ToolFlowTarget(flow)`. O primeiro é resolvido pelo ToolRunner/ToolRegistry; o segundo carrega um ToolFlow configurado. `ToolFlow` tem tuple não vazia de etapas, IDs de etapa únicos dentro do Flow, referência somente a etapas anteriores e `output_step_id` opcional que deve identificar etapa existente. Mapeamentos são copiados ao construir a etapa e expostos como somente leitura; isso protege o mapping, não torna payloads profundamente imutáveis.
+
+ToolFlowRunner coordena resolução de parâmetros e ordem das etapas, mas delega cada execução ao ToolRunner. Não valida `ParameterSpec` nem implementa retry. `FromInput` obtém da entrada original; `FromStep` obtém de `ToolSuccessResult.data` de etapa anterior, que deve ser Mapping. Falha de resolução encerra o fluxo com `ToolFailureResult(code="tool_flow.parameter_resolution_failed", retryable=False)`. Valor `None` presente em chave existente é encaminhado ao ToolRunner para validação de tipo. Sem `output_step_id`, o ToolResult de saída vem da última etapa; não há agregação automática.
+
+### Conversão e fronteira de falhas
+
+`ToolResultConverter` pertence ao CapabilityBinding. O Tool Engine envia ao conversor todo `ToolResult` produzido por Tool individual ou ToolFlow, incluindo falhas controladas de adaptação, lookup, validação e resolução de Flow. O conversor específico da capacidade produz o `Result` final.
+
+Falhas anteriores à existência de ToolResult são responsabilidade direta do Tool Engine: ausência de intenção (`capability.intent_missing`), intenção inválida (`capability.invalid_intent`) e binding não encontrado (`capability.binding_not_found`) retornam `ControlledFailureResult`. Não se cria ToolResult artificial para essas situações. Ambiguidade é tratada pelo Decision Engine selecionando `AmbiguousIntentExecutor`, que retorna `ControlledFailureResult(code="decision.ambiguous_intent")`.
+
+### Validação de composição
+
+Depois de construir o ToolRegistry e os bindings, a Composition Root valida que cada `ToolFlowStep.tool_id` referenciado nos flows de `ToolFlowTarget` exista no Registry. Uma referência ausente invalida a composição antes da execução. ToolFlowRunner não recebe Registry para fazer essa validação. A composição também rejeita CapabilityKeys duplicadas e associações incompletas. A correspondência entre tipo concreto de payload e adapter é declarada explicitamente e validada pelo código tipado da composição quando possível; o adapter ainda verifica o payload em runtime, pois seu contrato público recebe `object`.
+
+### Falhas técnicas consolidadas
+
+| Código | Produtor | Resultado |
+|---|---|---|
+| `capability.intent_missing` | Tool Engine | `ControlledFailureResult` |
+| `capability.invalid_intent` | Tool Engine | `ControlledFailureResult` |
+| `capability.binding_not_found` | Tool Engine | `ControlledFailureResult` |
+| `invocation.invalid_parameters` | ParameterAdapter ou ToolRunner | `ToolFailureResult`, não retryable |
+| `invocation.tool_not_found` | ToolRunner | `ToolFailureResult`, não retryable |
+| `tool_flow.parameter_resolution_failed` | ToolFlowRunner | `ToolFailureResult`, não retryable |
+| `decision.ambiguous_intent` | AmbiguousIntentExecutor | `ControlledFailureResult` |
+
+Exceções inesperadas propagam-se segundo as regras gerais; não são convertidas automaticamente em falhas retryable.
 
 ---
 
@@ -151,6 +186,7 @@ Um ToolFlow compõe Tools em sequência linear e sequencial. Cada etapa referenc
 O Tool Engine pode conhecer:
 
 * contratos das Tools;
+* contratos genéricos de `CapabilityIntent`, `CapabilityKey`, `CapabilityBinding`, `ExecutionTarget` e `ParameterAdapter`;
 * modelos internos da requisição;
 * modelos internos do resultado;
 * mecanismos de registro de Tools;
@@ -209,6 +245,9 @@ Após devolver o resultado, sua participação é encerrada.
 O Tool Engine deve obedecer às seguintes regras:
 
 * executar exclusivamente Tools registradas;
+* exigir uma intenção de capacidade única e compatível com Binding;
+* não interpretar o payload semântico nem importar tipos concretos de domínio;
+* utilizar ParameterAdapter apenas para transformação estrutural, síncrona e determinística;
 * selecionar Tool ou ToolFlow deterministicamente dentro da estratégia;
 * não selecionar a estratégia de execução;
 * nunca implementar regras de negócio;
@@ -244,8 +283,6 @@ Entre elas:
 * políticas de autorização;
 * métricas individuais;
 * timeout por Tool;
-* implementação das configurações de retry aprovadas para Tools e etapas de ToolFlow, conforme a [ADR-016](../../adr/ADR-016-tool-retry-policy.md);
-* execução assíncrona;
 * monitoramento de desempenho.
 
 Essas evoluções não alteram a responsabilidade principal do componente.
@@ -269,6 +306,10 @@ O Tool Engine estabelece um mecanismo padronizado para execução de capacidades
 Ao tratar cada Tool como uma unidade independente e reutilizável, a arquitetura preserva baixo acoplamento, alta coesão e facilidade de evolução.
 
 Essa abordagem permite integrar novos serviços, APIs e recursos externos ao sistema sem alterar o Core, mantendo o Assist Engine modular e alinhado aos princípios definidos na Architecture v1.0.
+
+## Integração com a continuidade
+
+O Tool Engine continua implementando o contrato geral `async execute(request, context) -> Result`. Informações operacionais da política de esclarecimentos, como `clarification_attempt`, não são adicionadas a `Request` ou ao `Context` geral. Quando aplicável, a Application Layer fornece ao adapter específico do Tool Engine um `ToolEngineExecutionContext` auxiliar, conforme ADR-014. O adapter da Application Layer implementa o Executor geral e chama o contrato especializado do Tool Engine. A pré-validação semântica e a retomada obedecem à ADR-020; o Tool Engine não gerencia o Lifecycle nem persiste snapshots.
 
 ## Referências
 

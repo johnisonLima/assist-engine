@@ -195,3 +195,11 @@ Caso alguma resposta seja positiva para as três últimas perguntas, a dependên
 O Tool Engine permanece completamente desacoplado da infraestrutura e das implementações concretas das Tools.
 
 Ao conhecer apenas contratos e modelos internos do Core, garante que novas capacidades possam ser adicionadas ao Assist Engine de forma incremental, preservando a modularidade da arquitetura e mantendo clara a separação entre execução de capacidades e regras de negócio.
+
+## Consolidação das dependências da Sprint 4
+
+O Tool Engine implementa `Executor` e pode conhecer `CapabilityIntent`/`CapabilityKey`, `CapabilityBindingCatalog`, `ParameterAdapter`, `ExecutionTarget`, `ToolRunner`, `ToolFlowRunner`, `ToolResultConverter`, `Request`, `Context`, `ToolResult` e `Result`, sempre por contratos. Ele não conhece implementação concreta de Tool, Decision Engine, Orchestrator, canal ou Business Module.
+
+O Tool Engine coordena a busca do binding, adaptação, despacho e conversão. ToolTarget encaminha ao ToolRunner; ToolFlowTarget encaminha ao ToolFlowRunner, que usa o mesmo ToolRunner. Todo `ToolResult` passa pelo conversor do Binding. Falhas anteriores à criação de ToolResult (`capability.intent_missing`, `capability.invalid_intent`, `capability.binding_not_found`) retornam `ControlledFailureResult` diretamente.
+
+Na composição, validar unicidade dos bindings e existência de cada `tool_id` referenciado em ToolFlow. Essa validação ocorre fora do ToolFlowRunner; o Runner continua responsável pela validação de cada invocação no momento da execução. Business Modules continuam consumindo somente ToolInvocationPort para Tools individuais.

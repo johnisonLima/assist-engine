@@ -160,9 +160,9 @@ A evolução do sistema deve preservar sua coerência estrutural, mantendo o equ
 
 # 14. Estratégias, Tools e domínios
 
-O Decision Engine seleciona a estratégia de execução, não uma Tool individual. Quando a estratégia selecionada é o Tool Engine, ele seleciona deterministicamente Tools ou ToolFlows. As estratégias de execução permanecem independentes.
+O Decision Engine seleciona a estratégia de execução, não uma Tool individual. Quando a estratégia selecionada é o Tool Engine, ele consulta deterministicamente o CapabilityBinding, seleciona Tool ou ToolFlow, coordena a execução e encaminha o ToolResult final ao conversor do Binding para produzir Result. As estratégias de execução permanecem independentes.
 
-Tools são capacidades técnicas e não implementam regras de negócio. Na versão inicial, ToolFlows são sequenciais, sem ramificações, condições ou aninhamento; etapas, mapeamentos e dependências são explícitos, a consolidação é estrutural e determinística, e uma falha interrompe as etapas seguintes.
+Tools são capacidades técnicas e não implementam regras de negócio. Na versão inicial, ToolFlows são sequenciais, sem ramificações, condições ou aninhamento. Etapas, mapeamentos e dependências são explícitos. O resultado final corresponde à etapa indicada por output_step_id ou à última etapa, sem agregação automática dos resultados. Uma falha interrompe as etapas seguintes.
 
 Business Modules concentram regras e processos de domínio e implementam diretamente o contrato geral `Executor`, produzindo seu próprio `Result`. Quando necessário, podem invocar Tools individuais pelo `ToolInvocationPort`, que retorna `ToolResult`; o módulo interpreta esse resultado conforme o domínio. Essa invocação é interna à estratégia, não é uma estratégia adicional, e a porta não permite invocar ToolFlows diretamente.
 

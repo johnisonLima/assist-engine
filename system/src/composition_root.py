@@ -1,14 +1,46 @@
 """Composition Root: único ponto que conhece as implementações concretas."""
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 
 from core.ai.ai_engine import AIEngine
-from core.application.decision_engine import IDecisionEngine
+from core.application.ambiguous_intent_executor import AmbiguousIntentExecutor
+from core.application.capability_recognizer import CapabilityRecognizer
+from core.application.decision_engine import DecisionEngine, IDecisionEngine
+from core.application.executor import Executor
 from core.application.orchestrator import Orchestrator
 from core.pipeline.context_builder import ContextBuilder
 from core.pipeline.pipeline import Pipeline
 from core.pipeline.response_builder import ResponseBuilder
+from core.tools.capabilities import (
+    CapabilityBinding,
+    ExecutionTarget,
+    InMemoryCapabilityBindingCatalog,
+    ToolTarget,
+)
+from core.tools.contracts import Tool, ToolInvocationPort
+from core.tools.flows import ToolFlowRunner
+from core.tools.invocation import ToolInvocationPortAdapter
+from core.tools.registry import InMemoryToolRegistry, ToolRegistry
+from core.tools.runner import ToolRunner
+from core.tools.tool_engine import ToolEngine
 from infrastructure.ai.openai_provider import OpenAIProvider, OpenAIProviderConfig
+
+
+@dataclass(frozen=True)
+class ToolSubsystem:
+    """Entradas do subsistema de Tools, sobre um único ToolRunner."""
+
+    tool_engine: ToolEngine
+    invocation_port: ToolInvocationPort
+
+
+@dataclass(frozen=True)
+class Application:
+    """Fluxo principal e a porta de Tools destinada aos Business Modules."""
+
+    orchestrator: Orchestrator
+    tool_invocation_port: ToolInvocationPort
 
 
 def load_openai_config(environ: Mapping[str, str]) -> OpenAIProviderConfig:
@@ -24,17 +56,87 @@ def compose_ai_engine(config: OpenAIProviderConfig) -> AIEngine:
 
 
 def compose_orchestrator(decision_engine: IDecisionEngine) -> Orchestrator:
-    """Compõe o Orchestrator.
-
-    O mecanismo de seleção é recebido por contrato, pois o Decision Engine
-    concreto ainda não está implementado (ADR-026).
-    """
+    """Compõe o Orchestrator com o mecanismo de seleção recebido por contrato."""
     return Orchestrator(
         context_builder=ContextBuilder(),
         pipeline=Pipeline([]),
         decision_engine=decision_engine,
         response_builder=ResponseBuilder(),
     )
+
+
+def compose_tools(
+    tools: Iterable[Tool], bindings: Iterable[CapabilityBinding]
+) -> ToolSubsystem:
+    """Compõe o subsistema de Tools, recusando configurações inválidas.
+
+    Levanta erro para Tools inválidas ou duplicadas, chaves de capacidade
+    duplicadas e destinos que referenciam Tools não registradas (ADR-010).
+    """
+    registry = InMemoryToolRegistry()
+
+    for tool in tools:
+        registry.register(tool)
+
+    bindings = tuple(bindings)
+    catalog = InMemoryCapabilityBindingCatalog(bindings)
+
+    for binding in bindings:
+        _require_registered_tools(binding, registry)
+
+    # Instância única: validação e retry são os mesmos em todos os caminhos.
+    runner = ToolRunner(registry)
+
+    return ToolSubsystem(
+        tool_engine=ToolEngine(
+            bindings=catalog, runner=runner, flow_runner=ToolFlowRunner(runner)
+        ),
+        invocation_port=ToolInvocationPortAdapter(runner),
+    )
+
+
+def compose_application(
+    *,
+    fallback_executor: Executor,
+    tools: Iterable[Tool] = (),
+    bindings: Iterable[CapabilityBinding] = (),
+    recognizers: Iterable[CapabilityRecognizer[object]] = (),
+) -> Application:
+    """Compõe o fluxo principal, da seleção do Executor à Response.
+
+    `fallback_executor` atende às solicitações sem intenção reconhecida; o AI
+    Engine é o último recurso previsto pela ADR-009.
+    """
+    subsystem = compose_tools(tools, bindings)
+    decision_engine = DecisionEngine(
+        recognizers=recognizers,
+        capability_executor=subsystem.tool_engine,
+        ambiguous_intent_executor=AmbiguousIntentExecutor(),
+        fallback_executor=fallback_executor,
+    )
+
+    return Application(
+        orchestrator=compose_orchestrator(decision_engine),
+        tool_invocation_port=subsystem.invocation_port,
+    )
+
+
+def _require_registered_tools(
+    binding: CapabilityBinding, registry: ToolRegistry
+) -> None:
+    for tool_id in _referenced_tool_ids(binding.execution_target):
+        if registry.get(tool_id) is None:
+            raise ValueError(
+                f"Capability {binding.capability_key!r} references "
+                f"unregistered Tool {tool_id!r}."
+            )
+
+
+def _referenced_tool_ids(target: ExecutionTarget) -> tuple[str, ...]:
+    if isinstance(target, ToolTarget):
+        return (target.tool_id,)
+
+    return tuple(step.tool_id for step in target.flow.steps)
 
 
 def _require(environ: Mapping[str, str], name: str) -> str:

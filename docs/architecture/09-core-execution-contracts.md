@@ -3,7 +3,7 @@
 **Status:** Contratos arquiteturais aprovados; implementação parcial (seção 8)  
 **Escopo:** contratos de execução e resultados do Core
 
-As decisões de Result, ResponseBuilder e da fronteira com Response estão formalizadas na [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md). A operação assíncrona do Executor está na [ADR-024](../adr/ADR-024-async-core-execution.md); a seleção por `select_executor` está na [ADR-026](../adr/ADR-026-executor-selection-contract.md). Este documento detalha os contratos e identifica separadamente os pontos pendentes.
+As decisões de Result, ResponseBuilder e da fronteira com Response estão formalizadas na [ADR-023 — Contratos de execução e construção de Response](../adr/ADR-023-execution-and-response-contracts.md). A operação assíncrona do Executor está na [ADR-024](../adr/ADR-024-async-core-execution.md); a seleção por `ExecutorSelection` está na [ADR-026](../adr/ADR-026-executor-selection-contract.md). Este documento detalha os contratos e identifica separadamente os pontos pendentes.
 
 Este documento é a referência principal para `Executor`, `Request`, `Context` e `Result`. Ele descreve a arquitetura-alvo, não afirma que esses contratos ou seus consumidores já estejam implementados.
 
@@ -63,6 +63,8 @@ Request(
 
 `Context` utiliza campos explícitos e tipados. Não é um recipiente genérico de dados, e uma coleção genérica como `Mapping[str, object]` não é o mecanismo padrão para transportar informações.
 
+Quando a identificação de intenção reconhecer uma capacidade, o Context transporta opcionalmente `CapabilityIntent[object]`, imutável e contendo uma `CapabilityKey` e payload semântico. `CapabilityKey` e `CapabilityIntent` são contratos de dados estáveis do domínio; `Context` pode importá-los sem depender do subsistema de Tools. O Decision Engine produz a intenção por reconhecedores fornecidos pela Composition Root, conforme ADR-018. O payload é opaco para o Core e sua compatibilidade em runtime é verificada pelo `ParameterAdapter` do CapabilityBinding, conforme ADR-010. Context permanece explícito e tipado; não se transforma em dicionário genérico.
+
 `Context` é imutável. Um componente, inclusive um `PipelineStep`, não modifica a instância recebida: retorna uma nova instância quando enriquece ou atualiza o contexto, e pode retornar a mesma instância quando não há modificações. O Pipeline propaga o Context retornado para a etapa seguinte.
 
 `Context` não é memória, histórico conversacional nem estado persistido. A memória conversacional pertence à abstração definida na ADR-005; o estado operacional de continuidade pertence ao Interaction Lifecycle da Application Layer, conforme ADR-014. `clarification_attempt` pertence ao `ToolEngineExecutionContext`, auxiliar e específico do Tool Engine. Política de retry permanece no subsistema de Tools, e configurações específicas permanecem sob responsabilidade dos componentes correspondentes.
@@ -75,7 +77,7 @@ O payload normalizado pela pré-validação de esclarecimentos não integra o `C
 
 O `ContextBuilder` constrói deterministicamente o `Context` inicial a partir de informações explicitamente fornecidas e as organiza conforme o contrato. Ele não consulta diretamente Memory, bancos de dados ou outros serviços externos, não valida continuidade e não recupera histórico. RAG permanece uma capacidade futura, sem contrato aprovado para integração.
 
-A estrutura concreta de `Context` e seus campos ainda não estão aprovados. A implementação atual é intencionalmente vazia.
+O contrato físico aprovado para Context é `capability_intent: CapabilityIntent[object] | None`. Está implementado como campo opcional, informado somente por nome, sem dependência de Context em Registry, Runner, Binding ou ToolFlow. `CapabilityKey` e `CapabilityIntent` residem em `core/domain/capability.py`.
 
 ## 4. Result[T]
 
@@ -193,10 +195,10 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 
 | Elemento | Estado observado no repositório |
 |---|---|
-| Executor e contrato geral de execução | Contrato assíncrono implementado; o AI Engine é o único Executor concreto. |
-| Seleção de Executor | Contrato `IDecisionEngine` implementado; não há Decision Engine concreto. |
+| Executor e contrato geral de execução | Contrato assíncrono implementado; AI Engine, Tool Engine e `AmbiguousIntentExecutor` são os Executors concretos. |
+| Seleção de Executor | `ExecutorSelection`, contrato `IDecisionEngine` e `DecisionEngine` implementados. A seleção considera zero, uma ou múltiplas intenções de capacidade; a política geral entre estratégias permanece pendente. |
 | Request | Implementado com `message` e `interaction_id`, conforme a seção 2. |
-| Context | Implementado como objeto imutável vazio, sem campos concretos. |
+| Context | Implementado como objeto imutável, com `capability_intent` opcional. |
 | ContextBuilder | Implementado; sua implementação atual cria um Context vazio e não realiza a composição arquitetural de informações fornecidas. |
 | `Result[T]` e suas variantes | Implementação mínima: `content` nas quatro variantes e `code` em `ControlledFailureResult`. `data` e o parâmetro genérico `T` não foram implementados, pois a definição de `data` está pendente. |
 | Response | Implementada; valida que `content` não seja vazio. |

@@ -77,7 +77,7 @@ O contrato geral de execução está definido em [Core Execution Contracts](09-c
 
 O Orchestrator aguarda o Executor e chama o ResponseBuilder síncrono depois de sua conclusão; essa sequência não representa concorrência ou paralelismo.
 
-Na execução inicial, ele obtém a estratégia pelo contrato síncrono `select_executor(request, context) -> Executor`, conforme a [ADR-026](../adr/ADR-026-executor-selection-contract.md). O Decision Engine completo permanece uma implementação separada.
+Na execução inicial, ele obtém `ExecutorSelection` pelo contrato síncrono `select_executor(request, context) -> ExecutorSelection`, conforme a [ADR-026](../adr/ADR-026-executor-selection-contract.md). O objeto contém exatamente um Executor e o Context resultante da seleção. O Orchestrator encaminha ambos sem interpretar a intenção transportada. O Decision Engine completo permanece uma implementação separada.
 
 Exemplos:
 

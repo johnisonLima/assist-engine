@@ -51,12 +51,12 @@ A configuração mais específica prevalece para a política de retry, mas não 
 Esta ADR não define:
 
 - a representação concreta da declaração de segurança da Tool;
-- a semântica detalhada e a tipagem definitiva de `ToolFailureResult.retryable`;
-- a quantidade máxima de tentativas;
-- intervalo, backoff ou prazo máximo de execução;
 - a origem e o armazenamento das configurações;
 - a representação do resultado após esgotar as tentativas;
 - detalhes internos de implementação do mecanismo compartilhado.
+
+A quantidade de tentativas, intervalo e multiplicador de backoff da primeira implementação estão definidos na seção “Consolidação técnica da Sprint 4” abaixo. Não há prazo máximo de execução definido.
+`ToolFailureResult.retryable` é booleano estrito e indica elegibilidade da falha; não prova que a operação é segura para repetição.
 
 O retry técnico de uma Tool não seleciona novamente uma estratégia pelo Decision Engine e não altera o contrato geral `Executor`. `ToolResult` continua distinto de `Result`.
 
@@ -83,3 +83,13 @@ O retry técnico de uma Tool não seleciona novamente uma estratégia pelo Decis
 - [ADR-014 — Ciclo de Vida das Interações](ADR-014-interaction-lifecycle.md)
 
 Esta ADR complementa as ADRs-010 e 013. Suas decisões especificam a aplicação da política de retry sem substituir as responsabilidades e limites nelas estabelecidos.
+
+## Consolidação técnica da Sprint 4
+
+Para a primeira implementação, `RetryPolicy` usa `enabled=False`, `max_attempts=1`, `interval_seconds=0.0` e `backoff_multiplier=1.0`. `max_attempts` inclui a execução inicial. Valores booleanos são estritos para `enabled`; tentativas devem ser inteiros maiores ou iguais a um; intervalo e multiplicador devem ser números finitos, com intervalo não negativo e multiplicador pelo menos um. Parâmetros da política podem permanecer configurados quando `enabled=False`, mas não autorizam repetição.
+
+O ToolRunner escolhe a política efetiva uma vez por invocação: override não nulo, quando fornecido, substitui a política da Tool; caso contrário, prevalece a política da Tool. Uma repetição exige política habilitada, tentativa restante, `Tool.is_retry_safe=True` e `ToolFailureResult.retryable=True`. Falhas de lookup, schema e parâmetros não são repetidas. Exceções inesperadas propagam-se sem retry.
+
+A primeira execução é imediata. Para a tentativa posterior de número `n`, o atraso após a tentativa `n-1` é `interval_seconds * backoff_multiplier ** (n - 2)`; equivalentemente, a implementação que conta a tentativa anterior como `attempt` usa `interval_seconds * backoff_multiplier ** (attempt - 1)`. O ToolRunner valida resultado finito e não negativo. Overflow ou atraso inválido é erro de contrato da política e não inicia outra tentativa. Não são introduzidos jitter, circuit breaker, timeout ou concorrência.
+
+Em ToolFlow, `ToolFlowStep.retry_policy`, quando não nulo, é o override aplicado somente à invocação daquela etapa. ToolFlowRunner não implementa mecanismo de retry. O fluxo interrompe nas falhas finais e não repete etapas anteriores.

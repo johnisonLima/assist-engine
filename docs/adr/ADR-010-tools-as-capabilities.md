@@ -53,11 +53,9 @@ Na primeira versão, os ToolFlows deverão seguir estas restrições:
 - Cada etapa possui um identificador próprio.
 - Os parâmetros de cada etapa podem utilizar entradas iniciais, configurações ou resultados de etapas anteriores.
 - O acesso aos dados de etapas anteriores deve ocorrer por meio de mapeamentos explicitamente declarados.
-- A consolidação dos resultados deve ser estrutural e determinística.
+- Os resultados de etapas anteriores ficam acessíveis somente por mapeamentos explicitamente declarados.
 
-Cada etapa produz um `ToolResult` identificado pelo seu respectivo identificador.
-
-O Tool Engine é responsável por reunir esses resultados e realizar a consolidação estrutural do ToolFlow, sem interpretar regras de negócio.
+Cada etapa produz um `ToolResult` associado ao seu `step_id` no estado interno da execução do fluxo. O ToolFlow retorna o `ToolResult` da etapa declarada em `output_step_id` ou da última etapa quando a saída não for configurada. Não há agregação automática dos resultados. O ToolFlowRunner coordena a sequência; o Tool Engine encaminha o resultado final ao conversor do CapabilityBinding, sem interpretar regras de negócio.
 
 Na primeira versão, não serão suportados:
 
@@ -84,6 +82,39 @@ Suas responsabilidades são:
 O Tool Engine não deve implementar regras de negócio nem assumir a responsabilidade de coordenação global da aplicação.
 
 A seleção da estratégia de execução permanece sob responsabilidade do Decision Engine. Quando a estratégia selecionada for o Tool Engine, cabe a ele selecionar a capacidade específica que deverá executar.
+
+#### Capability Intent e Capability Binding
+
+A seleção determinística de uma capacidade pelo Tool Engine utiliza uma intenção de capacidade reconhecida pelo Decision Engine e transportada no `Context`.
+
+`CapabilityIntent[T]` é um dado imutável que associa:
+
+- `capability_key`: identificador estável da capacidade semântica reconhecida;
+- `payload`: dados semânticos tipados produzidos pelo mecanismo de reconhecimento.
+
+O Tool Engine não interpreta a mensagem original para descobrir a intenção e não conhece os tipos concretos de domínio. Ele utiliza a `capability_key` para localizar um `CapabilityBinding` registrado na composição.
+
+O `CapabilityBinding` associa uma chave semântica a um destino técnico e a um adaptador de parâmetros:
+
+```python
+@dataclass(frozen=True)
+class CapabilityBinding:
+    capability_key: CapabilityKey
+    execution_target: ExecutionTarget
+    parameter_adapter: ParameterAdapter
+```
+
+`ExecutionTarget` identifica uma Tool individual ou um ToolFlow. O Tool Engine resolve o destino de forma determinística; o Tool Registry continua responsável somente por registrar e disponibilizar Tools individuais.
+
+O `ParameterAdapter` transforma o payload semântico nos parâmetros estruturados exigidos pelo destino técnico. Sua implementação pode ser fornecida pelo módulo que conhece o tipo semântico, mas é registrada na composição e utilizada pelo Tool Engine por contrato. O módulo não precisa participar diretamente da execução.
+
+A genericidade de `CapabilityIntent[T]` auxilia a tipagem estática, mas não substitui a validação em runtime. O adaptador associado ao Binding deve verificar se o payload recebido é compatível com o tipo esperado antes de transformá-lo. O Core mantém o payload opaco; não importa nem interpreta tipos concretos de domínio.
+
+O ParameterAdapter deve realizar transformação estrutural e determinística, sem executar Tools, aplicar regras de negócio ou realizar I/O externo. Quando a preparação exigir consulta a serviços, resolução de entidades ou aplicação de regras de domínio, essa responsabilidade pertence a um Business Module que implemente `Executor`, conforme ADR-015, e não ao caminho genérico do Tool Engine.
+
+Uma incompatibilidade conhecida do payload ou uma falha controlada de adaptação deve ser representada como falha de invocação `ToolFailureResult`, com código `invocation.invalid_parameters` e `retryable=False`. Nenhuma Tool é executada e não há retry. Exceções inesperadas não são convertidas automaticamente em falhas controladas.
+
+O Tool Engine exige uma intenção única e compatível com um Binding para iniciar a execução. A resolução de ambiguidades entre estratégias de execução permanece responsabilidade do Decision Engine; esta ADR não introduz uma saída alternativa `ClarificationRequired` nem um segundo fluxo de seleção.
 
 ### 4. Business Modules
 
@@ -159,7 +190,7 @@ Business Modules podem invocar Tools individuais através do `ToolInvocationPort
 
 Um mecanismo com ramificações, condições e fluxos aninhados aumentaria a complexidade do sistema antes de existir uma necessidade concreta.
 
-A primeira versão adota composição linear e sequencial, com etapas explícitas e consolidação estrutural determinística.
+A primeira versão adota composição linear e sequencial, com etapas explícitas e seleção determinística do ToolResult de saída; não agrega automaticamente dados de todas as etapas.
 
 Evoluções poderão ser avaliadas posteriormente, mediante necessidades reais.
 
@@ -217,5 +248,39 @@ A documentação do fluxo de execução também deverá refletir a separação e
 O subsistema de Tools deverá oferecer capacidades técnicas independentes, que podem ser executadas individualmente ou combinadas por meio de ToolFlows.
 
 O Tool Engine será responsável por selecionar e coordenar essas capacidades quando utilizado como estratégia de execução, enquanto os Business Modules poderão reutilizar Tools individuais sem depender do mecanismo de composição do Tool Engine.
+
+## Consolidação técnica da Sprint 4
+
+### Contratos e composição
+
+`CapabilityKey` é um tipo nominal `NewType` baseado em string. `CapabilityIntent[T_co]` é imutável e covariante; o payload é obrigatório e permanece opaco para Decision Engine e Tool Engine até ser entregue ao `ParameterAdapter`. O Context transporta `CapabilityIntent[object] | None` e importa somente os contratos de dados estáveis de domínio, sem depender de Registry, Runner, Binding ou ToolFlow.
+
+`CapabilityBinding` associa `CapabilityKey`, `ExecutionTarget`, `ParameterAdapter` e `ToolResultConverter`. O catálogo de bindings é distinto do ToolRegistry, garante chaves únicas e retorna o binding correspondente. `ExecutionTarget` é a união explícita de destino para Tool individual e destino para ToolFlow. Uma Tool individual é referenciada por `tool_id`; o destino de Flow contém o ToolFlow configurado.
+
+A Composition Root valida chaves únicas, componentes presentes, associações declaradas e referências de Tool. Depois de construir o ToolRegistry, deve percorrer cada ToolFlow usado por um binding e confirmar que cada `ToolFlowStep.tool_id` está registrado. Uma referência ausente invalida a composição antes de aceitar tráfego; ToolFlowRunner não recebe a responsabilidade de validar composição.
+
+A associação entre tipo concreto de payload e adapter é verificada por tipagem/anotações e wiring explícito no módulo de composição, quando conhecida. Como o contrato público uniforme de `ParameterAdapter` recebe `object`, essa verificação não prova compatibilidade completa; o adapter concreto permanece responsável por validar o payload em runtime.
+
+### ToolFlow e conversão
+
+ToolFlow é imutável, linear, sequencial e determinístico; não contém ramificações, loops, paralelismo, condição ou outro ToolFlow. `step_id` é único dentro do Flow; referências `FromStep` devem apontar para etapa anterior; `output_step_id`, quando definido, deve existir. `FromInput` lê a entrada original. `FromStep` lê o `data` Mapping de um `ToolSuccessResult` anterior. Chave ausente, resultado não mapeável ou dado indisponível encerra a execução com `ToolFailureResult(code="tool_flow.parameter_resolution_failed", retryable=False)`. Valor `None` presente em uma chave é encaminhado ao ToolRunner para validação do tipo.
+
+ToolFlowRunner executa as etapas em ordem e delega cada invocação ao ToolRunner. O ToolRunner é o único mecanismo de validação técnica, execução e retry. A falha final interrompe o Flow; nenhuma etapa anterior é repetida. Sem `output_step_id`, o resultado é o da última etapa; caso contrário, é o resultado da etapa configurada, sem agregação implícita.
+
+`ToolResultConverter` pertence ao CapabilityBinding e converte o `ToolResult` final da Tool ou do Flow em `Result`. Falhas já representadas por `ToolResult`, inclusive adaptação e resolução de Flow, passam pelo conversor. Falhas anteriores à existência de `ToolResult` — intenção ausente/inválida ou binding inexistente — são `ControlledFailureResult` produzidos diretamente pelo Tool Engine; não se fabrica um resultado técnico para encaminhá-las ao conversor.
+
+### Códigos de falha consolidados
+
+| Código | Produtor | Representação |
+|---|---|---|
+| `capability.intent_missing` | Tool Engine | `ControlledFailureResult` |
+| `capability.invalid_intent` | Tool Engine | `ControlledFailureResult` |
+| `capability.binding_not_found` | Tool Engine | `ControlledFailureResult` |
+| `invocation.invalid_parameters` | ParameterAdapter ou ToolRunner | `ToolFailureResult`, não retryable |
+| `invocation.tool_not_found` | ToolRunner | `ToolFailureResult`, não retryable |
+| `tool_flow.parameter_resolution_failed` | ToolFlowRunner | `ToolFailureResult`, não retryable |
+| `decision.ambiguous_intent` | AmbiguousIntentExecutor | `ControlledFailureResult` |
+
+As exceções inesperadas continuam seguindo a política geral de exceções e não são transformadas automaticamente em falha controlada retryable.
 
 A arquitetura deverá preservar a separação entre capacidades técnicas, regras de negócio, coordenação global e contratos de execução da aplicação.

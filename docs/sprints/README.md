@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 3 estão concluídas; as Sprints 4 a 15 estão planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 4 estão concluídas; as Sprints 5 a 15 estão planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -54,10 +54,13 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 4 — Tool Engine
 
-- **Estado:** Planejada
+- **Estado:** Concluída
+- **Objetivo:** Reconhecer capacidades solicitadas, selecionar o Executor adequado e executar Tools individuais ou sequências de Tools por meio de uma arquitetura desacoplada.
 - **Pergunta:** O Tool Engine consegue executar deterministicamente uma capacidade selecionada dentro da estratégia de Tools?
-- **Missões:** Tool Engine como implementação de `Executor`; contrato de Tool e primeira Tool como capacidade técnica atômica; Tool Registry; seleção e execução determinísticas de uma Tool ou ToolFlow linear; `ToolResult`; `ToolInvocationPort` para invocação de Tools individuais por consumidores autorizados; mecanismo compartilhado do subsistema de Tools para validação, execução, retry conforme política aprovada e tratamento de falhas técnicas.
+- **Missões:** Tool Engine como implementação de `Executor`; contratos de Tool, `ToolResult`, ParameterSpec e RetryPolicy; Tool Registry e ToolRunner compartilhado; `ToolInvocationPort` para Tools individuais; intenção e CapabilityBinding; ToolFlow linear; ToolResultConverter; integração com `ExecutorSelection` e Composition Root.
 - **Entrega esperada:** Tool Engine, selecionado pelo Decision Engine como estratégia, seleciona deterministicamente uma Tool ou ToolFlow linear, executa as capacidades e retorna `Result`. A invocação por `ToolInvocationPort` reutiliza o mecanismo técnico compartilhado e retorna `ToolResult`; regras de domínio permanecem nos Business Modules.
+- **Preparação documental:** [Contexto de implementação da Sprint 4](../implementation/sprint-4-tool-engine-implementation-context.md).
+- **Registro:** [Sprint 4 — Tool Engine](sprint-04-tool-engine.md), com as entregas por fase, a validação e as pendências.
 
 ## Fase 3 — Memória
 
@@ -150,5 +153,6 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 - [Sprint 1 — Core](sprint-01-core.md)
 - [Sprint 2 — Pipeline](sprint-02-pipeline.md)
 - [Sprint 3 — AI Provider](sprint-03-ai-provider.md)
+- [Sprint 4 — Tool Engine](sprint-04-tool-engine.md)
 
 Os arquivos individuais registram o escopo e o resultado observado das Sprints concluídas. Este planejamento deve ser atualizado quando o estado das Sprints mudar; novas Sprints só devem receber registros individuais quando forem concluídas.

@@ -1,9 +1,9 @@
 def main() -> None:
-    # O Orchestrator exige um Decision Engine, ainda não implementado. A ADR-026
-    # restringe o seletor substituto aos testes, por isso não há um aqui.
+    # O fluxo é montado por composition_root.compose_application, mas nenhum
+    # canal de entrada está implementado para fornecer mensagens.
     raise SystemExit(
-        "O Assist Engine ainda não possui um Decision Engine para selecionar o "
-        "Executor. Para executar o fluxo completo com a OpenAI, consulte a seção "
+        "O Assist Engine ainda não possui um canal de entrada para receber "
+        "mensagens. Para executar o fluxo completo com a OpenAI, consulte a seção "
         "'Execução e testes' do README.md."
     )
 
