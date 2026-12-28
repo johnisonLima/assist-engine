@@ -78,7 +78,7 @@ Compete exclusivamente ao Orchestrator:
 * finalizar o fluxo da requisição;
 * no modo de retomada, receber o Executor já resolvido e o `Context` preparado e coordenar sua execução sem nova seleção de estratégia.
 
-O método `process` é assíncrono e recebe `Request`, prepara `Context` pelas etapas síncronas, solicita sincronamente `ExecutorSelection` e aguarda `selection.executor.execute(request, selection.context)`. Em seguida chama sincronamente o ResponseBuilder, aguarda o IMemoryRecorder quando houver ConversationId e retorna `Response`. Ele nunca executa lógica de negócio nem interpreta as variantes de `Result`. A execução permanece sequencial.
+O método `process` é assíncrono e recebe `Request` e `ConversationId | None` como argumentos separados. Constrói o Context inicial com ContextBuilder, aguarda `Pipeline.execute(context)` (que aguarda cada Step em sequência), solicita sincronamente `ExecutorSelection` e aguarda `selection.executor.execute(request, selection.context)`. Em seguida chama sincronamente o ResponseBuilder e, quando `ConversationId` existe, aguarda `IMemoryRecorder.record(conversation_id, request, result)` antes de retornar a Response. Ele nunca executa lógica de negócio nem interpreta as variantes de `Result`. A execução permanece sequencial.
 
 ```python
 async def process(request: Request, conversation_id: ConversationId | None = None) -> Response:
@@ -117,7 +117,7 @@ Na retomada de esclarecimento, a Application Layer valida a continuidade, realiz
 
 # 6. Saídas
 
-O `Result` produzido pelo Executor selecionado é encaminhado à observabilidade e ao Response Builder. O Response Builder retorna a `Response` ao seu chamador. A Application Layer transporta a saída ao Adapter por `ApplicationOutput`, que pode conter a `Response` e, quando existirem, metadados de continuidade — incluindo a nova `continuation_reference` de uma próxima etapa —, ou uma `ApplicationMessage` produzida diretamente pela Application Layer e não resultante de execução. A estrutura física desse contrato permanece indefinida.
+O `Result` produzido pelo Executor selecionado é encaminhado à observabilidade e ao Response Builder. O Response Builder retorna a `Response` ao seu chamador. Depois de construir a Response, o Orchestrator encaminha o Result original, Request e ConversationId ao IMemoryRecorder, sem interpretar as variantes. A Application Layer transporta a saída ao Adapter por `ApplicationOutput`, que pode conter a `Response` e, quando existirem, metadados de continuidade — incluindo a nova `continuation_reference` de uma próxima etapa —, ou uma `ApplicationMessage` produzida diretamente pela Application Layer e não resultante de execução. A estrutura física desse contrato permanece indefinida.
 
 O Orchestrator não interpreta as variantes de `Result`. O Response Builder utiliza exclusivamente `Result.content` para produzir `Response` e a retorna ao chamador.
 
