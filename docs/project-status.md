@@ -7,17 +7,17 @@
 
 O Assist Engine é um motor reutilizável para construção de assistentes inteligentes, com um Core desacoplado de canais, provedores e domínios. Sua filosofia é que **a IA não é o sistema**: deve ser utilizada quando mecanismos determinísticos não forem suficientes.
 
-O projeto está em estágio inicial de implementação. As Sprints 1 a 4 estão concluídas; a Sprint 5 está em andamento, com os modelos, o contrato e os providers de memória implementados, mas ainda sem integração ao fluxo, e as Sprints 6 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI e o subsistema de Tools. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
+O projeto está em estágio inicial de implementação. As Sprints 1 a 4 estão concluídas; a Sprint 5 está em andamento, com os modelos, o contrato, os providers e a recuperação de memória implementados, mas ainda sem uso do histórico pelo AI Engine nem gravação, e as Sprints 6 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI e o subsistema de Tools. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
 
 ## 2. Estado das Sprints
 
 | Situação | Sprints | Evidência |
 |---|---|---|
 | Concluídas | Sprint 1 — Core; Sprint 2 — Pipeline; Sprint 3 — AI Provider; Sprint 4 — Tool Engine | Registros em [Sprint 1](sprints/sprint-01-core.md), [Sprint 2](sprints/sprint-02-pipeline.md), [Sprint 3](sprints/sprint-03-ai-provider.md) e [Sprint 4](sprints/sprint-04-tool-engine.md). |
-| Em andamento | Sprint 5 — Memory Provider | Decisões registradas em [ADR-027](adr/ADR-027-conversational-memory.md). Etapas 1 (Pipeline assíncrono, ADR-024), 2 (modelos, Context e `IMemoryProvider`) e 3 (providers InMemory e SQLite) implementadas; recuperação e gravação de memória no fluxo pendentes. |
+| Em andamento | Sprint 5 — Memory Provider | Decisões registradas em [ADR-027](adr/ADR-027-conversational-memory.md). Etapas 1 (Pipeline assíncrono, ADR-024), 2 (modelos, Context e `IMemoryProvider`), 3 (providers InMemory e SQLite) e 4 (recuperação de memória pelo Pipeline) implementadas; uso do histórico pelo AI Engine e gravação de memória pendentes. |
 | Planejadas | Sprints 6 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
 
-O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final. Entre as capacidades previstas e ainda não entregues estão a recuperação e a gravação de memória no fluxo, RAG, Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
+O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final. Entre as capacidades previstas e ainda não entregues estão o uso do histórico pelo AI Engine, a gravação de memória, RAG, Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
 
 ## 3. Implementação observada
 
@@ -26,11 +26,12 @@ Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/test
 | Componente | Estado | Observação |
 |---|---|---|
 | `Message` e `Response` | Implementados | Modelos imutáveis com conteúdo, papel (em `Message`) e UUID; rejeitam conteúdo vazio ou composto apenas por espaços. |
-| `Context` | Implementado, mínimo | Dataclass imutável com `capability_intent`, `conversation_id` e `memory_entries` opcionais (ADR-027). Os dois últimos ainda não são preenchidos pelo fluxo. |
+| `Context` | Implementado, mínimo | Dataclass imutável com `capability_intent`, `conversation_id` e `memory_entries` opcionais (ADR-027), preenchidos pelo ContextBuilder e pelo `MemoryRetrievalStep`. O histórico ainda não é consumido pelo AI Engine. |
 | `ConversationId` e `MemoryEntry` | Implementados | Modelos imutáveis em `core/domain/` (ADR-027). `MemoryEntry.sequence` é `None` até a gravação. |
-| `IMemoryProvider` e `MemoryProviderError` | Contratos implementados, sem consumidores | Porta assíncrona em `core/memory/` com `get_entries` e `append_entries`. |
-| `InMemoryMemoryProvider` | Implementado, sem consumidores | Adapter volátil em `infrastructure/memory/`, restrito à instância. |
-| `SQLiteMemoryProvider` | Implementado, sem consumidores | Adapter em `infrastructure/memory/` com `aiosqlite`; uma conexão por operação e uma transação por gravação. Sob muitas gravações simultâneas, uma operação pode esgotar a espera de 5 s pelo bloqueio e falhar com `MemoryProviderError`. |
+| `IMemoryProvider` e `MemoryProviderError` | Contratos implementados | Porta assíncrona em `core/memory/` com `get_entries`, consumida pelo `MemoryRetrievalStep`, e `append_entries`, ainda sem consumidores. |
+| `MemoryRetrievalStep` | Implementado | PipelineStep em `core/memory/` que recupera as N entradas mais recentes da conversa; em `MemoryProviderError`, registra a falha e segue sem histórico. |
+| `InMemoryMemoryProvider` | Implementado | Adapter volátil em `infrastructure/memory/`, restrito à instância. Usado somente em testes. |
+| `SQLiteMemoryProvider` | Implementado | Adapter em `infrastructure/memory/` com `aiosqlite`; uma conexão por operação e uma transação por gravação. Sob muitas gravações simultâneas, uma operação pode esgotar a espera de 5 s pelo bloqueio e falhar com `MemoryProviderError`. |
 | `Request` | Implementado | Modelo imutável com `message` e `interaction_id` opcional, que não pode ser vazio. |
 | `Executor` e `IDecisionEngine` | Contratos implementados | `Executor.execute` é assíncrono (ADR-024); `IDecisionEngine.select_executor` é síncrono e retorna `ExecutorSelection` (ADR-026). |
 | `DecisionEngine` | Implementado para intenções de capacidade | Coordena os `CapabilityRecognizer` recebidos: nenhuma intenção seleciona o fallback, uma seleciona o Tool Engine e múltiplas selecionam o `AmbiguousIntentExecutor` (ADR-018). A política geral entre as demais estratégias está pendente. |
@@ -40,25 +41,25 @@ Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/test
 | `CapabilityBinding` e `CapabilityBindingCatalog` | Implementados | Associam a capacidade ao destino, ao `ParameterAdapter` e ao `ToolResultConverter` (ADR-010). |
 | `ToolFlow` e `ToolFlowRunner` | Implementados | Sequências lineares de Tools, integradas ao CapabilityBinding por `ToolFlowTarget`. |
 | `ToolEngine` | Implementado, sem Tools concretas | Executor assíncrono que executa a Tool ou o ToolFlow da capacidade e devolve `Result` (ADR-010). |
-| `Orchestrator` | Implementado para a execução inicial | `async process(request)` coordena ContextBuilder, Pipeline (com `await`), seleção do Executor, execução com `await` e ResponseBuilder. A retomada de esclarecimento não está implementada. |
+| `Orchestrator` | Implementado para a execução inicial | `async process(request, conversation_id=None)` coordena ContextBuilder, Pipeline (com `await`), seleção do Executor, execução com `await` e ResponseBuilder. A retomada de esclarecimento e a gravação de memória não estão implementadas. |
 | Contratos do AI Provider | Implementados | `IAIProvider`, request, response, enums e exceções em `core/ai/`, conforme [AI Provider Contracts](architecture/11-ai-provider-contracts.md). |
 | `AIEngine` | Implementado | Executor assíncrono que projeta `Request.message` e converte a resposta ou falha conhecida em `Result` (ADR-025). |
 | `OpenAIProvider` | Implementado | Adapter em `infrastructure/ai/`, com o SDK oficial assíncrono e a API Chat Completions. A chamada real é uma validação externa pendente (seção 6). |
-| `composition_root.py` | Implementado | Lê a configuração e injeta o Adapter no AI Engine; compõe o subsistema de Tools sobre um único ToolRunner, recusando configurações inválidas; e conecta Decision Engine e Orchestrator em `compose_application`. |
-| Pipeline e `PipelineStep` | Implementados, iniciais | `execute` é assíncrono em ambos; o Pipeline aguarda cada etapa antes de iniciar a próxima, sem paralelismo (ADR-024). Não há etapa concreta em `system/src/`. |
-| `ContextBuilder` | Implementado, mínimo | Cria um `Context` vazio. |
+| `composition_root.py` | Implementado | Lê a configuração e injeta o Adapter no AI Engine; compõe o subsistema de Tools sobre um único ToolRunner, recusando configurações inválidas; conecta Decision Engine e Orchestrator em `compose_application`; e, quando a memória é fornecida, inclui o `MemoryRetrievalStep` no Pipeline. `compose_sqlite_memory` lê o caminho do banco e o limite de histórico, ambos obrigatórios. |
+| Pipeline e `PipelineStep` | Implementados, iniciais | `execute` é assíncrono em ambos; o Pipeline aguarda cada etapa antes de iniciar a próxima, sem paralelismo (ADR-024). A única etapa concreta é o `MemoryRetrievalStep`. |
+| `ContextBuilder` | Implementado, mínimo | Cria o `Context` inicial com o `ConversationId` opcional recebido. |
 | `Result` e variantes | Implementados, mínimos | `SuccessResult`, `NegativeResult`, `NeedsInputResult` e `ControlledFailureResult`, imutáveis, com `content` não vazio e `code` obrigatório na última. `data` não foi declarado porque sua definição está pendente. |
 | `ResponseBuilder` | Implementado | Recebe `Result` do Orchestrator e produz `Response` somente a partir de `content`, conforme a ADR-023. |
 | Logging e exceções do Pipeline | Implementados | O Pipeline registra início, execução, falha e conclusão; expõe `PipelineError` e `PipelineStepError`. |
 | `system/src/main.py` | Sem fluxo executável | Encerra informando que falta um canal de entrada para receber mensagens. |
 
-Não há implementação em `system/src/` de Communication/Adapter Layer, Rule Engine, Tools concretas, recuperação e gravação de memória no fluxo, RAG, Business Modules, FastAPI ou Interaction Lifecycle. A existência de decisões arquiteturais para essas capacidades não significa que tenham sido implementadas.
+Não há implementação em `system/src/` de Communication/Adapter Layer, Rule Engine, Tools concretas, gravação de memória no fluxo, RAG, Business Modules, FastAPI ou Interaction Lifecycle. A existência de decisões arquiteturais para essas capacidades não significa que tenham sido implementadas.
 
 ## 4. Testes e validação
 
-Os testes automatizados estão em `system/tests/` e cobrem o `ContextBuilder`, a execução assíncrona e sequencial do Pipeline, propagação de contexto, interrupção, registro e encapsulamento de falhas, `Result`, `ResponseBuilder`, a imutabilidade do `Context`, `ConversationId`, `MemoryEntry`, o contrato `IMemoryProvider`, os providers InMemory e SQLite, `Request`, os contratos do AI Provider, o AI Engine, o Adapter OpenAI (SDK real sobre transporte HTTP simulado), a coordenação completa pelo Orchestrator, o Decision Engine, os contratos e componentes do subsistema de Tools, o Composition Root, o fluxo integrado do AI Engine com seletor de Executor simulado, o fluxo integrado de Tools com o Decision Engine real e a ausência de importações indevidas no Core. Não há testes específicos para `Message` e `Response`.
+Os testes automatizados estão em `system/tests/` e cobrem o `ContextBuilder`, a execução assíncrona e sequencial do Pipeline, propagação de contexto, interrupção, registro e encapsulamento de falhas, `Result`, `ResponseBuilder`, a imutabilidade do `Context`, `ConversationId`, `MemoryEntry`, o contrato `IMemoryProvider`, os providers InMemory e SQLite, o `MemoryRetrievalStep` e o fluxo integrado de recuperação, `Request`, os contratos do AI Provider, o AI Engine, o Adapter OpenAI (SDK real sobre transporte HTTP simulado), a coordenação completa pelo Orchestrator, o Decision Engine, os contratos e componentes do subsistema de Tools, o Composition Root, o fluxo integrado do AI Engine com seletor de Executor simulado, o fluxo integrado de Tools com o Decision Engine real e a ausência de importações indevidas no Core. Não há testes específicos para `Message` e `Response`.
 
-Em 2026-12-29, após a Etapa 3 da Sprint 5, a suíte completa foi executada com Python 3.14: 680 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI. Essa execução não foi repetida com Python 3.10.
+Em 2026-12-29, após a Etapa 4 da Sprint 5, a suíte completa foi executada com Python 3.14: 719 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI. Essa execução não foi repetida com Python 3.10.
 
 Na validação final da Sprint 4, em 2026-12-27, a suíte completa foi executada com Python 3.14 no ambiente virtual do projeto, instalado com `pip install -e ".[dev]"`: 533 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI. Os testes de `core` também foram aprovados com Python 3.10.12, versão mínima do projeto; o fluxo integrado de Tools também foi, com um substituto do SDK da OpenAI. Os demais testes de infraestrutura e integração não foram executados nessa versão, por limitação do ambiente. Não há métrica de cobertura percentual. Os resultados e as verificações complementares da validação final estão no [registro da Sprint 4](sprints/sprint-04-tool-engine.md#testes-e-revisão).
 
@@ -94,7 +95,7 @@ A relação abaixo confere títulos, estados e datas com os arquivos em `docs/ad
 | [ADR-024](adr/ADR-024-async-core-execution.md) | Modelo de execução assíncrona do Core | Aceita; 2026-12-25 | Evolui a operação geral de Executor e a coordenação do Orchestrator para async, sem introduzir concorrência; implementada em Executor, Orchestrator, Pipeline, `PipelineStep`, AI Engine e `IAIProvider`. |
 | [ADR-025](adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Interpretação de respostas e falhas do AI Provider | Aceita; 2026-12-25 | Define a conversão de AIProviderResponse para Result pelo AI Engine e a normalização de falhas conhecidas; implementada. |
 | [ADR-026](adr/ADR-026-executor-selection-contract.md) | Contrato de seleção de Executor | Aceita; 2026-12-25 | Define a chamada síncrona do Orchestrator ao Decision Engine e o retorno de `ExecutorSelection`, com Executor e Context resultante; a evolução documental foi registrada em 2026-12-26. Implementada; a política geral de seleção entre estratégias permanece pendente. |
-| [ADR-027](adr/ADR-027-conversational-memory.md) | Memória Conversacional | Aceita; 2026-12-27 | Define modelos, portas, recuperação, gravação e persistência da memória conversacional; implementados os modelos, os campos do Context, `IMemoryProvider` e os providers InMemory e SQLite; recuperação e gravação pendentes. |
+| [ADR-027](adr/ADR-027-conversational-memory.md) | Memória Conversacional | Aceita; 2026-12-27 | Define modelos, portas, recuperação, gravação e persistência da memória conversacional; implementados os modelos, os campos do Context, `IMemoryProvider`, os providers InMemory e SQLite e a recuperação; uso do histórico pelo AI Engine e gravação pendentes. |
 
 Os ADRs sem data histórica registrada são identificados como “data não registrada”; nenhuma data foi inferida. O [índice completo de ADRs](adr/README.md) contém a relação atualizada. A relação Business Modules–`Executor` está formalizada na ADR-015; a decisão arquitetural não significa que os módulos ou sua integração já estejam implementados.
 
@@ -105,7 +106,7 @@ Os ADRs sem data histórica registrada são identificados como “data não regi
 | Média | Definir a política geral de seleção entre estratégias. | O Decision Engine usa um único Executor de fallback; a ordem de prioridades da ADR-009 não possui critérios de seleção definidos. |
 | Baixa | Definir se etapas de ToolFlow aceitam valores de configuração. | A ADR-010 cita configurações como origem de parâmetros; os contratos aprovados da Sprint 4 preveem somente `FromInput` e `FromStep`. |
 | Média | Definir obrigatoriedade e valor padrão de `Result.data`. | [Core Execution Contracts](architecture/09-core-execution-contracts.md#9-pontos-pendentes-de-definição); o campo não foi declarado no código. |
-| Média | Implementar as capacidades previstas em Sprints futuras conforme planejamento e decisões aplicáveis. | Tools concretas, recuperação e gravação de memória no fluxo, RAG, providers de dados e adapters de canais não estão em `system/src/`. |
+| Média | Implementar as capacidades previstas em Sprints futuras conforme planejamento e decisões aplicáveis. | Tools concretas, gravação de memória no fluxo, RAG, providers de dados e adapters de canais não estão em `system/src/`. |
 | Média | Planejar a implementação do Interaction Lifecycle. | ADR-014 está aceita, mas Lifecycle, armazenamento e contratos conceituais não estão implementados. |
 | Baixa | Decidir se `Message` e `Response` precisam de cobertura automatizada específica. | Não há testes dedicados em `system/tests/`. |
 
@@ -115,7 +116,7 @@ Essas pendências registram lacunas entre a arquitetura, o planejamento e a impl
 
 ## 7. Planejamento e próximos marcos
 
-O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): as Sprints 1 a 4 constam como concluídas; a Sprint 5 está em andamento, com as Etapas 1 a 3 implementadas; a recuperação e a gravação de memória no fluxo estão pendentes; as Sprints 6 a 15 permanecem planejadas. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
+O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): as Sprints 1 a 4 constam como concluídas; a Sprint 5 está em andamento, com as Etapas 1 a 4 implementadas; o uso do histórico pelo AI Engine e a gravação de memória estão pendentes; as Sprints 6 a 15 permanecem planejadas. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
 
 A pergunta **“Sprint 2 — O Pipeline funciona?”** foi retomada, com [evolução registrada em 2026-12-25](sprints/sprint-02-pipeline.md#evolução-posterior--2026-12-25): o Pipeline foi integrado ao Orchestrator e o contrato do ResponseBuilder foi alinhado à ADR-023. O estado histórico da Sprint 2 permanece inalterado.
 

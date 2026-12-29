@@ -1,4 +1,5 @@
 from core.application.decision_engine import IDecisionEngine
+from core.domain.conversation import ConversationId
 from core.domain.request import Request
 from core.domain.response import Response
 from core.pipeline.context_builder import ContextBuilder
@@ -19,8 +20,10 @@ class Orchestrator:
         self._decision_engine = decision_engine
         self._response_builder = response_builder
 
-    async def process(self, request: Request) -> Response:
-        initial_context = self._context_builder.build()
+    async def process(
+        self, request: Request, conversation_id: ConversationId | None = None
+    ) -> Response:
+        initial_context = self._context_builder.build(conversation_id)
         context = await self._pipeline.execute(initial_context)
 
         selection = self._decision_engine.select_executor(request, context)

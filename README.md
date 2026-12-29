@@ -176,6 +176,17 @@ ASSIST_ENGINE_LIVE_TESTS=1 pytest -s tests/integration/test_ai_flow.py -k live
 
 O teste usa um seletor de Executor simulado, que sempre escolhe o AI Engine. `src/main.py` ainda não processa mensagens, pois nenhum canal de entrada está implementado.
 
+### Memória conversacional
+
+`compose_sqlite_memory`, em `src/composition_root.py`, lê a configuração da memória persistida em SQLite, sem valores padrão:
+
+| Variável | Descrição |
+|---|---|
+| `MEMORY_DATABASE_PATH` | Arquivo do banco. É criado no primeiro uso, mas o diretório precisa existir. |
+| `MEMORY_HISTORY_LIMIT` | Quantidade máxima de entradas recuperadas por execução; inteiro positivo. |
+
+O resultado é fornecido a `compose_application` pelo argumento `memory`. Sem ele, a memória fica desabilitada. Por enquanto, o histórico é apenas recuperado: ainda não é gravado pelo fluxo nem enviado ao AI Engine.
+
 ### Composição com Tools
 
 `compose_application`, em `src/composition_root.py`, monta o fluxo principal a partir das Tools, dos `CapabilityBinding`, dos reconhecedores de capacidade e do Executor de fallback fornecidos. Uma configuração inválida, como um destino que referencia uma Tool não registrada, é recusada durante a composição. Há exemplos completos em `tests/integration/test_tool_flow.py`.

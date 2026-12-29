@@ -58,7 +58,9 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │       ├── memory/
     │       │   ├── __init__.py
     │       │   ├── exceptions.py
-    │       │   └── memory_provider.py
+    │       │   ├── logging.py
+    │       │   ├── memory_provider.py
+    │       │   └── memory_retrieval_step.py
     │       ├── pipeline/
     │       │   ├── __init__.py
     │       │   ├── context_builder.py
@@ -87,6 +89,7 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         │       └── test_sqlite_provider.py
         ├── integration/
         │   ├── test_ai_flow.py
+        │   ├── test_memory_flow.py
         │   └── test_tool_flow.py
         └── core/
             ├── test_core_isolation.py
@@ -104,7 +107,8 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
             │   ├── test_request.py
             │   └── test_result.py
             ├── memory/
-            │   └── test_memory_provider.py
+            │   ├── test_memory_provider.py
+            │   └── test_memory_retrieval_step.py
             ├── pipeline/
             │   ├── test_context_builder.py
             │   ├── test_pipeline.py
@@ -129,7 +133,7 @@ The source code and tests are contained in `system/`.
 
 ### `system/src/core/domain/`
 
-Contains the implemented domain models `Message`, `Request`, `Context`, `Response`, `Result`, `ConversationId` and `MemoryEntry`. `Context` is an immutable execution context with an optional `CapabilityIntent`, defined with `CapabilityKey` in `capability.py`, and optional conversation identity and memory entries, which the flow does not fill yet. `Result` is abstract and has four variants; it does not declare `data`, whose definition is still pending.
+Contains the implemented domain models `Message`, `Request`, `Context`, `Response`, `Result`, `ConversationId` and `MemoryEntry`. `Context` is an immutable execution context with an optional `CapabilityIntent`, defined with `CapabilityKey` in `capability.py`, and optional conversation identity and memory entries, filled by `ContextBuilder` and `MemoryRetrievalStep`. `Result` is abstract and has four variants; it does not declare `data`, whose definition is still pending.
 
 ### `system/src/core/application/`
 
@@ -155,7 +159,7 @@ Contains the `IAIProvider` port with its request, response, enums and exceptions
 
 ### `system/src/core/memory/`
 
-Contains the asynchronous `IMemoryProvider` port and `MemoryProviderError`, according to [ADR-027](../adr/ADR-027-conversational-memory.md). There is no retrieval step or recorder yet.
+Contains the asynchronous `IMemoryProvider` port, `MemoryProviderError` and `MemoryRetrievalStep`, the PipelineStep that adds the recent history to `Context`, according to [ADR-027](../adr/ADR-027-conversational-memory.md). There is no recorder yet.
 
 ### `system/src/infrastructure/ai/`
 
@@ -163,19 +167,19 @@ Contains `OpenAIProvider`, the Adapter that implements `IAIProvider` with the of
 
 ### `system/src/infrastructure/memory/`
 
-Contains `InMemoryMemoryProvider` and `SQLiteMemoryProvider`, the Adapters that implement `IMemoryProvider`, and their shared argument validation. The SQLite Adapter uses `aiosqlite` and opens one connection per operation. The Composition Root does not compose them yet.
+Contains `InMemoryMemoryProvider` and `SQLiteMemoryProvider`, the Adapters that implement `IMemoryProvider`, and their shared argument validation. The SQLite Adapter uses `aiosqlite` and opens one connection per operation.
 
 ### `system/src/composition_root.py`
 
-Reads the provider configuration and injects the Adapter into `AIEngine`. `compose_tools` composes the Tools subsystem over a single `ToolRunner` and rejects duplicated Tools or capabilities and targets that reference unregistered Tools. `compose_application` connects that subsystem, the recognizers and a fallback Executor to the Decision Engine and the `Orchestrator`.
+Reads the provider configuration and injects the Adapter into `AIEngine`. `compose_tools` composes the Tools subsystem over a single `ToolRunner` and rejects duplicated Tools or capabilities and targets that reference unregistered Tools. `compose_application` connects that subsystem, the recognizers and a fallback Executor to the Decision Engine and the `Orchestrator`. `compose_sqlite_memory` reads the database path and the history limit; when memory is supplied, the Pipeline includes `MemoryRetrievalStep`, and otherwise it has no steps.
 
 ### `system/src/core/pipeline/`
 
 Contains the initial Pipeline implementation and its support components:
 
 * `Pipeline` executes an ordered sequence of `PipelineStep`, propagates the returned `Context`, and wraps step failures in `PipelineStepError`.
-* `PipelineStep` is an implemented abstract contract. There is no concrete PipelineStep implementation in `system/src/`; the test suite supplies test steps.
-* `ContextBuilder` creates an empty `Context`.
+* `PipelineStep` is an implemented abstract contract. The only concrete implementation in `system/src/` is `MemoryRetrievalStep`; the test suite supplies test steps.
+* `ContextBuilder` creates the initial `Context` with the optional `ConversationId` it receives.
 * `ResponseBuilder` builds a `Response` from `Result.content`.
 * `exceptions.py` and `logging.py` provide Pipeline errors and logging.
 
@@ -183,7 +187,7 @@ The Orchestrator coordinates these components, as recorded in [ADR-022](../adr/A
 
 ### `system/tests/`
 
-Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the Memory Providers under a shared behavior suite, the integrated AI flow with a stand-in Executor selector, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
+Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the Memory Providers under a shared behavior suite, the integrated AI flow with a stand-in Executor selector, the integrated memory retrieval flow, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
 
 ### `system/pyproject.toml` and `system/src/main.py`
 
@@ -193,7 +197,7 @@ Contains pytest tests for the Core components, the OpenAI Adapter over a simulat
 
 The `docs/` tree contains architectural specifications, ADRs, project status, and Sprint records. These documents describe approved architecture and planned capabilities as well as the current implementation. Their presence does not indicate that every described component has source code in `system/src/`.
 
-In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, memory retrieval and recording, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
+In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, memory recording, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
 
 ## Current Flows
 

@@ -19,7 +19,7 @@
 
 ---
 
-O status estável refere-se à especificação arquitetural deste componente. A implementação atual cobre a execução inicial por contratos; a retomada de esclarecimento e a observabilidade ainda não estão implementadas.
+O status estável refere-se à especificação arquitetural deste componente. A implementação atual cobre a execução inicial por contratos; a gravação conversacional, a retomada de esclarecimento e a observabilidade ainda não estão implementadas.
 
 Conforme a [ADR-024](../../adr/ADR-024-async-core-execution.md), a coordenação do Orchestrator é assíncrona para aguardar o Executor. ContextBuilder, Decision Engine e ResponseBuilder permanecem síncronos. Pipeline, Executor e Recorder são aguardados pelo Orchestrator; a execução continua sequencial e não introduz paralelismo.
 
@@ -142,8 +142,8 @@ participant ResponseBuilder
 participant Application
 participant Adapter
 
-Application->>Orchestrator: await process(Request)
-Orchestrator->>ContextBuilder: Solicita Context inicial
+Application->>Orchestrator: await process(Request, ConversationId opcional)
+Orchestrator->>ContextBuilder: Solicita Context inicial (ConversationId opcional)
 ContextBuilder-->>Orchestrator: Context inicial
 Orchestrator->>Pipeline: await execute(Context inicial)
 Pipeline-->>Orchestrator: Context final devolvido

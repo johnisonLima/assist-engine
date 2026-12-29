@@ -8,6 +8,7 @@ from core.application.decision_engine import ExecutorSelection, IDecisionEngine
 from core.application.executor import Executor
 from core.application.orchestrator import Orchestrator
 from core.domain.context import Context
+from core.domain.conversation import ConversationId
 from core.domain.message import Message, MessageRole
 from core.domain.request import Request
 from core.domain.response import Response
@@ -38,8 +39,10 @@ class Recorder:
         recorder = self
 
         class StubContextBuilder(ContextBuilder):
-            def build(self) -> Context:
-                recorder.calls.append(("build_context",))
+            def build(
+                self, conversation_id: ConversationId | None = None
+            ) -> Context:
+                recorder.calls.append(("build_context", conversation_id))
                 return recorder.initial
 
         class EnrichingStep(PipelineStep):
@@ -75,14 +78,14 @@ class Recorder:
         self.decision_engine = StubDecisionEngine()
         self.response_builder = RecordingResponseBuilder()
 
-    def process(self, request: Request) -> Response:
+    def process(self, request: Request, *identity: ConversationId) -> Response:
         orchestrator = Orchestrator(
             context_builder=self.context_builder,
             pipeline=Pipeline(self.steps),
             decision_engine=self.decision_engine,
             response_builder=self.response_builder,
         )
-        return asyncio.run(orchestrator.process(request))
+        return asyncio.run(orchestrator.process(request, *identity))
 
 
 class FailingStep(PipelineStep):
@@ -103,7 +106,7 @@ def test_orchestrator_coordinates_components_in_order(request_):
 
     assert response.content == "Resposta"
     assert recorder.calls == [
-        ("build_context",),
+        ("build_context", None),
         ("pipeline", recorder.initial),
         ("pipeline_completed",),
         ("select", request_, recorder.final),
@@ -111,6 +114,16 @@ def test_orchestrator_coordinates_components_in_order(request_):
         ("executed",),
         ("build_response", result),
     ]
+
+
+def test_orchestrator_forwards_conversation_identity_only_to_context_builder(request_):
+    recorder = Recorder(SuccessResult(content="Resposta"))
+    conversation_id = ConversationId("conversa")
+
+    recorder.process(request_, conversation_id)
+
+    assert recorder.calls[0] == ("build_context", conversation_id)
+    assert not any(conversation_id in call for call in recorder.calls[1:])
 
 
 def test_orchestrator_does_not_interpret_result_variant(request_):
@@ -142,4 +155,4 @@ def test_orchestrator_propagates_pipeline_failure_without_logging_again(
     assert isinstance(error.value.__cause__, ValueError)
     assert len([r for r in caplog.records if r.levelno >= logging.ERROR]) == 1
     # Sem Context final não há seleção nem execução.
-    assert recorder.calls == [("build_context",)]
+    assert recorder.calls == [("build_context", None)]
