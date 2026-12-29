@@ -5,7 +5,7 @@ import core
 
 
 CORE_ROOT = Path(core.__file__).parent
-FORBIDDEN = {"openai", "infrastructure", "composition_root"}
+FORBIDDEN = {"openai", "sqlite3", "aiosqlite", "infrastructure", "composition_root"}
 
 
 def test_core_does_not_import_infrastructure_or_sdk():

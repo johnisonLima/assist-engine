@@ -2,7 +2,7 @@
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
-A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-27, com a Sprint 4 concluída; componentes planejados não aparecem como se já estivessem implementados.
+A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-28, com a Sprint 5 em andamento; componentes planejados não aparecem como se já estivessem implementados.
 
 ## Current Structure
 
@@ -44,10 +44,16 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │       │   ├── __init__.py
     │       │   ├── capability.py
     │       │   ├── context.py
+    │       │   ├── conversation.py
+    │       │   ├── memory_entry.py
     │       │   ├── message.py
     │       │   ├── request.py
     │       │   ├── response.py
     │       │   └── result.py
+    │       ├── memory/
+    │       │   ├── __init__.py
+    │       │   ├── exceptions.py
+    │       │   └── memory_provider.py
     │       ├── pipeline/
     │       │   ├── __init__.py
     │       │   ├── context_builder.py
@@ -84,11 +90,16 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
             ├── domain/
             │   ├── test_capability.py
             │   ├── test_context.py
+            │   ├── test_conversation.py
+            │   ├── test_memory_entry.py
             │   ├── test_request.py
             │   └── test_result.py
+            ├── memory/
+            │   └── test_memory_provider.py
             ├── pipeline/
             │   ├── test_context_builder.py
             │   ├── test_pipeline.py
+            │   ├── test_pipeline_async.py
             │   ├── test_pipeline_integration.py
             │   ├── test_pipeline_logging.py
             │   ├── test_pipeline_step.py
@@ -109,7 +120,7 @@ The source code and tests are contained in `system/`.
 
 ### `system/src/core/domain/`
 
-Contains the implemented domain models `Message`, `Request`, `Context`, `Response` and `Result`. `Context` is an immutable execution context with an optional `CapabilityIntent`, defined with `CapabilityKey` in `capability.py`. `Result` is abstract and has four variants; it does not declare `data`, whose definition is still pending.
+Contains the implemented domain models `Message`, `Request`, `Context`, `Response`, `Result`, `ConversationId` and `MemoryEntry`. `Context` is an immutable execution context with an optional `CapabilityIntent`, defined with `CapabilityKey` in `capability.py`, and optional conversation identity and memory entries, which the flow does not fill yet. `Result` is abstract and has four variants; it does not declare `data`, whose definition is still pending.
 
 ### `system/src/core/application/`
 
@@ -132,6 +143,10 @@ There are no concrete Tools in `system/src/`; the test suite supplies its own.
 ### `system/src/core/ai/`
 
 Contains the `IAIProvider` port with its request, response, enums and exceptions, and `AIEngine`, the asynchronous Executor that depends only on that port.
+
+### `system/src/core/memory/`
+
+Contains the asynchronous `IMemoryProvider` port and `MemoryProviderError`, according to [ADR-027](../adr/ADR-027-conversational-memory.md). There is no concrete provider, retrieval step or recorder yet.
 
 ### `system/src/infrastructure/ai/`
 
@@ -165,7 +180,7 @@ Contains pytest tests for the Core components, the OpenAI Adapter over a simulat
 
 The `docs/` tree contains architectural specifications, ADRs, project status, and Sprint records. These documents describe approved architecture and planned capabilities as well as the current implementation. Their presence does not indicate that every described component has source code in `system/src/`.
 
-In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, memory, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
+In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, memory storage, retrieval and recording, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
 
 ## Current Flows
 
@@ -184,6 +199,6 @@ When the selected Executor is `AIEngine`, it awaits `IAIProvider`, implemented b
 
 ## Planned Work
 
-Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 4 are recorded as completed; Sprints 5 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
+Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 4 are recorded as completed; Sprint 5 is in progress; Sprints 6 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
 
 This document should be updated when the repository structure changes, while keeping the current implementation distinct from architectural specifications and future plans.

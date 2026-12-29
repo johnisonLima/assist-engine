@@ -77,7 +77,7 @@ O payload normalizado pela pré-validação de esclarecimentos não integra o `C
 
 O `ContextBuilder` constrói deterministicamente o `Context` inicial a partir de informações explicitamente fornecidas, incluindo `ConversationId` opcional recebido separadamente de Request. Não consulta diretamente Memory, bancos de dados ou outros serviços externos, não valida continuidade e não recupera histórico; a recuperação pertence ao MemoryRetrievalStep. RAG permanece uma capacidade futura, sem contrato aprovado para integração.
 
-O contrato atualmente implementado de Context contém `capability_intent: CapabilityIntent[object] | None`. Para a arquitetura-alvo da Sprint 5, são acrescentados `conversation_id: ConversationId | None` e `memory_entries: tuple[MemoryEntry, ...]`, ambos opcionais e keyword-only. `ConversationId` e `MemoryEntry` pertencem a `core/domain/`; Context não importa `core/memory` nem infraestrutura. A implementação desses campos permanece pendente.
+O contrato implementado de Context contém `capability_intent: CapabilityIntent[object] | None`, `conversation_id: ConversationId | None` e `memory_entries: tuple[MemoryEntry, ...]`, todos opcionais e keyword-only. `ConversationId` e `MemoryEntry` pertencem a `core/domain/`; Context não importa `core/memory` nem infraestrutura. O preenchimento de `conversation_id` pelo ContextBuilder e de `memory_entries` pelo MemoryRetrievalStep permanece pendente.
 
 ### Memória conversacional — evolução aprovada para Sprint 5
 
@@ -202,7 +202,8 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 | Executor e contrato geral de execução | Contrato assíncrono implementado; AI Engine, Tool Engine e `AmbiguousIntentExecutor` são os Executors concretos. |
 | Seleção de Executor | `ExecutorSelection`, contrato `IDecisionEngine` e `DecisionEngine` implementados. A seleção considera zero, uma ou múltiplas intenções de capacidade; a política geral entre estratégias permanece pendente. |
 | Request | Implementado com `message` e `interaction_id`, conforme a seção 2. |
-| Context | Implementado como objeto imutável, com `capability_intent` opcional. |
+| Context | Implementado como objeto imutável, com `capability_intent`, `conversation_id` e `memory_entries` opcionais. Os dois últimos ainda não são preenchidos pelo fluxo. |
+| `IMemoryProvider` e `MemoryProviderError` | Contratos implementados em `core/memory/`; sem provider concreto nem consumidores. |
 | ContextBuilder | Implementado; sua implementação atual cria um Context vazio e não realiza a composição arquitetural de informações fornecidas. |
 | `Result[T]` e suas variantes | Implementação mínima: `content` nas quatro variantes e `code` em `ControlledFailureResult`. `data` e o parâmetro genérico `T` não foram implementados, pois a definição de `data` está pendente. |
 | Response | Implementada; valida que `content` não seja vazio. |
