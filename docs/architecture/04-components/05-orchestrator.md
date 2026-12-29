@@ -19,7 +19,7 @@
 
 ---
 
-O status estável refere-se à especificação arquitetural deste componente. A implementação atual cobre a execução inicial por contratos; a gravação conversacional, a retomada de esclarecimento e a observabilidade ainda não estão implementadas.
+O status estável refere-se à especificação arquitetural deste componente. A implementação atual cobre a execução inicial por contratos, incluindo a gravação conversacional; a retomada de esclarecimento e a observabilidade ainda não estão implementadas.
 
 Conforme a [ADR-024](../../adr/ADR-024-async-core-execution.md), a coordenação do Orchestrator é assíncrona para aguardar o Executor. ContextBuilder, Decision Engine e ResponseBuilder permanecem síncronos. Pipeline, Executor e Recorder são aguardados pelo Orchestrator; a execução continua sequencial e não introduz paralelismo.
 

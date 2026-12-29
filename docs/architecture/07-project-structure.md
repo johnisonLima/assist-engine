@@ -57,9 +57,11 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │       │   └── result.py
     │       ├── memory/
     │       │   ├── __init__.py
+    │       │   ├── conversation_memory_recorder.py
     │       │   ├── exceptions.py
     │       │   ├── logging.py
     │       │   ├── memory_provider.py
+    │       │   ├── memory_recorder.py
     │       │   └── memory_retrieval_step.py
     │       ├── pipeline/
     │       │   ├── __init__.py
@@ -107,6 +109,7 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
             │   ├── test_request.py
             │   └── test_result.py
             ├── memory/
+            │   ├── test_conversation_memory_recorder.py
             │   ├── test_memory_provider.py
             │   └── test_memory_retrieval_step.py
             ├── pipeline/
@@ -159,7 +162,7 @@ Contains the `IAIProvider` port with its request, response, enums and exceptions
 
 ### `system/src/core/memory/`
 
-Contains the asynchronous `IMemoryProvider` port, `MemoryProviderError` and `MemoryRetrievalStep`, the PipelineStep that adds the recent history to `Context`, according to [ADR-027](../adr/ADR-027-conversational-memory.md). There is no recorder yet.
+Contains the asynchronous `IMemoryProvider` and `IMemoryRecorder` ports, `MemoryProviderError`, `MemoryRetrievalStep`, the PipelineStep that adds the recent history to `Context`, and `ConversationMemoryRecorder`, which stores each turn through the provider, according to [ADR-027](../adr/ADR-027-conversational-memory.md).
 
 ### `system/src/infrastructure/ai/`
 
@@ -171,7 +174,7 @@ Contains `InMemoryMemoryProvider` and `SQLiteMemoryProvider`, the Adapters that 
 
 ### `system/src/composition_root.py`
 
-Reads the provider configuration and injects the Adapter into `AIEngine`. `compose_tools` composes the Tools subsystem over a single `ToolRunner` and rejects duplicated Tools or capabilities and targets that reference unregistered Tools. `compose_application` connects that subsystem, the recognizers and a fallback Executor to the Decision Engine and the `Orchestrator`. `compose_sqlite_memory` reads the database path and the history limit; when memory is supplied, the Pipeline includes `MemoryRetrievalStep`, and otherwise it has no steps.
+Reads the provider configuration and injects the Adapter into `AIEngine`. `compose_tools` composes the Tools subsystem over a single `ToolRunner` and rejects duplicated Tools or capabilities and targets that reference unregistered Tools. `compose_application` connects that subsystem, the recognizers and a fallback Executor to the Decision Engine and the `Orchestrator`. `compose_sqlite_memory` reads the database path and the history limit; when memory is supplied, the Pipeline includes `MemoryRetrievalStep` and the `Orchestrator` receives `ConversationMemoryRecorder`, both over the same provider; otherwise the Pipeline has no steps and nothing is recorded.
 
 ### `system/src/core/pipeline/`
 
@@ -187,7 +190,7 @@ The Orchestrator coordinates these components, as recorded in [ADR-022](../adr/A
 
 ### `system/tests/`
 
-Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the Memory Providers under a shared behavior suite, the integrated AI flow with a stand-in Executor selector, the integrated memory retrieval flow, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
+Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the Memory Providers under a shared behavior suite, the integrated AI flow with a stand-in Executor selector, the integrated memory retrieval and recording flow, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
 
 ### `system/pyproject.toml` and `system/src/main.py`
 
@@ -197,7 +200,7 @@ Contains pytest tests for the Core components, the OpenAI Adapter over a simulat
 
 The `docs/` tree contains architectural specifications, ADRs, project status, and Sprint records. These documents describe approved architecture and planned capabilities as well as the current implementation. Their presence does not indicate that every described component has source code in `system/src/`.
 
-In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, memory recording, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
+In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
 
 ## Current Flows
 
@@ -209,7 +212,8 @@ Request → Orchestrator → Response
               ├── Pipeline → ordered PipelineSteps → final Context
               ├── IDecisionEngine.select_executor(Request, Context) → ExecutorSelection (Executor + Context)
               ├── await ExecutorSelection.executor.execute(Request, ExecutorSelection.context) → Result
-              └── ResponseBuilder → Response
+              ├── ResponseBuilder → Response
+              └── await IMemoryRecorder.record(ConversationId, Request, Result), when memory and identity are present
 ```
 
 When the selected Executor is `AIEngine`, it awaits `IAIProvider`, implemented by `OpenAIProvider`. When it is `ToolEngine`, it runs a Tool or a ToolFlow through the shared `ToolRunner`. Because no input channel exists, these paths currently run only in tests.

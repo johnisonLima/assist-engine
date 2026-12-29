@@ -1,9 +1,8 @@
-from contextlib import suppress
 from dataclasses import replace
 
 from core.domain.context import Context
 from core.memory.exceptions import MemoryProviderError
-from core.memory.logging import logger
+from core.memory.logging import log_provider_failure
 from core.memory.memory_provider import IMemoryProvider
 from core.pipeline.pipeline_step import PipelineStep
 
@@ -35,19 +34,8 @@ class MemoryRetrievalStep(PipelineStep):
                 context.conversation_id, self._limit
             )
         except MemoryProviderError as exc:
-            _log_failure(exc)
+            log_provider_failure("retrieval", exc)
             # Degradação graciosa: a execução prossegue sem histórico.
             entries = ()
 
         return replace(context, memory_entries=entries)
-
-
-def _log_failure(exc: MemoryProviderError) -> None:
-    # Somente tipos: as mensagens das exceções e a identidade da conversa podem
-    # conter dados pessoais. Falha de logging não interrompe a execução.
-    with suppress(Exception):
-        logger.error(
-            "Memory retrieval failure: error=%s cause=%s",
-            type(exc).__name__,
-            type(exc.__cause__).__name__ if exc.__cause__ else None,
-        )

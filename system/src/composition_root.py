@@ -9,7 +9,9 @@ from core.application.capability_recognizer import CapabilityRecognizer
 from core.application.decision_engine import DecisionEngine, IDecisionEngine
 from core.application.executor import Executor
 from core.application.orchestrator import Orchestrator
+from core.memory.conversation_memory_recorder import ConversationMemoryRecorder
 from core.memory.memory_provider import IMemoryProvider
+from core.memory.memory_recorder import IMemoryRecorder
 from core.memory.memory_retrieval_step import MemoryRetrievalStep
 from core.pipeline.context_builder import ContextBuilder
 from core.pipeline.pipeline import Pipeline
@@ -92,15 +94,18 @@ def compose_orchestrator(
     Sem `memory`, a memória conversacional fica desabilitada.
     """
     steps: list[PipelineStep] = []
+    memory_recorder: IMemoryRecorder | None = None
 
     if memory is not None:
         steps.append(MemoryRetrievalStep(memory.provider, memory.history_limit))
+        memory_recorder = ConversationMemoryRecorder(memory.provider)
 
     return Orchestrator(
         context_builder=ContextBuilder(),
         pipeline=Pipeline(steps),
         decision_engine=decision_engine,
         response_builder=ResponseBuilder(),
+        memory_recorder=memory_recorder,
     )
 
 

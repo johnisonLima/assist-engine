@@ -133,8 +133,9 @@ def test_memory_failure_is_logged_once_without_sensitive_data(caplog):
 
     (record,) = [r for r in caplog.records if r.levelno >= logging.ERROR]
     assert record.name == logger.name
-    assert "MemoryProviderError" in record.getMessage()
-    assert "OSError" in record.getMessage()
+    assert record.getMessage() == (
+        "Memory retrieval failure: error=MemoryProviderError cause=OSError"
+    )
     # Inclui o traceback, se houvesse um.
     assert "sigilos" not in caplog.text
 

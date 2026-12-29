@@ -1,4 +1,4 @@
-"""Recuperação de memória no fluxo montado pelo Composition Root."""
+"""Recuperação e gravação de memória no fluxo montado pelo Composition Root."""
 
 import asyncio
 
@@ -16,25 +16,35 @@ from core.domain.conversation import ConversationId
 from core.domain.memory_entry import MemoryEntry
 from core.domain.message import Message, MessageRole
 from core.domain.request import Request
-from core.domain.result import Result, SuccessResult
+from core.domain.result import (
+    ControlledFailureResult,
+    NeedsInputResult,
+    NegativeResult,
+    Result,
+    SuccessResult,
+)
+from core.memory.exceptions import MemoryProviderError
 from infrastructure.memory.in_memory_provider import InMemoryMemoryProvider
 
 
 A = ConversationId("a")
 B = ConversationId("b")
 REQUEST = Request(message=Message(content="Olá", role=MessageRole.USER))
+USER = MessageRole.USER
+TURN = ((USER, "Olá"), (MessageRole.ASSISTANT, "Resposta"))
 
 
 class SpyExecutor(Executor):
     """Consumidor posterior ao Pipeline: registra o Context recebido."""
 
-    def __init__(self) -> None:
+    def __init__(self, result: Result = SuccessResult("Resposta")) -> None:
+        self.result = result
         self.contexts: list[Context] = []
 
     async def execute(self, request: Request, context: Context) -> Result:
         assert request is REQUEST
         self.contexts.append(context)
-        return SuccessResult("Resposta")
+        return self.result
 
 
 def entries(*contents: str) -> tuple[MemoryEntry, ...]:
@@ -99,16 +109,89 @@ def test_simultaneous_conversations_do_not_share_history(memory):
     asyncio.run(run())
 
     assert len(executor.contexts) == 10
-    for context in executor.contexts:
-        assert contents(context) == [f"{context.conversation_id.value}1"]
+    for id_, other in ((A, "b1"), (B, "a1")):
+        histories = [
+            contents(c) for c in executor.contexts if c.conversation_id == id_
+        ]
+        assert len(histories) == 5
+        assert not any(other in history for history in histories)
+        # Os turnos simultâneos não se intercalam.
+        assert dialogue(memory, id_) == [(USER, f"{id_.value}1"), *TURN * 5]
 
 
-def test_processing_does_not_store_entries(memory):
-    application = compose_application(fallback_executor=SpyExecutor(), memory=memory)
+# Gravação
 
+
+def dialogue(memory: ConversationMemory, id_: ConversationId):
+    stored = asyncio.run(memory.provider.get_entries(id_, 100))
+    assert [entry.sequence for entry in stored] == list(range(1, len(stored) + 1))
+    return [(entry.role, entry.content) for entry in stored]
+
+
+def test_next_request_recovers_the_previous_turn(memory):
+    executor = SpyExecutor()
+    application = compose_application(fallback_executor=executor, memory=memory)
+
+    for id_ in (A, A, B, None):
+        asyncio.run(application.orchestrator.process(REQUEST, id_))
+
+    histories = [
+        [(entry.role, entry.content) for entry in context.memory_entries]
+        for context in executor.contexts
+    ]
+    # A mensagem atual não aparece no histórico da própria execução.
+    assert histories == [[], [*TURN], [], []]
+    assert dialogue(memory, A) == [*TURN, *TURN]
+    assert dialogue(memory, B) == [*TURN]
+
+
+@pytest.mark.parametrize(
+    "result, expected",
+    [
+        (NegativeResult("Resposta"), True),
+        (NeedsInputResult("Resposta"), True),
+        (ControlledFailureResult("Resposta", code="known"), False),
+    ],
+)
+def test_result_policy_is_applied_by_the_flow(memory, result, expected):
+    application = compose_application(
+        fallback_executor=SpyExecutor(result), memory=memory
+    )
+
+    response = asyncio.run(application.orchestrator.process(REQUEST, A))
+
+    assert response.content == "Resposta"
+    assert dialogue(memory, A) == ([*TURN] if expected else [])
+
+
+def test_turn_that_cannot_be_stored_leaves_no_partial_history(memory, caplog):
+    # Só a entrada do assistente é inválida para o armazenamento.
+    executor = SpyExecutor(SuccessResult("sigiloso \ud800"))
+    application = compose_application(fallback_executor=executor, memory=memory)
+
+    response = asyncio.run(application.orchestrator.process(REQUEST, A))
+
+    assert response.content == "sigiloso \ud800"
+    assert dialogue(memory, A) == []
+    assert "Memory recording failure" in caplog.text
+    assert "sigiloso" not in caplog.text
+
+
+def test_recording_failure_keeps_the_recovered_history(memory, monkeypatch):
+    executor = SpyExecutor()
+    application = compose_application(fallback_executor=executor, memory=memory)
     asyncio.run(application.orchestrator.process(REQUEST, A))
 
-    assert asyncio.run(memory.provider.get_entries(A, 10)) == ()
+    async def fail(conversation_id, entries):
+        raise MemoryProviderError("indisponível")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(memory.provider, "append_entries", fail)
+        response = asyncio.run(application.orchestrator.process(REQUEST, A))
+
+    assert response.content == "Resposta"
+    assert contents(executor.contexts[-1]) == ["Olá", "Resposta"]
+    assert dialogue(memory, A) == [*TURN]
 
 
 def test_unavailable_storage_does_not_interrupt_the_answer(tmp_path):

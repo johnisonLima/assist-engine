@@ -185,7 +185,7 @@ O teste usa um seletor de Executor simulado, que sempre escolhe o AI Engine. `sr
 | `MEMORY_DATABASE_PATH` | Arquivo do banco. É criado no primeiro uso, mas o diretório precisa existir. |
 | `MEMORY_HISTORY_LIMIT` | Quantidade máxima de entradas recuperadas por execução; inteiro positivo. |
 
-O resultado é fornecido a `compose_application` pelo argumento `memory`. Sem ele, a memória fica desabilitada. Por enquanto, o histórico é apenas recuperado: ainda não é gravado pelo fluxo nem enviado ao AI Engine.
+O resultado é fornecido a `compose_application` pelo argumento `memory`. Sem ele, a memória fica desabilitada. O histórico só é usado quando `Orchestrator.process` recebe um `ConversationId`: é recuperado antes da execução, e o turno é gravado depois que a resposta é construída, exceto quando ela informa uma falha controlada. Por enquanto, ele ainda não é enviado ao AI Engine.
 
 ### Composição com Tools
 
