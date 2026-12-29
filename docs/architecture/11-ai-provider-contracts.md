@@ -31,7 +31,7 @@ Cada `AIProviderMessage` contém:
 | `role` | enumeração `user` ou `assistant` | Obrigatório; nenhum outro valor é aceito. |
 | `content` | `str` | Obrigatório e não vazio após remoção de espaços em branco. |
 
-Na primeira implementação, o AI Engine projeta `Request.message` em exatamente uma mensagem, preservando o papel `user` ou `assistant` da mensagem de origem e seu texto. Não há histórico, mensagem `system` ou mensagem acrescentada automaticamente a partir de `Context`. A sequência ordenada permite evolução futura, mas não implica suporte a histórico nesta Sprint.
+O AI Engine projeta `(*Context.memory_entries, Request.message)`, conforme a [ADR-027](../adr/ADR-027-conversational-memory.md): os turnos anteriores, com seus papéis, textos e ordem, e a mensagem atual por último, sempre com o papel `user`. Sem histórico, `messages` contém somente a mensagem atual. `MemoryEntry.sequence` e a identidade da conversa não fazem parte do contrato. Não há mensagem `system` nem outra mensagem acrescentada automaticamente.
 
 `messages` vazio, role inválido ou conteúdo não textual/vazio são requests inválidos. Conteúdo não textual de origem deve ser rejeitado explicitamente pelo AI Engine com `ControlledFailureResult` de código `ai_unsupported_content`; não pode ser descartado nem convertido silenciosamente.
 

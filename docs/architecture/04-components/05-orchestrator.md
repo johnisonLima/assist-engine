@@ -80,6 +80,8 @@ Compete exclusivamente ao Orchestrator:
 
 O método `process` é assíncrono e recebe `Request` e `ConversationId | None` como argumentos separados. Constrói o Context inicial com ContextBuilder, aguarda `Pipeline.execute(context)` (que aguarda cada Step em sequência), solicita sincronamente `ExecutorSelection` e aguarda `selection.executor.execute(request, selection.context)`. Em seguida chama sincronamente o ResponseBuilder e, quando `ConversationId` existe, aguarda `IMemoryRecorder.record(conversation_id, request, result)` antes de retornar a Response. Ele nunca executa lógica de negócio nem interpreta as variantes de `Result`. A execução permanece sequencial.
 
+Como a gravação é aguardada, um armazenamento bloqueado atrasa a entrega da Response, e um cancelamento ou uma exceção inesperada nesse intervalo impede que ela chegue ao chamador. `MemoryProviderError` não tem esse efeito. Os detalhes e as decisões pendentes estão em [S5-06](../../sprints/sprint-05-memory-provider.md#s5-06), [S5-07](../../sprints/sprint-05-memory-provider.md#s5-07) e [S5-08](../../sprints/sprint-05-memory-provider.md#s5-08).
+
 ```python
 async def process(request: Request, conversation_id: ConversationId | None = None) -> Response:
     ...

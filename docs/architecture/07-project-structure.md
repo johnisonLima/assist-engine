@@ -2,7 +2,7 @@
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
-A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-29, com a Sprint 5 em andamento; componentes planejados não aparecem como se já estivessem implementados.
+A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-29, com a Sprint 5 concluída; componentes planejados não aparecem como se já estivessem implementados.
 
 ## Current Structure
 
@@ -91,6 +91,7 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         │       └── test_sqlite_provider.py
         ├── integration/
         │   ├── test_ai_flow.py
+        │   ├── test_conversation_flow.py
         │   ├── test_memory_flow.py
         │   └── test_tool_flow.py
         └── core/
@@ -158,7 +159,7 @@ There are no concrete Tools in `system/src/`; the test suite supplies its own.
 
 ### `system/src/core/ai/`
 
-Contains the `IAIProvider` port with its request, response, enums and exceptions, and `AIEngine`, the asynchronous Executor that depends only on that port.
+Contains the `IAIProvider` port with its request, response, enums and exceptions, and `AIEngine`, the asynchronous Executor that depends only on that port and sends the history carried by `Context`, followed by the current message.
 
 ### `system/src/core/memory/`
 
@@ -170,7 +171,7 @@ Contains `OpenAIProvider`, the Adapter that implements `IAIProvider` with the of
 
 ### `system/src/infrastructure/memory/`
 
-Contains `InMemoryMemoryProvider` and `SQLiteMemoryProvider`, the Adapters that implement `IMemoryProvider`, and their shared argument validation. The SQLite Adapter uses `aiosqlite` and opens one connection per operation.
+Contains `InMemoryMemoryProvider` and `SQLiteMemoryProvider`, the Adapters that implement `IMemoryProvider`, and their shared argument validation. The SQLite Adapter uses `aiosqlite` and opens one connection per operation. Its known limitations, including write contention and unencrypted storage, are listed in the [Sprint 5 record](../sprints/sprint-05-memory-provider.md#pendências-técnicas-e-limitações-identificadas).
 
 ### `system/src/composition_root.py`
 
@@ -190,7 +191,7 @@ The Orchestrator coordinates these components, as recorded in [ADR-022](../adr/A
 
 ### `system/tests/`
 
-Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the Memory Providers under a shared behavior suite, the integrated AI flow with a stand-in Executor selector, the integrated memory retrieval and recording flow, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
+Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the Memory Providers under a shared behavior suite, the integrated AI flow with a stand-in Executor selector, the integrated memory retrieval and recording flow, the complete conversation flow with `AIEngine` over a simulated AI Provider, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
 
 ### `system/pyproject.toml` and `system/src/main.py`
 
@@ -220,6 +221,6 @@ When the selected Executor is `AIEngine`, it awaits `IAIProvider`, implemented b
 
 ## Planned Work
 
-Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 4 are recorded as completed; Sprint 5 is in progress; Sprints 6 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
+Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 5 are recorded as completed; Sprints 6 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
 
 This document should be updated when the repository structure changes, while keeping the current implementation distinct from architectural specifications and future plans.

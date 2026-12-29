@@ -185,7 +185,9 @@ O teste usa um seletor de Executor simulado, que sempre escolhe o AI Engine. `sr
 | `MEMORY_DATABASE_PATH` | Arquivo do banco. É criado no primeiro uso, mas o diretório precisa existir. |
 | `MEMORY_HISTORY_LIMIT` | Quantidade máxima de entradas recuperadas por execução; inteiro positivo. |
 
-O resultado é fornecido a `compose_application` pelo argumento `memory`. Sem ele, a memória fica desabilitada. O histórico só é usado quando `Orchestrator.process` recebe um `ConversationId`: é recuperado antes da execução, e o turno é gravado depois que a resposta é construída, exceto quando ela informa uma falha controlada. Por enquanto, ele ainda não é enviado ao AI Engine.
+O resultado é fornecido a `compose_application` pelo argumento `memory`. Sem ele, a memória fica desabilitada. O histórico só é usado quando `Orchestrator.process` recebe um `ConversationId`: é recuperado antes da execução, e o turno é gravado depois que a resposta é construída, exceto quando ela informa uma falha controlada. O AI Engine envia os turnos recuperados ao modelo, seguidos da mensagem atual. Se a recuperação falhar, somente a mensagem atual é enviada.
+
+Cada turno ocupa duas entradas: prefira um limite par, para que o histórico não comece por uma resposta sem a pergunta. O limite não considera o tamanho das mensagens: se o histórico exceder a capacidade do modelo, a conversa passa a receber falhas até que o limite seja reduzido. As mensagens são armazenadas em texto aberto, sem limpeza automática, e o arquivo é criado com as permissões padrão do sistema: use um diretório de acesso restrito, fora do repositório. As limitações conhecidas estão no [registro da Sprint 5](docs/sprints/sprint-05-memory-provider.md#pendências-técnicas-e-limitações-identificadas).
 
 ### Composição com Tools
 

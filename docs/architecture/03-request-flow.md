@@ -129,7 +129,7 @@ Entre elas podem estar:
 
 Cada etapa possui responsabilidade única e pode ser adicionada, removida ou reorganizada sem alterar o restante do sistema.
 
-Ao término do Pipeline, o `Context` está preparado para processamento e é devolvido ao Orchestrator; o `Request` permanece separado e não é transformado pelo Pipeline. O MemoryRetrievalStep recupera as N entradas mais recentes da conversa em ordem cronológica crescente, conforme ADR-019 e ADR-027.
+Ao término do Pipeline, o `Context` está preparado para processamento e é devolvido ao Orchestrator; o `Request` permanece separado e não é transformado pelo Pipeline. O MemoryRetrievalStep recupera as N entradas mais recentes da conversa em ordem cronológica crescente, conforme ADR-019 e ADR-027. Quando o Executor selecionado é o AI Engine, ele envia essas entradas ao AI Provider, seguidas da mensagem atual.
 
 O Pipeline pertence ao caminho de execução inicial e não é executado novamente na retomada de esclarecimentos.
 

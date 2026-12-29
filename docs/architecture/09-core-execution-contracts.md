@@ -77,7 +77,7 @@ O payload normalizado pela pré-validação de esclarecimentos não integra o `C
 
 O `ContextBuilder` constrói deterministicamente o `Context` inicial a partir de informações explicitamente fornecidas, incluindo `ConversationId` opcional recebido separadamente de Request. Não consulta diretamente Memory, bancos de dados ou outros serviços externos, não valida continuidade e não recupera histórico; a recuperação pertence ao MemoryRetrievalStep. RAG permanece uma capacidade futura, sem contrato aprovado para integração.
 
-O contrato implementado de Context contém `capability_intent: CapabilityIntent[object] | None`, `conversation_id: ConversationId | None` e `memory_entries: tuple[MemoryEntry, ...]`, todos opcionais e keyword-only. `ConversationId` e `MemoryEntry` pertencem a `core/domain/`; Context não importa `core/memory` nem infraestrutura. O ContextBuilder preenche `conversation_id` e o MemoryRetrievalStep, `memory_entries`; o consumo do histórico pelo AIEngine permanece pendente.
+O contrato implementado de Context contém `capability_intent: CapabilityIntent[object] | None`, `conversation_id: ConversationId | None` e `memory_entries: tuple[MemoryEntry, ...]`, todos opcionais e keyword-only. `ConversationId` e `MemoryEntry` pertencem a `core/domain/`; Context não importa `core/memory` nem infraestrutura. O ContextBuilder preenche `conversation_id` e o MemoryRetrievalStep, `memory_entries`. O AIEngine projeta o histórico nas mensagens enviadas ao AI Provider, conforme [AI Provider Contracts](11-ai-provider-contracts.md).
 
 ### Memória conversacional — evolução aprovada para Sprint 5
 

@@ -31,14 +31,14 @@ O fluxo externo do provider é assíncrono. O Adapter implementa `IAIProvider`, 
 |---|---|---|
 | `Executor` | Contrato assíncrono | Permite ao AI Engine executar a estratégia selecionada. |
 | `IAIProvider` | Porta assíncrona | Único acesso à capacidade de geração. |
-| `Request`, `Context`, `Result` | Modelos do Core | Entrada e saída da execução. |
+| `Request`, `Context`, `MemoryEntry`, `Result` | Modelos do Core | Entrada, histórico transportado pelo `Context` e saída da execução. |
 | `AIProviderRequest`, `AIProviderResponse` e exceções da porta | Contratos do Core | Dados normalizados na fronteira de provider. |
 
 O Composition Root seleciona, instancia e injeta o Adapter. Essa composição não é dependência do AI Engine e não se confunde com a decisão da estratégia.
 
 ## Dependências proibidas
 
-O AI Engine não conhece Orchestrator, Decision Engine, Pipeline, ResponseBuilder, outros Executors, canal, Adapter concreto, SDK ou provider externo. O Adapter não conhece `Result`, `Response`, variantes de resultado ou semântica de negócio.
+O AI Engine não conhece Orchestrator, Decision Engine, Pipeline, ResponseBuilder, `IMemoryProvider`, `IMemoryRecorder`, outros Executors, canal, Adapter concreto, SDK ou provider externo. O Adapter não conhece `Result`, `Response`, variantes de resultado ou semântica de negócio.
 
 ## Responsabilidades
 
