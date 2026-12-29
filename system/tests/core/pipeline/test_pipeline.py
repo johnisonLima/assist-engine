@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 import pytest
@@ -12,19 +13,19 @@ def test_pipeline_executes_steps_in_order():
     execution_order = []
 
     class First(PipelineStep):
-        def execute(self, context: Context) -> Context:
+        async def execute(self, context: Context) -> Context:
             execution_order.append("first")
             return context
 
     class Second(PipelineStep):
-        def execute(self, context: Context) -> Context:
+        async def execute(self, context: Context) -> Context:
             execution_order.append("second")
             return context
 
     pipeline = Pipeline([First(), Second()])
     context = Context()
 
-    result = pipeline.execute(context)
+    result = asyncio.run(pipeline.execute(context))
 
     assert execution_order == ["first", "second"]
     assert result is context
@@ -35,7 +36,7 @@ class ReplacingPipelineStep(PipelineStep):
         self.received = None
         self.returned = Context()
 
-    def execute(self, context: Context) -> Context:
+    async def execute(self, context: Context) -> Context:
         self.received = context
         return self.returned
 
@@ -46,7 +47,7 @@ def test_pipeline_forwards_the_exact_instance_returned_by_each_step():
     second = ReplacingPipelineStep()
     context = Context()
 
-    result = Pipeline([first, second]).execute(context)
+    result = asyncio.run(Pipeline([first, second]).execute(context))
 
     assert first.received is context
     assert second.received is first.returned
@@ -58,7 +59,7 @@ def test_pipeline_order_is_defined_by_composition():
     second = ReplacingPipelineStep()
     context = Context()
 
-    result = Pipeline([second, first]).execute(context)
+    result = asyncio.run(Pipeline([second, first]).execute(context))
 
     assert second.received is context
     assert first.received is second.returned
@@ -68,7 +69,7 @@ def test_pipeline_order_is_defined_by_composition():
 def test_pipeline_without_steps_returns_received_context():
     context = Context()
 
-    assert Pipeline([]).execute(context) is context
+    assert asyncio.run(Pipeline([]).execute(context)) is context
 
 
 def test_pipeline_is_not_affected_by_changes_to_the_given_list():
@@ -80,7 +81,7 @@ def test_pipeline_is_not_affected_by_changes_to_the_given_list():
     steps.clear()
     steps.append(added_later)
     context = Context()
-    result = pipeline.execute(context)
+    result = asyncio.run(pipeline.execute(context))
 
     assert original.received is context
     assert added_later.received is None
@@ -88,7 +89,7 @@ def test_pipeline_is_not_affected_by_changes_to_the_given_list():
 
 
 class FailingPipelineStep(PipelineStep):
-    def execute(self, context: Context) -> Context:
+    async def execute(self, context: Context) -> Context:
         raise ValueError("Something went wrong")
 
 
@@ -96,7 +97,7 @@ class PipelineStepAfterFailure(PipelineStep):
     def __init__(self, executed: list[bool]):
         self.executed = executed
 
-    def execute(self, context: Context) -> Context:
+    async def execute(self, context: Context) -> Context:
         self.executed.append(True)
         return context
 
@@ -106,7 +107,7 @@ def test_pipeline_raises_pipeline_step_error_when_step_fails():
     context = Context()
 
     with pytest.raises(PipelineStepError) as error:
-        pipeline.execute(context)
+        asyncio.run(pipeline.execute(context))
 
     assert "FailingPipelineStep" in str(error.value)
     assert isinstance(error.value.__cause__, ValueError)
@@ -125,7 +126,7 @@ def test_pipeline_stops_execution_after_step_failure():
     context = Context()
 
     with pytest.raises(PipelineStepError):
-        pipeline.execute(context)
+        asyncio.run(pipeline.execute(context))
 
     assert executed == []
 
@@ -134,7 +135,7 @@ class InvalidReturnPipelineStep(PipelineStep):
     def __init__(self, returned: object):
         self.returned = returned
 
-    def execute(self, context: Context) -> Context:
+    async def execute(self, context: Context) -> Context:
         return self.returned
 
 
@@ -149,7 +150,7 @@ def test_pipeline_rejects_step_that_does_not_return_context(returned, caplog):
     )
 
     with pytest.raises(PipelineStepError) as error:
-        pipeline.execute(Context())
+        asyncio.run(pipeline.execute(Context()))
 
     assert "InvalidReturnPipelineStep" in str(error.value)
     assert isinstance(error.value.__cause__, TypeError)

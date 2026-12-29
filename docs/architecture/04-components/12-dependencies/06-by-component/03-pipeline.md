@@ -44,7 +44,7 @@ O Pipeline pode conhecer apenas os seguintes elementos.
 
 O Pipeline executa seus PipelineSteps por meio dos contratos estabelecidos. Conforme a [ADR-019 — Memory Retrieval as Pipeline Step](../../../../adr/ADR-019-memory-retrieval-as-pipeline-step.md), o PipelineStep especializado de recuperação de memória utiliza a abstração de Memory Provider aprovada pela [ADR-005 — Abstração de Provedores de Memória](../../../../adr/ADR-005-memory-abstraction.md). Essa relação pertence ao PipelineStep especializado; não representa uma dependência direta do componente Pipeline com uma implementação concreta de Memory Provider. A implementação concreta do provedor permanece selecionada pela configuração da aplicação ou pela Composition Layer.
 
-O ContextBuilder participa do fluxo sob coordenação do Orchestrator e produz o `Context` inicial fora do Pipeline. Cada PipelineStep recebe `Context` e usa o contrato `execute(context: Context) -> Context`. O Pipeline não recebe `Request` como objeto de processamento das etapas; `Request` e `Context` são argumentos independentes do fluxo geral.
+O ContextBuilder participa do fluxo sob coordenação do Orchestrator e produz o `Context` inicial fora do Pipeline. Cada PipelineStep recebe `Context` e usa o contrato `async execute(context: Context) -> Context`. O Pipeline não recebe `Request` como objeto de processamento das etapas; `Request` e `Context` são argumentos independentes do fluxo geral.
 
 ---
 

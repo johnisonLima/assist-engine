@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 4 estão concluídas; a Sprint 5 está em preparação documental com decisões aprovadas; as Sprints 6 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 4 estão concluídas; a Sprint 5 está em andamento, com decisões aprovadas e a execução assíncrona do Pipeline implementada; as Sprints 6 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -66,7 +66,7 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 5 — Memory Provider
 
-- **Estado:** Em preparação documental; decisões arquiteturais aprovadas, implementação pendente
+- **Estado:** Em andamento; decisões arquiteturais aprovadas e Etapa 1 (Pipeline assíncrono) implementada. A memória conversacional permanece pendente
 - **Pergunta:** O Assist Engine consegue lembrar da conversa?
 - **Missões:** `IMemoryProvider`; `IMemoryRecorder`; Conversation Memory; Context Recovery; persistência inicial InMemory e SQLite; PipelineStep assíncrono de recuperação via Memory Provider; integração do histórico ao AIEngine; gravação do turno após ResponseBuilder; testes de isolamento, ordenação, falhas e atomicidade.
 - **Entrega esperada:** Memória conversacional textual funcionando, com persistência por conversa e recuperação limitada.

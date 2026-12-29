@@ -4,6 +4,8 @@ from core.domain.context import Context
 
 
 class PipelineStep(ABC):
+    """Etapa técnica assíncrona do Pipeline (ADR-008, ADR-024)."""
+
     @abstractmethod
-    def execute(self, context: Context) -> Context:
+    async def execute(self, context: Context) -> Context:
         ...

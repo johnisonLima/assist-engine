@@ -1,20 +1,20 @@
 # Estado do Projeto — Assist Engine
 
-**Última atualização:** 2026-12-27
+**Última atualização:** 2026-12-28
 **Escopo:** resumo do estado verificável no repositório nesta data. Para decisões e contratos completos, consulte as ADRs e a documentação arquitetural.
 
 ## 1. Visão geral
 
 O Assist Engine é um motor reutilizável para construção de assistentes inteligentes, com um Core desacoplado de canais, provedores e domínios. Sua filosofia é que **a IA não é o sistema**: deve ser utilizada quando mecanismos determinísticos não forem suficientes.
 
-O projeto está em estágio inicial de implementação. As Sprints 1 a 4 estão concluídas; a Sprint 5 está em preparação documental e as Sprints 6 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial, um Orchestrator assíncrono, o Decision Engine, o AI Engine, o Adapter OpenAI e o subsistema de Tools. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
+O projeto está em estágio inicial de implementação. As Sprints 1 a 4 estão concluídas; a Sprint 5 está em andamento, com a memória ainda não implementada, e as Sprints 6 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI e o subsistema de Tools. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
 
 ## 2. Estado das Sprints
 
 | Situação | Sprints | Evidência |
 |---|---|---|
 | Concluídas | Sprint 1 — Core; Sprint 2 — Pipeline; Sprint 3 — AI Provider; Sprint 4 — Tool Engine | Registros em [Sprint 1](sprints/sprint-01-core.md), [Sprint 2](sprints/sprint-02-pipeline.md), [Sprint 3](sprints/sprint-03-ai-provider.md) e [Sprint 4](sprints/sprint-04-tool-engine.md). |
-| Em preparação documental | Sprint 5 — Memory Provider | Decisões aprovadas e registradas em [ADR-027](adr/ADR-027-conversational-memory.md); implementação pendente. |
+| Em andamento | Sprint 5 — Memory Provider | Decisões registradas em [ADR-027](adr/ADR-027-conversational-memory.md). Etapa 1 (Pipeline assíncrono, ADR-024) implementada; modelos, contratos, providers e gravação de memória pendentes. |
 | Planejadas | Sprints 6 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
 
 O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final. Entre as capacidades previstas para Sprints futuras estão memória, RAG, Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
@@ -36,12 +36,12 @@ Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/test
 | `CapabilityBinding` e `CapabilityBindingCatalog` | Implementados | Associam a capacidade ao destino, ao `ParameterAdapter` e ao `ToolResultConverter` (ADR-010). |
 | `ToolFlow` e `ToolFlowRunner` | Implementados | Sequências lineares de Tools, integradas ao CapabilityBinding por `ToolFlowTarget`. |
 | `ToolEngine` | Implementado, sem Tools concretas | Executor assíncrono que executa a Tool ou o ToolFlow da capacidade e devolve `Result` (ADR-010). |
-| `Orchestrator` | Implementado para a execução inicial | `async process(request)` coordena ContextBuilder, Pipeline, seleção do Executor, execução com `await` e ResponseBuilder. A retomada de esclarecimento não está implementada. |
+| `Orchestrator` | Implementado para a execução inicial | `async process(request)` coordena ContextBuilder, Pipeline (com `await`), seleção do Executor, execução com `await` e ResponseBuilder. A retomada de esclarecimento não está implementada. |
 | Contratos do AI Provider | Implementados | `IAIProvider`, request, response, enums e exceções em `core/ai/`, conforme [AI Provider Contracts](architecture/11-ai-provider-contracts.md). |
 | `AIEngine` | Implementado | Executor assíncrono que projeta `Request.message` e converte a resposta ou falha conhecida em `Result` (ADR-025). |
 | `OpenAIProvider` | Implementado | Adapter em `infrastructure/ai/`, com o SDK oficial assíncrono e a API Chat Completions. A chamada real é uma validação externa pendente (seção 6). |
 | `composition_root.py` | Implementado | Lê a configuração e injeta o Adapter no AI Engine; compõe o subsistema de Tools sobre um único ToolRunner, recusando configurações inválidas; e conecta Decision Engine e Orchestrator em `compose_application`. |
-| Pipeline e `PipelineStep` | Implementados, iniciais; evolução assíncrona aprovada para Sprint 5 | Estado atual síncrono; a ADR-024 foi complementada para converter Pipeline e Steps em async sequencial. Não há etapa concreta em `system/src/`. |
+| Pipeline e `PipelineStep` | Implementados, iniciais | `execute` é assíncrono em ambos; o Pipeline aguarda cada etapa antes de iniciar a próxima, sem paralelismo (ADR-024). Não há etapa concreta em `system/src/`. |
 | `ContextBuilder` | Implementado, mínimo | Cria um `Context` vazio. |
 | `Result` e variantes | Implementados, mínimos | `SuccessResult`, `NegativeResult`, `NeedsInputResult` e `ControlledFailureResult`, imutáveis, com `content` não vazio e `code` obrigatório na última. `data` não foi declarado porque sua definição está pendente. |
 | `ResponseBuilder` | Implementado | Recebe `Result` do Orchestrator e produz `Response` somente a partir de `content`, conforme a ADR-023. |
@@ -52,9 +52,11 @@ Não há implementação em `system/src/` de Communication/Adapter Layer, Rule E
 
 ## 4. Testes e validação
 
-Os testes automatizados estão em `system/tests/` e cobrem o `ContextBuilder`, a execução sequencial do Pipeline, propagação de contexto, interrupção, registro e encapsulamento de falhas, `Result`, `ResponseBuilder`, a imutabilidade do `Context`, `Request`, os contratos do AI Provider, o AI Engine, o Adapter OpenAI (SDK real sobre transporte HTTP simulado), a coordenação completa pelo Orchestrator, o Decision Engine, os contratos e componentes do subsistema de Tools, o Composition Root, o fluxo integrado do AI Engine com seletor de Executor simulado, o fluxo integrado de Tools com o Decision Engine real e a ausência de importações indevidas no Core. Não há testes específicos para `Message` e `Response`.
+Os testes automatizados estão em `system/tests/` e cobrem o `ContextBuilder`, a execução assíncrona e sequencial do Pipeline, propagação de contexto, interrupção, registro e encapsulamento de falhas, `Result`, `ResponseBuilder`, a imutabilidade do `Context`, `Request`, os contratos do AI Provider, o AI Engine, o Adapter OpenAI (SDK real sobre transporte HTTP simulado), a coordenação completa pelo Orchestrator, o Decision Engine, os contratos e componentes do subsistema de Tools, o Composition Root, o fluxo integrado do AI Engine com seletor de Executor simulado, o fluxo integrado de Tools com o Decision Engine real e a ausência de importações indevidas no Core. Não há testes específicos para `Message` e `Response`.
 
-Em 2026-12-27, a suíte completa foi executada com Python 3.14 no ambiente virtual do projeto, instalado com `pip install -e ".[dev]"`: 533 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI. Os testes de `core` também foram aprovados com Python 3.10.12, versão mínima do projeto; o fluxo integrado de Tools também foi, com um substituto do SDK da OpenAI. Os demais testes de infraestrutura e integração não foram executados nessa versão, por limitação do ambiente. Não há métrica de cobertura percentual. Os resultados e as verificações complementares da validação final estão no [registro da Sprint 4](sprints/sprint-04-tool-engine.md#testes-e-revisão).
+Em 2026-12-28, após a Etapa 1 da Sprint 5, a suíte completa foi executada com Python 3.14: 543 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI. Essa execução não foi repetida com Python 3.10.
+
+Na validação final da Sprint 4, em 2026-12-27, a suíte completa foi executada com Python 3.14 no ambiente virtual do projeto, instalado com `pip install -e ".[dev]"`: 533 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI. Os testes de `core` também foram aprovados com Python 3.10.12, versão mínima do projeto; o fluxo integrado de Tools também foi, com um substituto do SDK da OpenAI. Os demais testes de infraestrutura e integração não foram executados nessa versão, por limitação do ambiente. Não há métrica de cobertura percentual. Os resultados e as verificações complementares da validação final estão no [registro da Sprint 4](sprints/sprint-04-tool-engine.md#testes-e-revisão).
 
 ## 5. ADRs
 
@@ -85,7 +87,7 @@ A relação abaixo confere títulos, estados e datas com os arquivos em `docs/ad
 | [ADR-021](adr/ADR-021-ai-provider-contract-ownership.md) | Propriedade dos contratos do AI Provider | Aceita; 2026-12-16 | Define a propriedade dos contratos da fronteira `IAIProvider`. |
 | [ADR-022](adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md) | Coordenação entre Orchestrator, ContextBuilder e Pipeline | Aceita; 2026-12-24 | Define a coordenação do fluxo pelo Orchestrator e a responsabilidade sequencial do Pipeline. |
 | [ADR-023](adr/ADR-023-execution-and-response-contracts.md) | Contratos de execução e construção de Response | Aceita; assinatura de Executor parcialmente substituída pela ADR-024; 2026-12-24 | Define Result, ResponseBuilder e a fronteira de Response com Adapter; sua assinatura síncrona de Executor é histórica. |
-| [ADR-024](adr/ADR-024-async-core-execution.md) | Modelo de execução assíncrona do Core | Aceita; 2026-12-25 | Evolui a operação geral de Executor e a coordenação do Orchestrator para async, sem introduzir concorrência; implementada em Executor, Orchestrator, AI Engine e `IAIProvider`. |
+| [ADR-024](adr/ADR-024-async-core-execution.md) | Modelo de execução assíncrona do Core | Aceita; 2026-12-25 | Evolui a operação geral de Executor e a coordenação do Orchestrator para async, sem introduzir concorrência; implementada em Executor, Orchestrator, Pipeline, `PipelineStep`, AI Engine e `IAIProvider`. |
 | [ADR-025](adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Interpretação de respostas e falhas do AI Provider | Aceita; 2026-12-25 | Define a conversão de AIProviderResponse para Result pelo AI Engine e a normalização de falhas conhecidas; implementada. |
 | [ADR-026](adr/ADR-026-executor-selection-contract.md) | Contrato de seleção de Executor | Aceita; 2026-12-25 | Define a chamada síncrona do Orchestrator ao Decision Engine e o retorno de `ExecutorSelection`, com Executor e Context resultante; a evolução documental foi registrada em 2026-12-26. Implementada; a política geral de seleção entre estratégias permanece pendente. |
 
@@ -108,7 +110,7 @@ Essas pendências registram lacunas entre a arquitetura, o planejamento e a impl
 
 ## 7. Planejamento e próximos marcos
 
-O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): as Sprints 1 a 4 constam como concluídas; a Sprint 5 está em preparação documental, com implementação pendente; as Sprints 6 a 15 permanecem planejadas. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
+O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): as Sprints 1 a 4 constam como concluídas; a Sprint 5 está em andamento, com a Etapa 1 implementada e a memória pendente; as Sprints 6 a 15 permanecem planejadas. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
 
 A pergunta **“Sprint 2 — O Pipeline funciona?”** foi retomada, com [evolução registrada em 2026-12-25](sprints/sprint-02-pipeline.md#evolução-posterior--2026-12-25): o Pipeline foi integrado ao Orchestrator e o contrato do ResponseBuilder foi alinhado à ADR-023. O estado histórico da Sprint 2 permanece inalterado.
 

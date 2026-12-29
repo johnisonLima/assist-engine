@@ -21,7 +21,7 @@ class Orchestrator:
 
     async def process(self, request: Request) -> Response:
         initial_context = self._context_builder.build()
-        context = self._pipeline.execute(initial_context)
+        context = await self._pipeline.execute(initial_context)
 
         selection = self._decision_engine.select_executor(request, context)
         result = await selection.executor.execute(request, selection.context)

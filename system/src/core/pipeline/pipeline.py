@@ -8,10 +8,12 @@ from core.pipeline.logging import logger
 
 
 class Pipeline:
+    """Aguarda cada etapa, em sequência estrita, antes da próxima (ADR-024)."""
+
     def __init__(self, steps: Sequence[PipelineStep]):
         self._steps = tuple(steps)
 
-    def execute(self, context: Context) -> Context:
+    async def execute(self, context: Context) -> Context:
         current_context = context
 
         logger.info("Pipeline started")
@@ -23,7 +25,7 @@ class Pipeline:
             )
 
             try:
-                returned_context = step.execute(current_context)
+                returned_context = await step.execute(current_context)
 
                 if not isinstance(returned_context, Context):
                     raise TypeError(

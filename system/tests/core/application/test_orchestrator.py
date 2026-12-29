@@ -43,8 +43,10 @@ class Recorder:
                 return recorder.initial
 
         class EnrichingStep(PipelineStep):
-            def execute(self, context: Context) -> Context:
+            async def execute(self, context: Context) -> Context:
                 recorder.calls.append(("pipeline", context))
+                await asyncio.sleep(0)
+                recorder.calls.append(("pipeline_completed",))
                 return recorder.final
 
         class StubExecutor(Executor):
@@ -84,7 +86,7 @@ class Recorder:
 
 
 class FailingStep(PipelineStep):
-    def execute(self, context: Context) -> Context:
+    async def execute(self, context: Context) -> Context:
         raise ValueError("Something went wrong")
 
 
@@ -103,6 +105,7 @@ def test_orchestrator_coordinates_components_in_order(request_):
     assert recorder.calls == [
         ("build_context",),
         ("pipeline", recorder.initial),
+        ("pipeline_completed",),
         ("select", request_, recorder.final),
         ("execute", request_, recorder.selected),
         ("executed",),
