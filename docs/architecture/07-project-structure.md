@@ -2,7 +2,7 @@
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
-A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-28, com a Sprint 5 em andamento; componentes planejados não aparecem como se já estivessem implementados.
+A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-29, com a Sprint 5 em andamento; componentes planejados não aparecem como se já estivessem implementados.
 
 ## Current Structure
 
@@ -22,9 +22,14 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │   ├── main.py
     │   ├── infrastructure/
     │   │   ├── __init__.py
-    │   │   └── ai/
+    │   │   ├── ai/
+    │   │   │   ├── __init__.py
+    │   │   │   └── openai_provider.py
+    │   │   └── memory/
     │   │       ├── __init__.py
-    │   │       └── openai_provider.py
+    │   │       ├── in_memory_provider.py
+    │   │       ├── sqlite_provider.py
+    │   │       └── validation.py
     │   └── core/
     │       ├── __init__.py
     │       ├── ai/
@@ -74,8 +79,12 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │           └── tool_engine.py
     └── tests/
         ├── infrastructure/
-        │   └── ai/
-        │       └── test_openai_provider.py
+        │   ├── ai/
+        │   │   └── test_openai_provider.py
+        │   └── memory/
+        │       ├── test_in_memory_provider.py
+        │       ├── test_memory_providers.py
+        │       └── test_sqlite_provider.py
         ├── integration/
         │   ├── test_ai_flow.py
         │   └── test_tool_flow.py
@@ -146,11 +155,15 @@ Contains the `IAIProvider` port with its request, response, enums and exceptions
 
 ### `system/src/core/memory/`
 
-Contains the asynchronous `IMemoryProvider` port and `MemoryProviderError`, according to [ADR-027](../adr/ADR-027-conversational-memory.md). There is no concrete provider, retrieval step or recorder yet.
+Contains the asynchronous `IMemoryProvider` port and `MemoryProviderError`, according to [ADR-027](../adr/ADR-027-conversational-memory.md). There is no retrieval step or recorder yet.
 
 ### `system/src/infrastructure/ai/`
 
 Contains `OpenAIProvider`, the Adapter that implements `IAIProvider` with the official asynchronous OpenAI SDK, and its configuration. The Core does not import this package.
+
+### `system/src/infrastructure/memory/`
+
+Contains `InMemoryMemoryProvider` and `SQLiteMemoryProvider`, the Adapters that implement `IMemoryProvider`, and their shared argument validation. The SQLite Adapter uses `aiosqlite` and opens one connection per operation. The Composition Root does not compose them yet.
 
 ### `system/src/composition_root.py`
 
@@ -170,17 +183,17 @@ The Orchestrator coordinates these components, as recorded in [ADR-022](../adr/A
 
 ### `system/tests/`
 
-Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the integrated AI flow with a stand-in Executor selector, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
+Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the Memory Providers under a shared behavior suite, the integrated AI flow with a stand-in Executor selector, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
 
 ### `system/pyproject.toml` and `system/src/main.py`
 
-`pyproject.toml` configures the Python package, the OpenAI SDK dependency and the optional development dependencies used by the tests. `main.py` currently exits with a message, because no input channel is implemented.
+`pyproject.toml` configures the Python package, the OpenAI SDK and `aiosqlite` dependencies and the optional development dependencies used by the tests. `main.py` currently exits with a message, because no input channel is implemented.
 
 ## Architecture Documentation
 
 The `docs/` tree contains architectural specifications, ADRs, project status, and Sprint records. These documents describe approved architecture and planned capabilities as well as the current implementation. Their presence does not indicate that every described component has source code in `system/src/`.
 
-In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, memory storage, retrieval and recording, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
+In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, memory retrieval and recording, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
 
 ## Current Flows
 

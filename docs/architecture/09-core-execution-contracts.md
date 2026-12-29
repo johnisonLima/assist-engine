@@ -203,7 +203,7 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 | Seleção de Executor | `ExecutorSelection`, contrato `IDecisionEngine` e `DecisionEngine` implementados. A seleção considera zero, uma ou múltiplas intenções de capacidade; a política geral entre estratégias permanece pendente. |
 | Request | Implementado com `message` e `interaction_id`, conforme a seção 2. |
 | Context | Implementado como objeto imutável, com `capability_intent`, `conversation_id` e `memory_entries` opcionais. Os dois últimos ainda não são preenchidos pelo fluxo. |
-| `IMemoryProvider` e `MemoryProviderError` | Contratos implementados em `core/memory/`; sem provider concreto nem consumidores. |
+| `IMemoryProvider` e `MemoryProviderError` | Contratos implementados em `core/memory/`, com os adapters `InMemoryMemoryProvider` e `SQLiteMemoryProvider` em `infrastructure/memory/`; ainda sem consumidores. |
 | ContextBuilder | Implementado; sua implementação atual cria um Context vazio e não realiza a composição arquitetural de informações fornecidas. |
 | `Result[T]` e suas variantes | Implementação mínima: `content` nas quatro variantes e `code` em `ControlledFailureResult`. `data` e o parâmetro genérico `T` não foram implementados, pois a definição de `data` está pendente. |
 | Response | Implementada; valida que `content` não seja vazio. |
