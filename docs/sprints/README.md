@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 6 estão concluídas. A Sprint 7 — Data Provider está em andamento, com as decisões arquiteturais formalizadas e a implementação não iniciada. As Sprints 8 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 6 estão concluídas. A Sprint 7 — Data Provider está em andamento, com as Partes 1 a 4 concluídas e as Partes 5 a 7 não iniciadas. As Sprints 8 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -89,21 +89,22 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 7 — Data Provider
 
-- **Estado:** Em andamento; Parte 1 (análise arquitetural) concluída; Parte 2 (decisões arquiteturais) formalizada, aguardando aprovação; Partes 3 a 7 não iniciadas
+- **Estado:** Em andamento; Partes 1 a 4 concluídas; Partes 5 a 7 não iniciadas
 - **Pergunta:** O domínio consegue acessar dados sem depender da tecnologia?
 - **Missões:** Repository específico do domínio; Providers SQLite e InMemory; mapeamento entre registro e modelo; Tool concreta consumidora; testes.
 - **Entrega esperada:** Camada de dados desacoplada do Core.
 - **Caso de referência:** Consultar pedido por ID, somente para validar a arquitetura; não introduz um domínio de pedidos no produto.
 - **Restrições:** Somente leitura; sem transações, ferramenta de migração ou nova dependência.
 - **Decisão:** [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md).
+- **Registro:** [Sprint 7 — Data Provider](sprint-07-data-provider.md), com o estado das partes, a validação e as limitações.
 - **Evolução do planejamento:** A missão original previa um `IDataProvider` e repositórios. A ADR-034 definiu Data Provider como papel arquitetural e o Repository como a porta de dados; o contrato genérico não será criado.
 
 | Parte | Objetivo | Estado |
 |---|---|---|
 | 1 | Análise arquitetural e levantamento de necessidades | Concluída |
-| 2 | Formalização das decisões | Formalizada, aguardando aprovação |
-| 3 | Contrato: modelo, Repository e exceção da fronteira | Não iniciada |
-| 4 | Extração da conexão SQLite, sem mudança de comportamento | Não iniciada |
+| 2 | Formalização das decisões | Concluída |
+| 3 | Contrato: modelo, Repository e exceção da fronteira | Concluída |
+| 4 | Extração da conexão SQLite, sem mudança de comportamento | Concluída |
 | 5 | Providers SQLite e InMemory | Não iniciada |
 | 6 | Tool concreta, composição e fluxo integrado | Não iniciada |
 | 7 | Validação final e documentação | Não iniciada |

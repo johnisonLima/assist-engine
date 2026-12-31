@@ -1,0 +1,48 @@
+# Sprint 7 — Data Provider
+
+- **Fase:** 5 — Providers
+- **Estado:** Em andamento; Partes 1 a 4 concluídas, Partes 5 a 7 não iniciadas
+- **Pergunta orientadora:** O domínio consegue acessar dados sem depender da tecnologia?
+- **Decisão:** [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md), que define escopo, papéis, localização e itens fora do escopo.
+
+O objetivo e as missões estão no [planejamento](README.md#sprint-7--data-provider). Este documento registra a execução.
+
+## Registro de execução
+
+| Parte | Objetivo | Estado | Registro |
+|---|---|---|---|
+| 1 | Análise arquitetural e levantamento de necessidades | Concluída | Contexto e alternativas da ADR-034 |
+| 2 | Formalização das decisões | Concluída e aprovada | ADR-034; commit `7030005` |
+| 3 | Contrato: modelo, Repository e exceção da fronteira | Concluída e aprovada | `system/src/modules/orders/`; commit `d84074e` |
+| 4 | Extração da conexão SQLite, sem mudança de comportamento da memória | Concluída | [Relatório da Parte 4](../reports/sprint-7/part-4-implementation-report.md) |
+| 5 | Providers SQLite e InMemory | Não iniciada; depende de autorização | — |
+| 6 | Tool concreta, composição e fluxo integrado | Não iniciada | — |
+| 7 | Validação final e documentação | Não iniciada | — |
+
+A Parte 3 criou `Order`, `IOrderRepository` e `OrderRepositoryError`, sem implementação da porta. O caso de pedidos é somente uma referência para validar a arquitetura.
+
+A Parte 4 extraiu do `SQLiteMemoryProvider` a conexão compartilhada `SQLiteConnection` e acrescentou o modo `read_only=True`, que os Providers de dados usarão. Nenhum código de `system/src/` usa esse modo ainda.
+
+## Testes
+
+| Etapa | Aprovados | Reprovados | Ignorados |
+|---|---|---|---|
+| Antes da Sprint | 1249 | 0 | 1 |
+| Parte 3 | 1276 | 0 | 1 |
+| Parte 4 | 1392 | 0 | 1 |
+
+Os resultados são iguais em Python 3.10.12 e em 3.12.3. O teste ignorado é a chamada real à OpenAI ([S5-03](sprint-05-memory-provider.md#s5-03)).
+
+## Limitações e riscos
+
+Todas se referem à `SQLiteConnection`. Nenhuma afeta o uso atual, restrito à memória no modo gravável, exceto S5-06 e S5-13, anteriores à Sprint.
+
+| ID | Limitação | Classificação | Consequência ou ação |
+|---|---|---|---|
+| [S5-06](sprint-05-memory-provider.md#s5-06) | Espera de até cerca de 5 s por comando com o banco bloqueado; o cancelamento só é entregue ao fim da chamada em andamento. | Risco técnico | Aberta. Vale também para os futuros Providers de dados. |
+| [S5-13](sprint-05-memory-provider.md#s5-13) | Uso do atributo privado `_tx` do `aiosqlite`. | Dependência de implementação | Aberta. Versão limitada a `<0.23`; revalidar antes de ampliar. |
+| S7-01 | O arquivo pode mudar fisicamente em uma leitura protegida, por recuperação do journal ou checkpoint do WAL. Em WAL, a leitura cria `-wal` e `-shm`, se ausentes. | Limitação conhecida | Os dados confirmados não mudam. O processo precisa de permissão de escrita no arquivo. |
+| S7-02 | O objeto `sqlite3` interno não é protegido. Ele é alcançável por atributos privados e pela propriedade pública `connection` dos cursores do `aiosqlite`. | Limitação conhecida | Adapters não devem usar esse objeto. A proteção evita escrita acidental; não é barreira contra código deliberado. |
+| S7-03 | Uma extensão nativa carregada fora da API da conexão não é barrada. | Limitação conhecida | Exige acesso ao objeto interno (S7-02). |
+| S7-04 | O `backup` iniciado por uma conexão que não seja `SQLiteConnection`, ou que receba o objeto interno como destino, pode sobrescrever o banco protegido. | Limitação conhecida | Reproduzida na auditoria com `cursor.connection`. Nenhum código do projeto usa `backup`. |
+| S7-05 | No modo protegido, todo PRAGMA é recusado, inclusive os de consulta. `iterdump` e tabelas virtuais que usam PRAGMA, como as do FTS5, não funcionam. | Restrição intencional de segurança | Se um consumidor precisar de um PRAGMA de consulta, avaliar sua inclusão na lista de permissões. |

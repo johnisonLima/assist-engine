@@ -7,17 +7,17 @@
 
 O Assist Engine é um motor reutilizável para construção de assistentes inteligentes, com um Core desacoplado de canais, provedores e domínios. Sua filosofia é que **a IA não é o sistema**: deve ser utilizada quando mecanismos determinísticos não forem suficientes.
 
-O projeto está em estágio inicial de implementação. As Sprints 1 a 6 estão concluídas; a Sprint 7 — Data Provider está em andamento, com as decisões arquiteturais formalizadas e nenhuma implementação; as Sprints 8 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI, o subsistema de Tools, a memória conversacional e a recuperação documental (RAG). As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
+O projeto está em estágio inicial de implementação. As Sprints 1 a 6 estão concluídas; a Sprint 7 — Data Provider está em andamento, com o contrato de dados e a conexão SQLite compartilhada implementados, ainda sem Providers de dados nem Tool; as Sprints 8 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI, o subsistema de Tools, a memória conversacional e a recuperação documental (RAG). As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
 
 ## 2. Estado das Sprints
 
 | Situação | Sprints | Evidência |
 |---|---|---|
 | Concluídas | Sprint 1 — Core; Sprint 2 — Pipeline; Sprint 3 — AI Provider; Sprint 4 — Tool Engine; Sprint 5 — Memory Provider; Sprint 6 — RAG | Registros em [Sprint 1](sprints/sprint-01-core.md), [Sprint 2](sprints/sprint-02-pipeline.md), [Sprint 3](sprints/sprint-03-ai-provider.md), [Sprint 4](sprints/sprint-04-tool-engine.md), [Sprint 5](sprints/sprint-05-memory-provider.md) e [Sprint 6](sprints/sprint-06-rag.md). |
-| Em andamento | Sprint 7 — Data Provider | [ADR-034](adr/ADR-034-data-access-boundary-and-provider-architecture.md) e [planejamento](sprints/README.md#sprint-7--data-provider); implementação não iniciada. |
+| Em andamento | Sprint 7 — Data Provider | [ADR-034](adr/ADR-034-data-access-boundary-and-provider-architecture.md) e [registro da Sprint 7](sprints/sprint-07-data-provider.md); Partes 1 a 4 concluídas, Partes 5 a 7 não iniciadas. |
 | Planejadas | Sprints 8 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
 
-O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final; a Sprint 5, em 2026-12-29, após as seis etapas e a validação final; a Sprint 6, em 2026-12-31, após as quatro partes e o [checklist de encerramento](sprints/sprint-06-rag.md#checklist-de-encerramento). Entre as capacidades previstas e ainda não entregues estão Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
+O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final; a Sprint 5, em 2026-12-29, após as seis etapas e a validação final; a Sprint 6, em 2026-12-31, após as quatro partes e o [checklist de encerramento](sprints/sprint-06-rag.md#checklist-de-encerramento). Entre as capacidades previstas e ainda não entregues estão os Providers de dados, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
 
 ## 3. Implementação observada
 
@@ -32,7 +32,9 @@ Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/test
 | `MemoryRetrievalStep` | Implementado | PipelineStep em `core/memory/` que recupera as N entradas mais recentes da conversa; em `MemoryProviderError`, registra a falha e segue sem histórico. |
 | `IMemoryRecorder` e `ConversationMemoryRecorder` | Implementados | Porta e implementação em `core/memory/`; gravam o par user/assistant em uma única operação, conforme a política por variante de `Result` da ADR-027. |
 | `InMemoryMemoryProvider` | Implementado | Adapter volátil em `infrastructure/memory/`, restrito à instância. Usado somente em testes. |
-| `SQLiteMemoryProvider` | Implementado | Adapter em `infrastructure/memory/` com `aiosqlite`; uma conexão por operação e uma transação por gravação. Sob muitas gravações simultâneas, uma operação pode esgotar a espera de 5 s pelo bloqueio e falhar com `MemoryProviderError`. |
+| `SQLiteMemoryProvider` | Implementado | Adapter em `infrastructure/memory/` sobre a `SQLiteConnection` compartilhada; uma conexão por operação e uma transação por gravação. Sob muitas gravações simultâneas, uma operação pode esgotar a espera de 5 s pelo bloqueio e falhar com `MemoryProviderError`. |
+| `SQLiteConnection` | Implementada | Conexão interna em `infrastructure/sqlite_connection.py`, sobre `aiosqlite`, com ciclo de vida, espera por bloqueio e modo somente leitura protegido (ADR-034). Usada pela memória no modo gravável; o modo somente leitura ainda não tem consumidor. |
+| `Order`, `IOrderRepository` e `OrderRepositoryError` | Contratos implementados, sem Provider | Modelo, porta assíncrona e exceção em `modules/orders/`, caso de referência da ADR-034. Não constituem um Business Module. |
 | `Request` | Implementado | Modelo imutável com `message` e `interaction_id` opcional, que não pode ser vazio. |
 | `Executor` e `IDecisionEngine` | Contratos implementados | `Executor.execute` é assíncrono (ADR-024); `IDecisionEngine.select_executor` é síncrono e retorna `ExecutorSelection` (ADR-026). |
 | `DecisionEngine` | Implementado para intenções de capacidade | Coordena os `CapabilityRecognizer` recebidos: nenhuma intenção seleciona o fallback, uma seleciona o Tool Engine e múltiplas selecionam o `AmbiguousIntentExecutor` (ADR-018). A política geral entre as demais estratégias está pendente. |
@@ -61,7 +63,9 @@ Não há implementação em `system/src/` de Communication/Adapter Layer, Rule E
 
 ## 4. Testes e validação
 
-Os testes automatizados estão em `system/tests/` e cobrem o `ContextBuilder`, a execução assíncrona e sequencial do Pipeline, propagação de contexto, interrupção, registro e encapsulamento de falhas, `Result`, `ResponseBuilder`, a imutabilidade do `Context`, `ConversationId`, `MemoryEntry`, o contrato `IMemoryProvider`, os providers InMemory e SQLite, o `MemoryRetrievalStep`, o `ConversationMemoryRecorder` e o fluxo integrado de recuperação e gravação, a conversa completa com o AI Engine e um AI Provider simulado, `Request`, os contratos do AI Provider, os contratos Knowledge, a ingestão documental e o chunking, o índice e o Retriever textual, o AI Engine, o Adapter OpenAI (SDK real sobre transporte HTTP simulado), a coordenação completa pelo Orchestrator, o Decision Engine, os contratos e componentes do subsistema de Tools, o Composition Root, o AI Engine com Knowledge, a composição e a conversa completa sobre documentos reais, o fluxo integrado do AI Engine com seletor de Executor simulado, o fluxo integrado de Tools com o Decision Engine real e a ausência de importações indevidas no Core. Não há testes específicos para `Message` e `Response`.
+Os testes automatizados estão em `system/tests/` e cobrem o `ContextBuilder`, a execução assíncrona e sequencial do Pipeline, propagação de contexto, interrupção, registro e encapsulamento de falhas, `Result`, `ResponseBuilder`, a imutabilidade do `Context`, `ConversationId`, `MemoryEntry`, o contrato `IMemoryProvider`, os providers InMemory e SQLite, o `MemoryRetrievalStep`, o `ConversationMemoryRecorder` e o fluxo integrado de recuperação e gravação, a conversa completa com o AI Engine e um AI Provider simulado, `Request`, os contratos do AI Provider, os contratos Knowledge, a ingestão documental e o chunking, o índice e o Retriever textual, o AI Engine, o Adapter OpenAI (SDK real sobre transporte HTTP simulado), a coordenação completa pelo Orchestrator, o Decision Engine, os contratos e componentes do subsistema de Tools, o Composition Root, o AI Engine com Knowledge, a composição e a conversa completa sobre documentos reais, o fluxo integrado do AI Engine com seletor de Executor simulado, o fluxo integrado de Tools com o Decision Engine real e a ausência de importações indevidas no Core, o contrato de pedidos e seu isolamento e a conexão SQLite compartilhada. Não há testes específicos para `Message` e `Response`.
+
+Em 2026-12-31, na auditoria final da Parte 4 da Sprint 7, a suíte completa foi executada em Linux com Python 3.10.12 e com Python 3.12.3, com o mesmo resultado: 1392 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI. Os resultados por grupo estão no [relatório da Parte 4](reports/sprint-7/part-4-implementation-report.md#7-validação).
 
 Em 2026-12-31, após a implementação da Parte 4 da Sprint 6, a suíte completa foi executada em Linux com Python 3.10.12 e com Python 3.12.3, com o mesmo resultado: 1249 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI.
 
@@ -114,13 +118,17 @@ A relação abaixo confere títulos, estados e datas com os arquivos em `docs/ad
 | [ADR-031](adr/ADR-031-rag-evidence-policy.md) | Política de Evidências e Ausência de Resultados | Aceita; 2026-12-30 | Define os modos STRICT_GROUNDED e CONVERSATIONAL_WITH_NOTICE, a distinção entre ausência e falha, os textos fixos e o formato das fontes. Implementada. |
 | [ADR-032](adr/ADR-032-rag-security-and-traceability.md) | Segurança e Rastreabilidade de Evidências RAG | Aceita; 2026-12-30 | Define tratamento de evidências não confiáveis, fontes e logging seguro. Logs da ingestão, do índice e do Retriever implementados, assim como o escaping e as fontes. |
 | [ADR-033](adr/ADR-033-textual-retrieval-strategy.md) | Estratégia de Recuperação Textual | Aceita; 2026-12-31 | Define normalização, palavras comuns, correspondência mínima e ordenação da busca. Implementada. |
-| [ADR-034](adr/ADR-034-data-access-boundary-and-provider-architecture.md) | Data Access Boundary and Provider Architecture | Aceita; 2026-12-31 | Define portas de dados específicas por domínio, Data Provider como papel arquitetural, consumo por Tool e Providers SQLite e InMemory somente de leitura. Não implementada. |
+| [ADR-034](adr/ADR-034-data-access-boundary-and-provider-architecture.md) | Data Access Boundary and Provider Architecture | Aceita; 2026-12-31 | Define portas de dados específicas por domínio, Data Provider como papel arquitetural, consumo por Tool e Providers SQLite e InMemory somente de leitura. Implementados o contrato de referência e a conexão SQLite compartilhada; Providers e Tool pendentes. |
 
 Os ADRs sem data histórica registrada são identificados como “data não registrada”; nenhuma data foi inferida. O [índice completo de ADRs](adr/README.md) contém a relação atualizada. A relação Business Modules–`Executor` está formalizada na ADR-015; a decisão arquitetural não significa que os módulos ou sua integração já estejam implementados.
 
 ## 6. Débitos técnicos e pendências conhecidas
 
 Esta seção lista somente o que está aberto. A prioridade alta indica o que precisa ser resolvido antes de produção; as demais não impedem a continuidade do desenvolvimento.
+
+### Identificadas na Sprint 7
+
+Nenhuma exige correção imediata. As limitações da conexão SQLite, S7-01 a S7-05, estão classificadas no [registro da Sprint 7](sprints/sprint-07-data-provider.md#limitações-e-riscos). S5-06 e S5-13 continuam abertas e passam a valer para todo adapter que use a conexão compartilhada.
 
 ### Identificadas na Sprint 6
 

@@ -157,6 +157,8 @@ A ADR-034 estabelece a direção permitida para o acesso a dados de aplicação:
 Tool concreta (infrastructure/tools)     → Repository, modelos e exceção do domínio; contratos de Tools
 Provider concreto (infrastructure/data)  → Repository, modelos e exceção do domínio; tecnologia de persistência
 modules/<domínio>                        → biblioteca padrão e contratos do Core necessários
+Adapters SQLite (dados e memória)        → conexão SQLite interna (infrastructure/sqlite_connection.py)
+Conexão SQLite interna                   → biblioteca padrão e aiosqlite
 Composition Root                         → implementações concretas e contratos que compõe
 ```
 
@@ -165,7 +167,8 @@ Não são permitidas as relações:
 * Core → `modules/<domínio>`;
 * `modules/<domínio>` → infraestrutura, tecnologia de persistência ou outro domínio;
 * Tool concreta → Provider concreto, conexão ou tecnologia de persistência;
-* Provider concreto → Tools, Memory ou Knowledge.
+* Provider concreto → Tools, Memory ou Knowledge;
+* conexão SQLite interna → adapters, `modules/` ou Core.
 
 Data Provider é o papel exercido pelo Provider concreto, não um contrato genérico. Um Business Module que precise de dados depende do Repository de seu próprio domínio, como abstração de infraestrutura já prevista em [suas dependências](06-by-component/09-business-modules.md).
 
