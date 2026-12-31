@@ -10,7 +10,13 @@ O RAG do MVP precisa recuperar evidências antes de gerar uma resposta. As alter
 
 ## Decisão
 
-O AIEngine recebe `IKnowledgeRetriever | None`, com default `None`, além do provider de IA. Quando None, mantém exatamente a projeção atual: histórico conversacional seguido da mensagem atual, sem SYSTEM e sem seção de fontes.
+Além do provider de IA, o AIEngine recebe duas dependências opcionais:
+- `IKnowledgeRetriever | None`, com default `None`;
+- `KnowledgePolicy | None`, com default `None`.
+
+As duas são fornecidas juntas ou permanecem ambas ausentes; a combinação incompleta é rejeitada com `ValueError`. O default pertence ao parâmetro do AIEngine: as propriedades internas de `KnowledgePolicy` continuam obrigatórias e sem valor padrão.
+
+Quando ambas são None, Knowledge está desabilitado, e o AIEngine mantém exatamente a projeção atual: histórico conversacional seguido da mensagem atual, sem SYSTEM e sem seção de fontes.
 
 Quando habilitado, AIEngine:
 1. rejeita conteúdo não textual, ou texto sem representação em UTF-8 estrito, antes de consultar Knowledge;

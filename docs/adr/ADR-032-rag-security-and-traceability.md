@@ -12,7 +12,7 @@ Documentos externos podem conter instruções maliciosas, títulos manipulados, 
 
 Todo conteúdo proveniente de documentos — content, title e source — é dado não confiável. Nunca deve ser inserido em mensagem SYSTEM. Deve ser apresentado em conteúdo USER delimitado por mecanismo de escaping determinístico, aplicado a todos os campos externos, não apenas ao texto do chunk.
 
-O mecanismo de escaping precisa impedir que conteúdo externo feche ou falsifique os delimitadores do bloco de evidências e ser coberto por testes para content, title e source. Validar UTF-8 estrito durante ingestão e consulta; surrogates inválidos não podem alcançar o Adapter de provider.
+O mecanismo de escaping precisa impedir que conteúdo externo feche ou falsifique os delimitadores do bloco de evidências e ser coberto por testes para content, title e source. Validar UTF-8 estrito durante ingestão e consulta; surrogates inválidos da consulta e das evidências não podem alcançar o Adapter de provider, no alcance definido em [Alcance da validação em UTF-8](#alcance-da-validação-em-utf-8).
 
 ### Bloco de evidências
 
@@ -41,6 +41,15 @@ A substituição ocorre em uma única passagem, sem codificar novamente o que el
 O escaping atua somente na projeção para o provider: `KnowledgeEvidence`, a pergunta e o histórico não são modificados.
 
 A mensagem sem representação em UTF-8 é tratada conforme a ADR-029. Uma evidência nessa condição viola a fronteira do Retriever: o AIEngine levanta `ValueError` sem dados externos na mensagem nem na causa, e o erro propaga-se.
+
+### Alcance da validação em UTF-8
+
+A garantia limita-se aos dados que a integração Knowledge introduz ou verifica:
+- **Mensagem atual:** validada pelo AIEngine somente com Knowledge habilitado (ADR-029).
+- **Evidências:** sem representação em UTF-8 estrito, violam a fronteira do Retriever e não são enviadas ao provider.
+- **Histórico:** não é validado pelo AIEngine. Os providers oficiais de memória já recusam gravar esses textos, com validação própria.
+
+Não há garantia global para qualquer `Context`. Um `Context` montado fora do fluxo oficial, com histórico que contenha surrogates, ainda pode alcançar o Adapter, com ou sem Knowledge. Sem Knowledge, a mensagem atual também mantém o comportamento anterior do Adapter. Trata-se da pendência [S5-09](../sprints/sprint-05-memory-provider.md#s5-09), anterior a esta decisão, independente dela e fora do escopo da Parte 4.
 
 ### Fontes na resposta
 

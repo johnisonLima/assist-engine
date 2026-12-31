@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 5 estão concluídas. A Sprint 6 — RAG está em andamento: a Parte 1, com os contratos Knowledge e o papel SYSTEM, e a Parte 2, com a ingestão documental e o chunking, estão encerradas e aprovadas; a Parte 3, com o índice e o Knowledge Retriever, está implementada e aprovada tecnicamente; a Parte 4, de integração ao AI Engine, está com a formalização arquitetural concluída, aguardando revisão independente, e a implementação não iniciada; o RAG ainda não é uma funcionalidade entregue. As Sprints 7 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 5 estão concluídas. A Sprint 6 — RAG está em andamento: a Parte 1, com os contratos Knowledge e o papel SYSTEM, e a Parte 2, com a ingestão documental e o chunking, estão encerradas e aprovadas; a Parte 3, com o índice e o Knowledge Retriever, está implementada e aprovada tecnicamente; a Parte 4, de integração ao AI Engine, está com a formalização arquitetural concluída e a revisão independente realizada, com parecer APROVADA COM AJUSTES; os cinco ajustes documentais identificados foram aplicados e aguardam conferência, da qual depende a aprovação definitiva; a implementação não foi iniciada, e o RAG ainda não é uma funcionalidade entregue. As Sprints 7 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -77,7 +77,7 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 6 — RAG
 
-- **Estado:** Em andamento; Parte 1 (contratos Knowledge e papel SYSTEM) e Parte 2 (ingestão documental e chunking) encerradas e aprovadas; Parte 3 (índice e Knowledge Retriever) implementada e aprovada tecnicamente; Parte 4 (integração ao AI Engine) com formalização arquitetural concluída, aguardando revisão independente, e implementação não iniciada
+- **Estado:** Em andamento; Parte 1 (contratos Knowledge e papel SYSTEM) e Parte 2 (ingestão documental e chunking) encerradas e aprovadas; Parte 3 (índice e Knowledge Retriever) implementada e aprovada tecnicamente; Parte 4 (integração ao AI Engine) com formalização arquitetural concluída e revisão independente realizada, com parecer APROVADA COM AJUSTES; os cinco ajustes documentais identificados foram aplicados e aguardam conferência, da qual depende a aprovação definitiva; implementação não iniciada
 - **Pergunta:** O Assist Engine consegue responder utilizando conhecimento externo?
 - **Missões:** Contratos Knowledge; evolução do contrato AI Provider com SYSTEM; ingestão TXT/MD; chunking e índice textual determinístico; Retriever assíncrono; integração sequencial no AIEngine; política de ausência de evidências; segurança, fontes, composição e testes.
 - **Entrega esperada:** Primeira resposta utilizando evidências de documentos externos, com origem rastreável e comportamento explícito quando não houver correspondência.

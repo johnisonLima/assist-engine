@@ -101,7 +101,14 @@ Regras:
 - quando um item não cabe no orçamento restante, os seguintes continuam sendo examinados;
 - a linha `- Outros documentos não listados: N` aparece somente quando há documentos omitidos, e N é sua quantidade;
 - se nenhum item couber, a seção contém o cabeçalho e a linha de omissão.
-- na composição do conteúdo final, resposta, aviso (quando houver) e seção de fontes são separados entre si por uma linha em branco; quando não houver aviso, a resposta é separada diretamente da seção de fontes por uma linha em branco.
+
+### Composição do conteúdo final
+
+Aviso e seção de fontes são mutuamente exclusivos e nunca coexistem na mesma resposta:
+- o aviso só existe em `CONVERSATIONAL_WITH_NOTICE`, quando não há evidências;
+- a seção de fontes só existe quando há evidências e a geração produz `SuccessResult`.
+
+Cada bloco presente é separado do anterior por uma linha em branco: a resposta é seguida pelo aviso ou, sem aviso, diretamente pela seção de fontes, quando houver.
 
 ## Alternativas consideradas
 

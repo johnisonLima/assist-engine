@@ -2,8 +2,8 @@
 
 **Escopo:** registro documental das decisões de integração de Knowledge ao AIEngine  
 **Data:** 2026-12-31  
-**Branch:** `feature/rag`, com base no commit `654959890559e984fe37252c983ea5830f9099ca`  
-**Situação:** revisão independente concluída; correções documentais aplicadas e conferidas; implementação não iniciada
+**Branch:** `feature/rag`; formalização original sobre o commit `193f978`, correções posteriores sobre `6549598` e `1484b80` (seção 9)  
+**Situação:** formalização concluída; revisão independente realizada, com parecer APROVADA COM AJUSTES; os cinco ajustes documentais identificados foram aplicados e aguardam conferência, da qual depende a aprovação definitiva; implementação não iniciada
 
 ## 1. Contexto e objetivo
 
@@ -55,6 +55,7 @@ As três mantêm o status e a data originais e receberam uma linha de atualizaç
 | `06-by-component/08-ai-engine.md`, em `docs/architecture/04-components/12-dependencies/` | Novos modelos e estado do Retriever no diagrama |
 | `docs/architecture/07-project-structure.md`, `docs/project-status.md`, `docs/sprints/README.md` e `sprint-06-rag.md` | Parte 3 aprovada tecnicamente; Parte 4 formalizada e não implementada |
 | `part-3-implementation-report.md` | Somente a linha de situação |
+| `docs/reports/sprint-6/architectural-consolidation.md` | Alterado nas correções posteriores à formalização original (commit `931c581`): prevalência das ADRs, `KnowledgePolicy`, validação em UTF-8, mensagem SYSTEM, links simbólicos, overlap e ADR-033 |
 
 O `README.md` não foi alterado: as variáveis de Knowledge ainda não têm efeito.
 
@@ -107,6 +108,57 @@ A revisão também identificou alinhamentos documentais menores, agora registrad
 
 ## 9. Estado do Git
 
+### 9.1. Antes e ao final da formalização original
+
+Registro feito em 2026-12-31 e restaurado da primeira versão deste relatório:
+
+- **Working tree:** somente os documentos das seções 4 e 5, exceto a consolidação, e este relatório, sem commit.
+- **Commits locais:** `feature/rag` estava em `193f97850b8f1b4f81041d683646b68030fb4532`. Nenhum commit foi criado naquela etapa.
+- **Branch remota:** `origin/feature/rag`, consultada diretamente no GitHub, apontava para o mesmo commit.
+
+### 9.2. Commits da Parte 4
+
+Conferidos no histórico da branch. Todos são de 2026-12-31 e somente documentais.
+
+| Commit | Etapa | Arquivos |
+|---|---|---|
+| `bba5ec5` | Formalização original, com as sete decisões | ADRs 029, 031 e 032, documentos da seção 5, exceto a consolidação, e este relatório |
+| `6549598` | Regra complementar: separação e contagem das fontes | ADR-031 |
+| `3da4fb0` | Correção: validações de `KnowledgePolicy` e evidência inválida | ADR-029 |
+| `4457676` | Correção: orçamento e condição das fontes | ADR-031 |
+| `a4d4b8b` | Correção: neutralização por categorias Unicode | ADR-032 |
+| `931c581` | Correção: consolidação arquitetural | `architectural-consolidation.md` |
+| `74d0847` | Correção: relatório | Este relatório |
+| `2f15ee0` | Correção: registro da Sprint | `sprint-06-rag.md` |
+| `1251f9f` e `11d2094` | Correção: dependências do AI Engine | `09-ai-engine.md` |
+| `d2a949b` | Correção: estado do projeto | `project-status.md` |
+| `1484b80` | Correção: situação deste relatório | Este relatório |
+
+### 9.3. Antes das correções da seção 8
+
 Antes das correções documentais desta revisão, o estado foi conferido pelo Agent em 2026-12-31: `HEAD` e `origin/feature/rag` apontavam para `654959890559e984fe37252c983ea5830f9099ca`, com working tree limpo. Esse commit incorporou à ADR-031 a contagem da linha renderizada completa, sem `\n`, e a separação dos blocos por linha em branco.
 
-As correções descritas neste relatório são alterações exclusivamente documentais na branch `feature/rag`. Nenhum arquivo de `system/` foi alterado e a suíte não foi executada, pois esta etapa não modifica código. A Parte 4 não está encerrada, e sua implementação não foi iniciada.
+As correções descritas na seção 8 são alterações exclusivamente documentais na branch `feature/rag`. Nenhum arquivo de `system/` foi alterado e a suíte não foi executada, pois esta etapa não modifica código. A Parte 4 não está encerrada, e sua implementação não foi iniciada.
+
+### 9.4. Revisão final e ajustes da seção 10
+
+- **Estado revisado:** commit `1484b802c9510ad71b7eeb8713608842bab50367`, na branch local e na remota, com working tree limpo antes dos ajustes.
+- **Working tree após os ajustes:** os sete arquivos da seção 10, sem commit. Nenhum push foi feito.
+
+## 10. Revisão final e ajustes
+
+Uma revisão final, solicitada pelo responsável pelo projeto como revisão independente, examinou a formalização no commit `1484b80`. O parecer foi **APROVADA COM AJUSTES**: nenhum bloqueador, três ajustes necessários e duas melhorias.
+
+**Limite de independência:** a revisão foi conduzida pelo agente que redigiu a formalização original, o que consta do próprio parecer. As correções entre `6549598` e `1484b80` não foram redigidas por ele. É distinta da autoverificação da seção 6 e da revisão da seção 8.
+
+A revisão concluiu que a regra de UTF-8 deve permanecer no AIEngine e que nenhuma ADR, contrato ou implementação das Sprints 1 a 5 precisa mudar. Durante ela, a suíte existente foi executada em um clone temporário, sem alteração de código: 1076 testes aprovados, nenhum reprovado e 1 ignorado, em Python 3.10.12 e em 3.12.3. O resultado não valida a Parte 4, que não tem código.
+
+| ID | Arquivo | Ajuste |
+|---|---|---|
+| A1 | `project-status.md`, `docs/sprints/README.md` e `sprint-06-rag.md` | Estado único da Parte 4 |
+| A2 | Este relatório | Consolidação na lista de arquivos e histórico dos commits |
+| A3 | ADR-029 | `KnowledgePolicy` também opcional, com padrão `None` |
+| O1 | ADR-031 | Aviso e fontes mutuamente exclusivos |
+| O2 | ADR-032 | Alcance da garantia de UTF-8 |
+
+Os ajustes foram aplicados pelo mesmo agente e aguardam conferência do responsável. A aprovação definitiva da formalização e a autorização para implementar dependem de decisão explícita e não foram dadas. A implementação da Parte 4 não foi iniciada.
