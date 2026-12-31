@@ -3,7 +3,9 @@
 **Escopo:** índice textual em memória e Knowledge Retriever  
 **Data:** 2026-12-31  
 **Branch:** `feature/rag`, sobre o commit `fd6c7e3`; alterações sem commit  
-**Situação:** implementada; aguarda revisão independente
+**Situação:** implementada e corrigida após a revisão independente; aguarda aprovação formal
+
+As seções 1 a 11 registram a implementação inicial, publicada depois no commit `187297b`. A [seção 12](#12-correção-após-a-revisão-independente) registra a correção posterior e prevalece onde houver diferença.
 
 ## 1. Objetivo e escopo
 
@@ -125,3 +127,52 @@ Verificado em 2026-12-31, ao final da implementação:
 - **Branch remota:** `origin/feature/rag`, consultada diretamente no GitHub, aponta para o mesmo commit. Nenhum push foi feito.
 
 A Parte 4 não foi iniciada.
+
+## 12. Correção após a revisão independente
+
+Conforme informado pelo responsável pelo projeto, a revisão independente aprovou tecnicamente a implementação e apontou uma inconsistência, corrigida em 2026-12-31. Esta seção não constitui nova revisão independente.
+
+### 12.1. Inconsistência
+
+A ADR-030 define `chunk_id` como `f"{document_id}#{position}"`. O `KnowledgeIndex` verificava somente se o `chunk_id` era único, e não se correspondia ao documento e à posição. O teste `test_ties_and_construction_do_not_depend_on_the_input_order` dependia dessa lacuna: usava uma evidência com identidade `b.md#0b`, que a ingestão nunca produziria, para exercitar o desempate por `chunk_id`.
+
+### 12.2. Correção
+
+- **Validação:** a construção do `KnowledgeIndex` rejeita, com `ValueError`, qualquer evidência cujo `chunk_id` não seja o canônico. A verificação ocorre antes de o índice ser montado e publicado, e a mensagem não contém dados das evidências.
+- **Local:** a regra fica no índice, porque a ADR-030 trata do ciclo de vida do índice. Os contratos do Core não foram alterados.
+- **Desempate:** `chunk_id` permanece como terceiro critério, conforme a ADR-030, mas é redundante: entre evidências válidas, os dois primeiros nunca empatam.
+
+### 12.3. Testes
+
+| Teste | Situação | Verificação |
+|---|---|---|
+| `test_ties_and_construction_do_not_depend_on_the_input_order` | Reescrito | Somente identidades canônicas; todas as ordens de entrada produzem o mesmo índice, a mesma ordem de inserção dos termos e os mesmos resultados |
+| `test_canonical_identity_is_accepted` | Novo, 4 casos | Identidades válidas, inclusive com `#` no nome do documento |
+| `test_divergent_identity_is_rejected_without_exposing_data` | Novo, 8 casos | Posição, documento e formato incorretos; mensagem sem dados das evidências e nenhum log de construção |
+
+A imutabilidade continua coberta por `test_index_is_immutable`, sem alteração. Nenhum teste foi removido.
+
+| Execução, em Linux | Python 3.10.12 | Python 3.12.3 |
+|---|---|---|
+| `test_knowledge_index.py` | 48 aprovados, 0 reprovados, 0 ignorados | 48 aprovados, 0 reprovados, 0 ignorados |
+| Todos os testes de Knowledge | 286 aprovados, 0 reprovados, 0 ignorados | 286 aprovados, 0 reprovados, 0 ignorados |
+| Suíte completa | 1076 aprovados, 0 reprovados, 1 ignorado | 1076 aprovados, 0 reprovados, 1 ignorado |
+
+O teste ignorado é o opcional com chamada real à OpenAI, que não foi executado. O total passou de 1064 para 1076 pelos 12 casos novos.
+
+**Defeitos injetados:** sete novos, em cópias temporárias, sobre a validação e a construção; todos foram detectados. Os 42 da seção 8 foram repetidos: 41 foram detectados. O restante, que remove `chunk_id` da ordenação, não muda nenhum resultado, pela redundância descrita acima.
+
+### 12.4. Escopo
+
+- Nenhuma ADR, contrato do Core, dependência ou regra de busca, ordenação e orçamento foi alterada.
+- O Core continua sem importar infraestrutura, e `test_whole_history_is_sent` está intacto e aprovado.
+- `project-status.md` recebeu somente o novo resultado da suíte.
+- A Parte 4 não foi iniciada.
+
+### 12.5. Estado do Git
+
+Verificado em 2026-12-31, ao final da correção:
+
+- **Working tree:** `knowledge_index.py`, `test_knowledge_index.py`, este relatório e `project-status.md`, sem commit.
+- **Commits locais:** `feature/rag` está em `187297bc081fd940ec5174ffc11836b5eb233d2f`, que contém a implementação inicial. Nenhum commit foi criado nesta correção.
+- **Branch remota:** `origin/feature/rag`, consultada diretamente no GitHub, aponta para o mesmo commit. Nenhum push foi feito.

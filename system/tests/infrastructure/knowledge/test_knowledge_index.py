@@ -102,18 +102,76 @@ def test_other_terms_of_the_chunk_do_not_affect_the_order():
 
 
 def test_ties_and_construction_do_not_depend_on_the_input_order():
+    # O chunk_id deriva dos dois primeiros critérios do desempate; por isso, o
+    # terceiro nunca decide a ordem entre evidências válidas.
     items = (
-        evidence("alfa", "a.md", 2),
+        evidence("alfa beta", "a.md", 2),
         # A posição é numérica: 10 vem depois de 2.
-        evidence("alfa", "a.md", 10),
-        evidence("alfa", "b.md", 0),
-        evidence("alfa", "b.md", 0, chunk_id="b.md#0b"),
+        evidence("beta alfa", "a.md", 10),
+        evidence("gama alfa beta", "b.md", 0),
+        evidence("beta gama alfa", "b.md", 1),
     )
     indexes = [KnowledgeIndex(order) for order in permutations(items)]
 
-    assert all(index == indexes[0] for index in indexes)
-    assert all(index._postings == indexes[0]._postings for index in indexes)
-    assert all(index.search("alfa") == items for index in indexes)
+    for index in indexes:
+        assert index == indexes[0]
+        assert index.evidences == items
+        # Compara também a ordem em que os termos foram inseridos.
+        assert list(index._postings.items()) == list(indexes[0]._postings.items())
+        for query in ("alfa beta", "beta alfa"):
+            assert index.search(query) == items
+
+
+@pytest.mark.parametrize(
+    ("document", "position"),
+    [("a.md", 0), ("a.md", 10), ("rh/férias.md", 1), ("a.md#0.md", 0)],
+)
+def test_canonical_identity_is_accepted(document, position):
+    item = evidence("alfa", document, position)
+
+    assert item.chunk_id == f"{document}#{position}"
+    assert KnowledgeIndex((item,)).search("alfa") == (item,)
+
+
+@pytest.mark.parametrize(
+    "chunk_id",
+    [
+        # Posição incorreta.
+        "SEGREDO.md#0",
+        "SEGREDO.md#01",
+        "SEGREDO.md#1b",
+        # Documento incorreto.
+        "SEGREDO-outro.md#1",
+        "segredo.md#1",
+        # Outro formato.
+        "SEGREDO.md",
+        "SEGREDO.md:1",
+        " SEGREDO.md#1",
+    ],
+)
+def test_divergent_identity_is_rejected_without_exposing_data(chunk_id, caplog):
+    valid = evidence("alfa", "a.md")
+    divergent = evidence(
+        "SEGREDO do conteúdo",
+        "SEGREDO.md",
+        1,
+        chunk_id=chunk_id,
+        title="SEGREDO do título",
+        source="SEGREDO da origem",
+    )
+
+    # A posição da evidência divergente na entrada não importa.
+    for evidences in ((divergent, valid), (valid, divergent)):
+        with caplog.at_level(logging.DEBUG), pytest.raises(ValueError) as caught:
+            KnowledgeIndex(evidences)
+
+        assert str(caught.value) == (
+            "KnowledgeIndex evidences must have the chunk_id derived from "
+            "document_id and position."
+        )
+
+    # O índice não chega a ser publicado.
+    assert not caplog.records
 
 
 def test_only_the_content_is_searched():

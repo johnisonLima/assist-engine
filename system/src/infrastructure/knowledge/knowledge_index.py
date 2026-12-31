@@ -39,6 +39,16 @@ class KnowledgeIndex:
         if not evidences:
             raise ValueError("KnowledgeIndex must have at least one evidence.")
 
+        # Identidade canônica da ADR-030, que o contrato do Core não verifica.
+        if any(
+            item.chunk_id != f"{item.document_id}#{item.position}"
+            for item in evidences
+        ):
+            raise ValueError(
+                "KnowledgeIndex evidences must have the chunk_id derived from "
+                "document_id and position."
+            )
+
         # Nesta ordem, a posição na tupla já é o desempate da ADR-030.
         evidences = tuple(
             sorted(
