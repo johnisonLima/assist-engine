@@ -296,3 +296,17 @@ São proibidas as seguintes relações:
 - evidências documentais externas em mensagem SYSTEM.
 
 AIEngine pode depender somente de IKnowledgeRetriever e modelos Knowledge do Core. A infraestrutura implementa o contrato e é conectada pelo Composition Root. A recuperação documental não transforma Knowledge em Executor nem em etapa de Memory.
+
+
+## 9.12 Fronteira Knowledge e Memory
+
+São proibidas as seguintes relações:
+
+- AIEngine → implementação concreta de Knowledge, índice, filesystem ou biblioteca de busca;
+- Core/Knowledge → infrastructure/knowledge;
+- Knowledge → IMemoryProvider, MemoryRetrievalStep, ConversationMemoryRecorder ou armazenamento de Memory;
+- Memory → KnowledgeEvidence, índice documental ou implementação do Retriever;
+- Orchestrator, Pipeline e Decision Engine → implementação concreta de Knowledge;
+- evidências documentais externas em mensagem SYSTEM.
+
+AIEngine pode depender somente de `IKnowledgeRetriever` e dos modelos Knowledge do Core. A infraestrutura implementa o contrato e é conectada pelo Composition Root. A recuperação documental não transforma Knowledge em Executor nem em etapa de Memory.
