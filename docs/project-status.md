@@ -7,14 +7,15 @@
 
 O Assist Engine é um motor reutilizável para construção de assistentes inteligentes, com um Core desacoplado de canais, provedores e domínios. Sua filosofia é que **a IA não é o sistema**: deve ser utilizada quando mecanismos determinísticos não forem suficientes.
 
-O projeto está em estágio inicial de implementação. As Sprints 1 a 6 estão concluídas; as Sprints 7 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI, o subsistema de Tools, a memória conversacional e a recuperação documental (RAG). As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
+O projeto está em estágio inicial de implementação. As Sprints 1 a 6 estão concluídas; a Sprint 7 — Data Provider está em andamento, com as decisões arquiteturais formalizadas e nenhuma implementação; as Sprints 8 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI, o subsistema de Tools, a memória conversacional e a recuperação documental (RAG). As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
 
 ## 2. Estado das Sprints
 
 | Situação | Sprints | Evidência |
 |---|---|---|
 | Concluídas | Sprint 1 — Core; Sprint 2 — Pipeline; Sprint 3 — AI Provider; Sprint 4 — Tool Engine; Sprint 5 — Memory Provider; Sprint 6 — RAG | Registros em [Sprint 1](sprints/sprint-01-core.md), [Sprint 2](sprints/sprint-02-pipeline.md), [Sprint 3](sprints/sprint-03-ai-provider.md), [Sprint 4](sprints/sprint-04-tool-engine.md), [Sprint 5](sprints/sprint-05-memory-provider.md) e [Sprint 6](sprints/sprint-06-rag.md). |
-| Planejadas | Sprints 7 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
+| Em andamento | Sprint 7 — Data Provider | [ADR-034](adr/ADR-034-data-access-boundary-and-provider-architecture.md) e [planejamento](sprints/README.md#sprint-7--data-provider); implementação não iniciada. |
+| Planejadas | Sprints 8 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
 
 O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final; a Sprint 5, em 2026-12-29, após as seis etapas e a validação final; a Sprint 6, em 2026-12-31, após as quatro partes e o [checklist de encerramento](sprints/sprint-06-rag.md#checklist-de-encerramento). Entre as capacidades previstas e ainda não entregues estão Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
 
@@ -113,6 +114,7 @@ A relação abaixo confere títulos, estados e datas com os arquivos em `docs/ad
 | [ADR-031](adr/ADR-031-rag-evidence-policy.md) | Política de Evidências e Ausência de Resultados | Aceita; 2026-12-30 | Define os modos STRICT_GROUNDED e CONVERSATIONAL_WITH_NOTICE, a distinção entre ausência e falha, os textos fixos e o formato das fontes. Implementada. |
 | [ADR-032](adr/ADR-032-rag-security-and-traceability.md) | Segurança e Rastreabilidade de Evidências RAG | Aceita; 2026-12-30 | Define tratamento de evidências não confiáveis, fontes e logging seguro. Logs da ingestão, do índice e do Retriever implementados, assim como o escaping e as fontes. |
 | [ADR-033](adr/ADR-033-textual-retrieval-strategy.md) | Estratégia de Recuperação Textual | Aceita; 2026-12-31 | Define normalização, palavras comuns, correspondência mínima e ordenação da busca. Implementada. |
+| [ADR-034](adr/ADR-034-data-access-boundary-and-provider-architecture.md) | Data Access Boundary and Provider Architecture | Aceita; 2026-12-31 | Define portas de dados específicas por domínio, Data Provider como papel arquitetural, consumo por Tool e Providers SQLite e InMemory somente de leitura. Não implementada. |
 
 Os ADRs sem data histórica registrada são identificados como “data não registrada”; nenhuma data foi inferida. O [índice completo de ADRs](adr/README.md) contém a relação atualizada. A relação Business Modules–`Executor` está formalizada na ADR-015; a decisão arquitetural não significa que os módulos ou sua integração já estejam implementados.
 
@@ -169,7 +171,7 @@ Essas pendências registram lacunas entre a arquitetura, o planejamento e a impl
 
 ## 7. Planejamento e próximos marcos
 
-O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): as Sprints 1 a 6 constam como concluídas; as Sprints 7 a 15 permanecem planejadas. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
+O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): as Sprints 1 a 6 constam como concluídas; a Sprint 7 está em andamento; as Sprints 8 a 15 permanecem planejadas. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
 
 A pergunta **“Sprint 2 — O Pipeline funciona?”** foi retomada, com [evolução registrada em 2026-12-25](sprints/sprint-02-pipeline.md#evolução-posterior--2026-12-25): o Pipeline foi integrado ao Orchestrator e o contrato do ResponseBuilder foi alinhado à ADR-023. O estado histórico da Sprint 2 permanece inalterado.
 

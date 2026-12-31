@@ -265,6 +265,13 @@ Quando o Executor selecionado é `AIEngine`, ele aguarda `IAIProvider`, implemen
 
 ## Trabalho Planejado
 
-O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 6 estão registradas como concluídas. As Sprints 7 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
+O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 6 estão registradas como concluídas. A Sprint 7 está em andamento, e as Sprints 8 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
+
+Para a Sprint 7, a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md) aprovou os seguintes locais em `system/src/`, ainda inexistentes:
+
+* `modules/<domínio>/`: modelos, Repository e exceção da fronteira de dados;
+* `infrastructure/data/`: Providers concretos, SQLite e InMemory;
+* `infrastructure/tools/`: Tool concreta que consome o Repository;
+* módulo interno de `infrastructure/` com a conexão SQLite compartilhada, extraída do adapter de memória.
 
 Este documento deve ser atualizado quando a estrutura do repositório mudar, mantendo a distinção entre a implementação atual, as especificações arquiteturais e os planos futuros.

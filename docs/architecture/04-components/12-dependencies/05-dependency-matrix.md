@@ -42,6 +42,8 @@ As linhas representam o componente consumidor; as colunas representam os compone
 
 `AI Engine → IKnowledgeRetriever (contrato) = 🔒` é uma dependência opcional aprovada pela ADR-029, sem coluna própria na matriz. No Core, somente o AI Engine pode consumir essa porta. A implementação do Retriever e o índice pertencem a `infrastructure/knowledge/` e são construídos e injetados pela Composition Root; o AI Engine não conhece filesystem, algoritmo de indexação ou mecanismo de busca. Knowledge não depende de Memory, não constitui Executor nem estratégia selecionável e não altera a seleção do Decision Engine. Os contratos estão implementados em `core/knowledge/`; o Retriever concreto, em `infrastructure/knowledge/`.
 
+`Tool concreta → Repository (contrato) = 🔒` e `Provider concreto → Repository (contrato) = 🔒` são as relações de acesso a dados aprovadas pela ADR-034, sem linha nem coluna próprias na matriz, porque Tools concretas e Providers são implementações externas ao Core. O Repository e seus modelos pertencem a `modules/<domínio>/`. Nenhum componente do Core pode depender deles, e o Tool Engine continua conhecendo somente contratos de Tools. As relações estão detalhadas na seção 5.7 e ainda não foram implementadas.
+
 Na Sprint 5, o Orchestrator passa a depender também do contrato `IMemoryRecorder` para coordenar a gravação do turno após o Response Builder. Essa relação é de contrato e não deve ser confundida com dependência direta de IMemoryProvider: somente `ConversationMemoryRecorder` consome a porta IMemoryProvider. O PipelineStep de recuperação de memória também consome IMemoryProvider por contrato, conforme ADR-019 e ADR-027. Essas portas e implementações concretas são resolvidas na Composition Root; o Orchestrator não conhece Provider, infraestrutura ou política por variante de Result.
 
 O `Executor (contrato)` é utilizado pelo Orchestrator e pelo Decision Engine, e implementado pelas estratégias Rule, Tool, AI, Human Handoff e Business Modules. `HumanHandoff` implementa diretamente esse contrato e produz `Result`. O Decision Engine seleciona Human Handoff por meio do contrato geral `Executor`; o Orchestrator coordena sua execução pelo mesmo contrato. A seleção e a coordenação em tempo de execução não criam dependências diretas do Decision Engine ou do Orchestrator com Human Handoff. Business Modules também implementam diretamente esse contrato e produzem seu próprio `Result`; não há adaptador intermediário nem contrato alternativo presumido.
@@ -147,7 +149,29 @@ Tool Engine e ToolInvocationPort Adapter devem receber a mesma instância de Too
 
 Os contratos de `CapabilityKey` e `CapabilityIntent` devem residir em módulo estável de domínio para que Context não dependa de componentes de Tools. `core/domain` não importa Runner, Registry, Binding ou ToolFlow. `ToolResult` permanece distinto de `Result`; ambos só se encontram no ToolResultConverter do Binding, exceto falhas do Tool Engine detectadas antes de existir ToolResult.
 
-## 5.7 Checklist de Validação
+## 5.7 Dependências do acesso a dados
+
+A ADR-034 estabelece a direção permitida para o acesso a dados de aplicação:
+
+```text
+Tool concreta (infrastructure/tools)     → Repository, modelos e exceção do domínio; contratos de Tools
+Provider concreto (infrastructure/data)  → Repository, modelos e exceção do domínio; tecnologia de persistência
+modules/<domínio>                        → biblioteca padrão e contratos do Core necessários
+Composition Root                         → implementações concretas e contratos que compõe
+```
+
+Não são permitidas as relações:
+
+* Core → `modules/<domínio>`;
+* `modules/<domínio>` → infraestrutura, tecnologia de persistência ou outro domínio;
+* Tool concreta → Provider concreto, conexão ou tecnologia de persistência;
+* Provider concreto → Tools, Memory ou Knowledge.
+
+Data Provider é o papel exercido pelo Provider concreto, não um contrato genérico. Um Business Module que precise de dados depende do Repository de seu próprio domínio, como abstração de infraestrutura já prevista em [suas dependências](06-by-component/09-business-modules.md).
+
+---
+
+## 5.8 Checklist de Validação
 
 Antes de adicionar uma dependência, recomenda-se verificar:
 
@@ -161,7 +185,7 @@ Uma relação não prevista nesta matriz não deve ser considerada permitida at�
 
 ---
 
-# 5.8 Referências
+# 5.9 Referências
 
 * [Princípios Gerais de Dependência](02-dependency-principles.md)
 * [Visão Geral das Dependências](03-dependency-overview.md)
@@ -182,3 +206,4 @@ Uma relação não prevista nesta matriz não deve ser considerada permitida at�
 * [ADR-020 — Retomada de esclarecimentos e pré-validação semântica](../../../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md)
 * [ADR-028 — Contrato e Fronteira da Capacidade Knowledge](../../../adr/ADR-028-knowledge-retrieval-contracts.md)
 * [ADR-029 — Integração de Knowledge no AIEngine](../../../adr/ADR-029-knowledge-integration-in-ai-engine.md)
+* [ADR-034 — Data Access Boundary and Provider Architecture](../../../adr/ADR-034-data-access-boundary-and-provider-architecture.md)

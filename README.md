@@ -89,6 +89,8 @@ Todo o restante da aplicação continua sendo responsabilidade da engenharia de 
 
 ## Tecnologias (planejamento inicial)
 
+Esta lista registra a visão inicial, não decisões aprovadas. A persistência atual usa SQLite, tecnologia também definida para o primeiro Data Provider pela [ADR-034](docs/adr/ADR-034-data-access-boundary-and-provider-architecture.md).
+
 Backend
 
 * Python

@@ -123,6 +123,12 @@ Cada Tool deve possuir responsabilidade única.
 
 Ela existe para executar uma ação específica, não para coordenar processos completos.
 
+## Tools que consultam dados
+
+Uma Tool que consulta dados de aplicação consome o Repository do domínio, recebido por injeção, conforme a [ADR-034](../../adr/ADR-034-data-access-boundary-and-provider-architecture.md). Ela não contém SQL nem conhece o Provider concreto ou a tecnologia de persistência, e não aplica regra de negócio. Quando a operação exigir regra de negócio, a responsabilidade pertence a um Business Module.
+
+O Tool Engine não participa dessa relação: continua conhecendo somente o contrato da Tool.
+
 ---
 
 # 8. Registro de Tools
@@ -315,5 +321,6 @@ O Tool Engine continua implementando o contrato geral `async execute(request, co
 
 - [ADR-010 — Tools como capacidades](../../adr/ADR-010-tools-as-capabilities.md)
 - [ADR-013 — Porta de invocação técnica de Tools](../../adr/ADR-013-tool-invocation-port.md)
+- [ADR-034 — Data Access Boundary and Provider Architecture](../../adr/ADR-034-data-access-boundary-and-provider-architecture.md)
 - [Core Execution Contracts](../09-core-execution-contracts.md)
 - [Tool Result Contract](../10-tool-result-contract.md)
