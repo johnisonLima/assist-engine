@@ -7,17 +7,16 @@
 
 O Assist Engine é um motor reutilizável para construção de assistentes inteligentes, com um Core desacoplado de canais, provedores e domínios. Sua filosofia é que **a IA não é o sistema**: deve ser utilizada quando mecanismos determinísticos não forem suficientes.
 
-O projeto está em estágio inicial de implementação. As Sprints 1 a 5 estão concluídas; a Sprint 6 — RAG está em andamento, com a Parte 1 (contratos Knowledge e papel SYSTEM) e a Parte 2 (ingestão documental e chunking) encerradas e aprovadas, e a Parte 3 (índice e Knowledge Retriever) implementada e aprovada tecnicamente; a Parte 4 (integração ao AI Engine e ao Composition Root) está implementada e validada por testes, aguardando revisão independente e aprovação formal; as Sprints 7 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI, o subsistema de Tools e a memória conversacional. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
+O projeto está em estágio inicial de implementação. As Sprints 1 a 6 estão concluídas; as Sprints 7 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI, o subsistema de Tools, a memória conversacional e a recuperação documental (RAG). As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
 
 ## 2. Estado das Sprints
 
 | Situação | Sprints | Evidência |
 |---|---|---|
-| Concluídas | Sprint 1 — Core; Sprint 2 — Pipeline; Sprint 3 — AI Provider; Sprint 4 — Tool Engine; Sprint 5 — Memory Provider | Registros em [Sprint 1](sprints/sprint-01-core.md), [Sprint 2](sprints/sprint-02-pipeline.md), [Sprint 3](sprints/sprint-03-ai-provider.md), [Sprint 4](sprints/sprint-04-tool-engine.md) e [Sprint 5](sprints/sprint-05-memory-provider.md). |
-| Em andamento | Sprint 6 — RAG | [Consolidação arquitetural](reports/sprint-6/architectural-consolidation.md), [planejamento](sprints/sprint-06-rag.md), [relatório da Parte 1](reports/sprint-6/part-1-implementation-report.md) e [relatório da Parte 2](reports/sprint-6/part-2-implementation-report.md), ambas encerradas e aprovadas; Parte 3 com [formalização arquitetural](reports/sprint-6/part-3-architectural-formalization-report.md) concluída e [implementação](reports/sprint-6/part-3-implementation-report.md) aprovada tecnicamente; Parte 4 com [formalização arquitetural](reports/sprint-6/part-4-architectural-formalization-report.md) concluída e [implementação](reports/sprint-6/part-4-implementation-report.md) aguardando revisão independente e aprovação formal. |
+| Concluídas | Sprint 1 — Core; Sprint 2 — Pipeline; Sprint 3 — AI Provider; Sprint 4 — Tool Engine; Sprint 5 — Memory Provider; Sprint 6 — RAG | Registros em [Sprint 1](sprints/sprint-01-core.md), [Sprint 2](sprints/sprint-02-pipeline.md), [Sprint 3](sprints/sprint-03-ai-provider.md), [Sprint 4](sprints/sprint-04-tool-engine.md), [Sprint 5](sprints/sprint-05-memory-provider.md) e [Sprint 6](sprints/sprint-06-rag.md). |
 | Planejadas | Sprints 7 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
 
-O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final; a Sprint 5, em 2026-12-29, após as seis etapas e a validação final. Entre as capacidades previstas e ainda não entregues estão RAG (somente as Partes 1 a 3 da Sprint 6, com os contratos Knowledge, o papel SYSTEM, a ingestão documental, o índice e o Retriever, estão implementadas; a funcionalidade permanece pendente), Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
+O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final; a Sprint 5, em 2026-12-29, após as seis etapas e a validação final; a Sprint 6, em 2026-12-31, após as quatro partes e o [checklist de encerramento](sprints/sprint-06-rag.md#checklist-de-encerramento). Entre as capacidades previstas e ainda não entregues estão Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
 
 ## 3. Implementação observada
 
@@ -109,10 +108,10 @@ A relação abaixo confere títulos, estados e datas com os arquivos em `docs/ad
 | [ADR-026](adr/ADR-026-executor-selection-contract.md) | Contrato de seleção de Executor | Aceita; 2026-12-25 | Define a chamada síncrona do Orchestrator ao Decision Engine e o retorno de `ExecutorSelection`, com Executor e Context resultante; a evolução documental foi registrada em 2026-12-26. Implementada; a política geral de seleção entre estratégias permanece pendente. |
 | [ADR-027](adr/ADR-027-conversational-memory.md) | Memória Conversacional | Aceita; 2026-12-27 | Define modelos, portas, recuperação, gravação e persistência da memória conversacional; implementados os modelos, os campos do Context, `IMemoryProvider`, os providers InMemory e SQLite, a recuperação, a gravação e o uso do histórico pelo AI Engine. |
 | [ADR-028](adr/ADR-028-knowledge-retrieval-contracts.md) | Contrato e Fronteira da Capacidade Knowledge | Aceita; 2026-12-30 | Define a porta e os modelos mínimos para recuperação de evidências externas, separados da memória. Contratos implementados no Core; porta implementada por `InMemoryKnowledgeRetriever`. |
-| [ADR-029](adr/ADR-029-knowledge-integration-in-ai-engine.md) | Integração de Knowledge no AIEngine | Aceita; 2026-12-30 | Define retrieval sequencial antes da geração, sem alterar Orchestrator, Pipeline ou Decision Engine, com `KnowledgePolicy` e composição explícita. Implementada; revisão independente pendente. |
+| [ADR-029](adr/ADR-029-knowledge-integration-in-ai-engine.md) | Integração de Knowledge no AIEngine | Aceita; 2026-12-30 | Define retrieval sequencial antes da geração, sem alterar Orchestrator, Pipeline ou Decision Engine, com `KnowledgePolicy` e composição explícita. Implementada. |
 | [ADR-030](adr/ADR-030-knowledge-index-lifecycle.md) | Ingestão e Ciclo de Vida do Índice Knowledge | Aceita; 2026-12-30 | Define ingestão TXT/MD, fail-fast, chunking, índice imutável e identidade de snapshot. Ingestão, chunking, índice seleção por orçamento e validação de limites na composição implementados. |
-| [ADR-031](adr/ADR-031-rag-evidence-policy.md) | Política de Evidências e Ausência de Resultados | Aceita; 2026-12-30 | Define os modos STRICT_GROUNDED e CONVERSATIONAL_WITH_NOTICE, a distinção entre ausência e falha, os textos fixos e o formato das fontes. Implementada; revisão independente pendente. |
-| [ADR-032](adr/ADR-032-rag-security-and-traceability.md) | Segurança e Rastreabilidade de Evidências RAG | Aceita; 2026-12-30 | Define tratamento de evidências não confiáveis, fontes e logging seguro. Logs da ingestão, do índice e do Retriever implementados, assim como o escaping e as fontes; revisão independente pendente. |
+| [ADR-031](adr/ADR-031-rag-evidence-policy.md) | Política de Evidências e Ausência de Resultados | Aceita; 2026-12-30 | Define os modos STRICT_GROUNDED e CONVERSATIONAL_WITH_NOTICE, a distinção entre ausência e falha, os textos fixos e o formato das fontes. Implementada. |
+| [ADR-032](adr/ADR-032-rag-security-and-traceability.md) | Segurança e Rastreabilidade de Evidências RAG | Aceita; 2026-12-30 | Define tratamento de evidências não confiáveis, fontes e logging seguro. Logs da ingestão, do índice e do Retriever implementados, assim como o escaping e as fontes. |
 | [ADR-033](adr/ADR-033-textual-retrieval-strategy.md) | Estratégia de Recuperação Textual | Aceita; 2026-12-31 | Define normalização, palavras comuns, correspondência mínima e ordenação da busca. Implementada. |
 
 Os ADRs sem data histórica registrada são identificados como “data não registrada”; nenhuma data foi inferida. O [índice completo de ADRs](adr/README.md) contém a relação atualizada. A relação Business Modules–`Executor` está formalizada na ADR-015; a decisão arquitetural não significa que os módulos ou sua integração já estejam implementados.
@@ -120,6 +119,10 @@ Os ADRs sem data histórica registrada são identificados como “data não regi
 ## 6. Débitos técnicos e pendências conhecidas
 
 Esta seção lista somente o que está aberto. A prioridade alta indica o que precisa ser resolvido antes de produção; as demais não impedem a continuidade do desenvolvimento.
+
+### Identificadas na Sprint 6
+
+Nenhuma pendência nova foi aberta. As limitações aceitas e o efeito da Sprint sobre as pendências anteriores estão no [registro da Sprint 6](sprints/sprint-06-rag.md#limitações-e-pendências).
 
 ### Identificadas na Sprint 5
 
@@ -129,7 +132,7 @@ Cada ID leva ao detalhamento técnico no [registro da Sprint 5](sprints/sprint-0
 |---|---|---|---|---|
 | [S5-01](sprints/sprint-05-memory-provider.md#s5-01) | Alta | Definir como manter o histórico dentro da capacidade do modelo; hoje, uma conversa pode ficar presa em falha. **Exige decisão arquitetural.** | Arquitetura | 5 |
 | [S5-02](sprints/sprint-05-memory-provider.md#s5-02) | Alta | Proteger as conversas armazenadas em texto aberto. **Exige decisão arquitetural.** | Segurança | 5 |
-| [S5-03](sprints/sprint-05-memory-provider.md#s5-03) | Alta | Executar a chamada real à API da OpenAI, inclusive com histórico. | Testes | 3 |
+| [S5-03](sprints/sprint-05-memory-provider.md#s5-03) | Alta | Executar a chamada real à API da OpenAI, inclusive com histórico, SYSTEM e evidências. | Testes | 3 |
 | [S5-04](sprints/sprint-05-memory-provider.md#s5-04) | Média | Definir retenção e exclusão de conversas. **Exige decisão arquitetural.** | Arquitetura | 5 |
 | [S5-05](sprints/sprint-05-memory-provider.md#s5-05) | Média | Evitar a perda de turnos sob muitas gravações simultâneas no SQLite. | Implementação | 5 |
 | [S5-06](sprints/sprint-05-memory-provider.md#s5-06) | Média | Reduzir o atraso da resposta e do cancelamento com o SQLite bloqueado. | Operação | 5 |
@@ -157,7 +160,7 @@ A chamada real à OpenAI (S5-03) depende de credenciais e créditos e é separad
 | Média | Definir a política geral de seleção entre estratégias. | O Decision Engine usa um único Executor de fallback; a ordem de prioridades da ADR-009 não possui critérios de seleção definidos. |
 | Baixa | Definir se etapas de ToolFlow aceitam valores de configuração. | A ADR-010 cita configurações como origem de parâmetros; os contratos aprovados da Sprint 4 preveem somente `FromInput` e `FromStep`. |
 | Média | Definir obrigatoriedade e valor padrão de `Result.data`. | [Core Execution Contracts](architecture/09-core-execution-contracts.md#9-pontos-pendentes-de-definição); o campo não foi declarado no código. |
-| Média | Implementar as capacidades previstas em Sprints futuras conforme planejamento e decisões aplicáveis. | Tools concretas, providers de dados e adapters de canais não estão em `system/src/`; a Parte 4 da Sprint 6, de RAG, aguarda revisão independente. |
+| Média | Implementar as capacidades previstas em Sprints futuras conforme planejamento e decisões aplicáveis. | Tools concretas, providers de dados e adapters de canais não estão em `system/src/`. |
 | Média | Planejar a implementação do Interaction Lifecycle. | ADR-014 está aceita, mas Lifecycle, armazenamento e contratos conceituais não estão implementados. |
 | Média | Avaliar as limitações conhecidas da ingestão documental. | Sem limite de tamanho, conteúdo em memória, suporte somente em Linux e hard links e montagens não detectados; ver o [relatório da Parte 2](reports/sprint-6/part-2-implementation-report.md#7-limitações). |
 | Baixa | Decidir se `Message` e `Response` precisam de cobertura automatizada específica. | Não há testes dedicados em `system/tests/`. |
@@ -166,7 +169,7 @@ Essas pendências registram lacunas entre a arquitetura, o planejamento e a impl
 
 ## 7. Planejamento e próximos marcos
 
-O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): as Sprints 1 a 5 constam como concluídas; a Sprint 6 está em andamento; as Sprints 7 a 15 permanecem planejadas. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
+O planejamento oficial está em [docs/sprints/README.md](sprints/README.md): as Sprints 1 a 6 constam como concluídas; as Sprints 7 a 15 permanecem planejadas. As descrições individuais das Sprints futuras são objetivos planejados, não funcionalidades entregues. Não há datas ou estimativas registradas.
 
 A pergunta **“Sprint 2 — O Pipeline funciona?”** foi retomada, com [evolução registrada em 2026-12-25](sprints/sprint-02-pipeline.md#evolução-posterior--2026-12-25): o Pipeline foi integrado ao Orchestrator e o contrato do ResponseBuilder foi alinhado à ADR-023. O estado histórico da Sprint 2 permanece inalterado.
 

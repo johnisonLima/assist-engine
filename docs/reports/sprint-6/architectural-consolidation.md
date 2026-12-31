@@ -263,3 +263,5 @@ A arquitetura foi submetida a duas revisões independentes documentadas nos rela
 ## 20. Limites desta consolidação
 
 Este documento não afirma que RAG já esteja implementado. As decisões aqui descritas orientam a documentação normativa e o planejamento da implementação. A Sprint só será concluída após implementação, testes, revisão independente e checklist final.
+
+O parágrafo anterior descreve o momento da consolidação. A implementação posterior e a conclusão da Sprint, em 2026-12-31, estão no [registro da Sprint 6](../../sprints/sprint-06-rag.md#encerramento).

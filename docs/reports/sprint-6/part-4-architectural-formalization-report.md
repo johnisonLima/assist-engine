@@ -169,3 +169,5 @@ A revisão concluiu que a regra de UTF-8 deve permanecer no AIEngine e que nenhu
 | O2 | ADR-032 | Alcance da garantia de UTF-8 |
 
 Os ajustes foram aplicados pelo mesmo agente e aguardam conferência do responsável. A aprovação definitiva da formalização e a autorização para implementar dependem de decisão explícita e não foram dadas. A implementação da Parte 4 não foi iniciada.
+
+O parágrafo anterior descreve a situação ao final dos ajustes. Depois dela, os ajustes foram publicados no commit `5db87fe`, e o responsável autorizou a implementação, registrada no [relatório da implementação](part-4-implementation-report.md).

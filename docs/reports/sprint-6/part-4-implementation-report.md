@@ -2,8 +2,8 @@
 
 **Escopo:** integração de Knowledge ao AI Engine e ao Composition Root  
 **Data:** 2026-12-31  
-**Branch:** `feature/rag`, sobre o commit `ff0938d`; alterações sem commit  
-**Situação:** implementada e validada por testes; aguardando revisão independente e aprovação formal
+**Branch:** `feature/rag`; implementação no commit `cb46681`, sobre `ff0938d`  
+**Situação:** encerrada e aprovada em 2026-12-31, após parecer técnico independente favorável, conforme informado pelo responsável pelo projeto, e o [checklist de encerramento da Sprint](../../sprints/sprint-06-rag.md#checklist-de-encerramento)
 
 ## 1. Objetivo e escopo
 
@@ -63,7 +63,6 @@ O Core não importa infraestrutura, SDK nem Composition Root. No Core, somente `
 
 ## 7. Limitações e pendências
 
-- **Revisão:** independente e aprovação formal pendentes.
 - **Chamada real:** o fluxo com SYSTEM e evidências não foi exercitado com a API da OpenAI ([S5-03](../../sprints/sprint-05-memory-provider.md#s5-03)).
 - **Capacidade do modelo:** as evidências aumentam a requisição, e não há verificação do total enviado ([S5-01](../../sprints/sprint-05-memory-provider.md#s5-01)).
 - **Fontes no histórico:** listas gravadas na memória voltam ao modelo sem escaping. É o risco residual aceito na ADR-032.
@@ -73,4 +72,14 @@ O Core não importa infraestrutura, SDK nem Composition Root. No Core, somente `
 
 ## 8. Estado do Git
 
-Alterações somente no working tree, sobre `ff0938d344a345433da868e93faa4f05b11d4867`. Nenhum commit ou push foi feito.
+### 8.1. Ao final da implementação
+
+Alterações somente no working tree, sobre `ff0938d344a345433da868e93faa4f05b11d4867`. O agente não fez commit nem push.
+
+### 8.2. Publicação
+
+Verificado em 2026-12-31, antes das alterações documentais do encerramento:
+
+- **Commit:** `cb46681043fcfdc9eac03b72e7a7c999f3af20af`, feito pelo responsável pelo repositório, com 21 arquivos: os sete de código e testes da seção 2, este relatório e 13 documentos.
+- **Branch remota:** `origin/feature/rag`, consultada diretamente no GitHub, apontava para o mesmo commit.
+- **Working tree:** limpo.

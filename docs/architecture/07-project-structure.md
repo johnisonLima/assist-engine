@@ -245,7 +245,7 @@ Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um tra
 
 A árvore `docs/` contém especificações arquiteturais, ADRs, o estado do projeto e os registros das Sprints. Esses documentos descrevem tanto a arquitetura aprovada e as capacidades planejadas quanto a implementação atual. Sua existência não significa que todos os componentes descritos já possuam código-fonte em `system/src/`.
 
-Em particular, os documentos de arquitetura abrangem componentes e contratos ainda não implementados, incluindo Rule Engine, Tools concretas, adaptadores de canal, Business Modules e o ciclo de vida da interação. No caso de RAG, os contratos de Knowledge, o papel SYSTEM do provider, a ingestão documental, o índice, o Retriever e a integração com o `AIEngine` estão implementados; a integração aguarda revisão independente e aprovação formal.
+Em particular, os documentos de arquitetura abrangem componentes e contratos ainda não implementados, incluindo Rule Engine, Tools concretas, adaptadores de canal, Business Modules e o ciclo de vida da interação. No caso de RAG, os contratos de Knowledge, o papel SYSTEM do provider, a ingestão documental, o índice, o Retriever e a integração com o `AIEngine` estão implementados.
 
 ## Fluxos Atuais
 
@@ -265,6 +265,6 @@ Quando o Executor selecionado é `AIEngine`, ele aguarda `IAIProvider`, implemen
 
 ## Trabalho Planejado
 
-O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 5 estão registradas como concluídas; a Sprint 6 está em andamento, com as Partes 1 e 2 concluídas, a Parte 3 implementada e aprovada tecnicamente, e a Parte 4 implementada, aguardando revisão independente e aprovação formal. As Sprints 7 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
+O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 6 estão registradas como concluídas. As Sprints 7 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
 
 Este documento deve ser atualizado quando a estrutura do repositório mudar, mantendo a distinção entre a implementação atual, as especificações arquiteturais e os planos futuros.

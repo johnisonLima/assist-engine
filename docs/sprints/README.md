@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 5 estão concluídas. A Sprint 6 — RAG está em andamento: a Parte 1, com os contratos Knowledge e o papel SYSTEM, e a Parte 2, com a ingestão documental e o chunking, estão encerradas e aprovadas; a Parte 3, com o índice e o Knowledge Retriever, está implementada e aprovada tecnicamente; a Parte 4, de integração ao AI Engine, está implementada e validada por testes, aguardando revisão independente e aprovação formal; por isso, o RAG ainda não é considerado uma funcionalidade entregue. As Sprints 7 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 6 estão concluídas. As Sprints 7 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -77,12 +77,12 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 6 — RAG
 
-- **Estado:** Em andamento; Parte 1 (contratos Knowledge e papel SYSTEM) e Parte 2 (ingestão documental e chunking) encerradas e aprovadas; Parte 3 (índice e Knowledge Retriever) implementada e aprovada tecnicamente; Parte 4 (integração ao AI Engine) implementada, aguardando revisão independente e aprovação formal
+- **Estado:** Concluída
 - **Pergunta:** O Assist Engine consegue responder utilizando conhecimento externo?
 - **Missões:** Contratos Knowledge; evolução do contrato AI Provider com SYSTEM; ingestão TXT/MD; chunking e índice textual determinístico; Retriever assíncrono; integração sequencial no AIEngine; política de ausência de evidências; segurança, fontes, composição e testes.
 - **Entrega esperada:** Primeira resposta utilizando evidências de documentos externos, com origem rastreável e comportamento explícito quando não houver correspondência.
 - **Consolidação:** [Consolidação Arquitetural — Sprint 6](../reports/sprint-6/architectural-consolidation.md).
-- **Registro e critérios:** [Sprint 6 — RAG](sprint-06-rag.md).
+- **Registro:** [Sprint 6 — RAG](sprint-06-rag.md), com as quatro partes, a validação, o checklist e as pendências.
 - **ADRs:** [ADR-021](../adr/ADR-021-ai-provider-contract-ownership.md) (evolução SYSTEM), [ADR-028](../adr/ADR-028-knowledge-retrieval-contracts.md), [ADR-029](../adr/ADR-029-knowledge-integration-in-ai-engine.md), [ADR-030](../adr/ADR-030-knowledge-index-lifecycle.md), [ADR-031](../adr/ADR-031-rag-evidence-policy.md), [ADR-032](../adr/ADR-032-rag-security-and-traceability.md) e [ADR-033](../adr/ADR-033-textual-retrieval-strategy.md).
 
 ## Fase 5 — Providers

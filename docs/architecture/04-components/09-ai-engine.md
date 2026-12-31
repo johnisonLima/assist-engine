@@ -32,7 +32,7 @@ O AI Engine representa a capacidade de processamento de linguagem natural da arq
 | Aspecto | Situação |
 |---|---|
 | Arquitetura aprovada | O AI Engine recebe `IKnowledgeRetriever` e `KnowledgePolicy`, sempre juntos, ou nenhum dos dois. `KnowledgePolicy` contém `KnowledgeMode` e os limites de recuperação e de fontes. Quando habilitado, faz a recuperação antes da geração, de forma sequencial. O comportamento está definido pela [ADR-029](../../adr/ADR-029-knowledge-integration-in-ai-engine.md). |
-| Implementação atual | Integração implementada na Parte 4 da Sprint 6, pendente de revisão independente e aprovação formal. `KnowledgePolicy` e `KnowledgeMode` estão em `core/ai/knowledge_policy.py`; os textos fixos, o bloco de evidências e a seção de fontes, em `core/ai/knowledge_grounding.py`. O Composition Root injeta as duas dependências; sem elas, Knowledge fica desabilitado. |
+| Implementação atual | Integração implementada na Parte 4 da Sprint 6. `KnowledgePolicy` e `KnowledgeMode` estão em `core/ai/knowledge_policy.py`; os textos fixos, o bloco de evidências e a seção de fontes, em `core/ai/knowledge_grounding.py`. O Composition Root injeta as duas dependências; sem elas, Knowledge fica desabilitado. |
 
 "Com Knowledge" indica que as duas dependências foram fornecidas; "sem Knowledge", que nenhuma delas foi.
 
