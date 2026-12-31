@@ -3,7 +3,7 @@
 **Escopo:** registro documental das decisões de integração de Knowledge ao AIEngine  
 **Data:** 2026-12-31  
 **Branch:** `feature/rag`; formalização original sobre o commit `193f978`, correções posteriores sobre `6549598` e `1484b80` (seção 9)  
-**Situação:** formalização concluída; revisão independente realizada, com parecer APROVADA COM AJUSTES; os cinco ajustes documentais identificados foram aplicados e aguardam conferência, da qual depende a aprovação definitiva; implementação não iniciada
+**Situação:** formalização concluída; revisão independente realizada, com parecer APROVADA COM AJUSTES; os cinco ajustes documentais identificados foram aplicados e aguardam conferência, da qual depende a aprovação definitiva; implementação não iniciada (situação ao final desta etapa; a implementação posterior está no [relatório da implementação](part-4-implementation-report.md))
 
 ## 1. Contexto e objetivo
 

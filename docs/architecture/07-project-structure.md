@@ -46,6 +46,8 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │       │   ├── ai_engine.py
     │       │   ├── ai_provider.py
     │       │   ├── exceptions.py
+    │       │   ├── knowledge_grounding.py
+    │       │   ├── knowledge_policy.py
     │       │   └── logging.py
     │       ├── application/
     │       │   ├── __init__.py
@@ -182,11 +184,14 @@ Não há Tools concretas em `system/src/`; a suíte de testes fornece suas próp
 
 ### `system/src/core/ai/`
 
-Contém a porta `IAIProvider`, com sua requisição, resposta, enums e exceções, e o `AIEngine`, Executor assíncrono que depende somente dessa porta e envia o histórico transportado por `Context`, seguido da mensagem atual.
+Contém a porta `IAIProvider`, com sua requisição, resposta, enums e exceções, e o `AIEngine`, Executor assíncrono que envia por ela o histórico transportado por `Context`, seguido da mensagem atual. Com Knowledge habilitado, o `AIEngine` também depende da porta `IKnowledgeRetriever`:
+
+* `knowledge_policy.py` define `KnowledgePolicy` e `KnowledgeMode`.
+* `knowledge_grounding.py` contém os textos fixos, o bloco de evidências e a seção de fontes.
 
 ### `system/src/core/knowledge/`
 
-Contém a porta assíncrona e somente de leitura `IKnowledgeRetriever`, seus modelos imutáveis `KnowledgeEvidence`, `KnowledgeRetrievalRequest` e `KnowledgeRetrievalResult`, e `KnowledgeRetrievalError`, conforme a [ADR-028](../adr/ADR-028-knowledge-retrieval-contracts.md). O pacote não importa nenhuma outra camada do Core. O Retriever concreto está em `infrastructure/knowledge/`; ainda não há componente que consuma essa porta.
+Contém a porta assíncrona e somente de leitura `IKnowledgeRetriever`, seus modelos imutáveis `KnowledgeEvidence`, `KnowledgeRetrievalRequest` e `KnowledgeRetrievalResult`, e `KnowledgeRetrievalError`, conforme a [ADR-028](../adr/ADR-028-knowledge-retrieval-contracts.md). O pacote não importa nenhuma outra camada do Core. O Retriever concreto está em `infrastructure/knowledge/`, e o `AIEngine` consome essa porta.
 
 ### `system/src/core/memory/`
 
@@ -198,7 +203,7 @@ Contém `OpenAIProvider`, o Adapter que implementa `IAIProvider` com o SDK assí
 
 ### `system/src/infrastructure/knowledge/`
 
-Contém a ingestão de documentos locais TXT e Markdown, o índice em memória e o Retriever textual, conforme a [ADR-030](../adr/ADR-030-knowledge-index-lifecycle.md) e a [ADR-033](../adr/ADR-033-textual-retrieval-strategy.md). Depende apenas da biblioteca padrão e de `core/knowledge/`; ainda não está ligado ao Composition Root nem ao AI Engine:
+Contém a ingestão de documentos locais TXT e Markdown, o índice em memória e o Retriever textual, conforme a [ADR-030](../adr/ADR-030-knowledge-index-lifecycle.md) e a [ADR-033](../adr/ADR-033-textual-retrieval-strategy.md). Depende apenas da biblioteca padrão e de `core/knowledge/`. É montado pelo Composition Root:
 
 * `document_loader.py` lê e normaliza todos os documentos abaixo da raiz configurada, sem seguir links simbólicos. É compatível somente com Linux e recusa a execução em outros sistemas.
 * `chunking.py` divide o texto de forma determinística, com tamanho e sobreposição limitados.
@@ -214,7 +219,7 @@ Contém `InMemoryMemoryProvider` e `SQLiteMemoryProvider`, os Adapters que imple
 
 ### `system/src/composition_root.py`
 
-Lê a configuração do provider e injeta o Adapter no `AIEngine`. `compose_tools` compõe o subsistema Tools sobre um único `ToolRunner` e rejeita Tools ou capacidades duplicadas, bem como alvos que façam referência a Tools não registradas. `compose_application` conecta esse subsistema, os reconhecedores e um Executor alternativo ao Decision Engine e ao `Orchestrator`. `compose_sqlite_memory` lê o caminho do banco de dados e o limite do histórico; quando a memória é fornecida, o Pipeline inclui `MemoryRetrievalStep` e o `Orchestrator` recebe `ConversationMemoryRecorder`, ambos usando o mesmo provider. Caso contrário, o Pipeline não possui etapas e nada é registrado.
+Lê a configuração do provider e injeta o Adapter no `AIEngine`. `compose_knowledge` lê a configuração de Knowledge, ingere os documentos, constrói o índice e retorna o Retriever e a `KnowledgePolicy`, que `compose_ai_engine` repassa ao `AIEngine`; sem eles, Knowledge fica desabilitado. `compose_tools` compõe o subsistema Tools sobre um único `ToolRunner` e rejeita Tools ou capacidades duplicadas, bem como alvos que façam referência a Tools não registradas. `compose_application` conecta esse subsistema, os reconhecedores e um Executor alternativo ao Decision Engine e ao `Orchestrator`. `compose_sqlite_memory` lê o caminho do banco de dados e o limite do histórico; quando a memória é fornecida, o Pipeline inclui `MemoryRetrievalStep` e o `Orchestrator` recebe `ConversationMemoryRecorder`, ambos usando o mesmo provider. Caso contrário, o Pipeline não possui etapas e nada é registrado.
 
 ### `system/src/core/pipeline/`
 
@@ -230,7 +235,7 @@ O Orchestrator coordena esses componentes, conforme registrado na [ADR-022](../a
 
 ### `system/tests/`
 
-Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um transporte HTTP simulado, a ingestão e a divisão de documentos em trechos, o índice e o Retriever textual, o fluxo integrado da ingestão à recuperação, os Memory Providers sob uma suíte compartilhada de comportamento, o fluxo integrado de IA com um seletor de Executor substituto, o fluxo integrado de recuperação e gravação de memória, o fluxo completo de conversa com `AIEngine` sobre um AI Provider simulado e o fluxo integrado de Tools com o Decision Engine real. Um teste opcional chama a API real da OpenAI.
+Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um transporte HTTP simulado, a ingestão e a divisão de documentos em trechos, o índice e o Retriever textual, o fluxo integrado da ingestão à recuperação, o AI Engine com Knowledge e a conversa completa sobre documentos reais com AI Provider simulado, os Memory Providers sob uma suíte compartilhada de comportamento, o fluxo integrado de IA com um seletor de Executor substituto, o fluxo integrado de recuperação e gravação de memória, o fluxo completo de conversa com `AIEngine` sobre um AI Provider simulado e o fluxo integrado de Tools com o Decision Engine real. Um teste opcional chama a API real da OpenAI.
 
 ### `system/pyproject.toml` e `system/src/main.py`
 
@@ -240,7 +245,7 @@ Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um tra
 
 A árvore `docs/` contém especificações arquiteturais, ADRs, o estado do projeto e os registros das Sprints. Esses documentos descrevem tanto a arquitetura aprovada e as capacidades planejadas quanto a implementação atual. Sua existência não significa que todos os componentes descritos já possuam código-fonte em `system/src/`.
 
-Em particular, os documentos de arquitetura abrangem componentes e contratos ainda não implementados, incluindo Rule Engine, Tools concretas, adaptadores de canal, Business Modules e o ciclo de vida da interação. No caso de RAG, somente os contratos de Knowledge, o papel SYSTEM do provider, a ingestão documental, o índice e o Retriever estão implementados; a integração com `AIEngine` foi aprovada nas ADRs 029, 031 e 032, mas ainda não foi implementada.
+Em particular, os documentos de arquitetura abrangem componentes e contratos ainda não implementados, incluindo Rule Engine, Tools concretas, adaptadores de canal, Business Modules e o ciclo de vida da interação. No caso de RAG, os contratos de Knowledge, o papel SYSTEM do provider, a ingestão documental, o índice, o Retriever e a integração com o `AIEngine` estão implementados; a integração aguarda revisão independente e aprovação formal.
 
 ## Fluxos Atuais
 
@@ -260,6 +265,6 @@ Quando o Executor selecionado é `AIEngine`, ele aguarda `IAIProvider`, implemen
 
 ## Trabalho Planejado
 
-O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 5 estão registradas como concluídas; a Sprint 6 está em andamento, com as Partes 1 e 2 concluídas, a Parte 3 implementada e aprovada tecnicamente, e a Parte 4 formalizada, com implementação não iniciada. As Sprints 7 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
+O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 5 estão registradas como concluídas; a Sprint 6 está em andamento, com as Partes 1 e 2 concluídas, a Parte 3 implementada e aprovada tecnicamente, e a Parte 4 implementada, aguardando revisão independente e aprovação formal. As Sprints 7 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
 
 Este documento deve ser atualizado quando a estrutura do repositório mudar, mantendo a distinção entre a implementação atual, as especificações arquiteturais e os planos futuros.

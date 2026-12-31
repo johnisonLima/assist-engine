@@ -286,7 +286,7 @@ São proibidas as seguintes relações:
 - Orchestrator, Pipeline e Decision Engine → implementação concreta de Knowledge;
 - evidências documentais externas em mensagem SYSTEM.
 
-No Core, somente o AIEngine poderá depender de `IKnowledgeRetriever` e dos demais contratos Knowledge, conforme a [ADR-029](../../../adr/ADR-029-knowledge-integration-in-ai-engine.md). A infraestrutura implementa o contrato, e a Composition Root injetará a implementação. Essa integração ainda está pendente. A recuperação documental não transforma Knowledge em Executor nem em etapa de Memory.
+No Core, somente o AIEngine pode depender de `IKnowledgeRetriever` e dos demais contratos Knowledge, conforme a [ADR-029](../../../adr/ADR-029-knowledge-integration-in-ai-engine.md). A infraestrutura implementa o contrato, e a Composition Root injeta a implementação. A recuperação documental não transforma Knowledge em Executor nem em etapa de Memory.
 
 ---
 
