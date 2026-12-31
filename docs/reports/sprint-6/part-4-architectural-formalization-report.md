@@ -3,7 +3,7 @@
 **Escopo:** registro documental das decisões de integração de Knowledge ao AIEngine  
 **Data:** 2026-12-31  
 **Branch:** `feature/rag`, com base no commit `654959890559e984fe37252c983ea5830f9099ca`  
-**Situação:** revisão independente concluída; correções documentais aprovadas em execução; implementação não iniciada
+**Situação:** revisão independente concluída; correções documentais aplicadas e conferidas; implementação não iniciada
 
 ## 1. Contexto e objetivo
 
