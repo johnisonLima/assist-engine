@@ -44,21 +44,21 @@ A mensagem sem representação em UTF-8 é tratada conforme a ADR-029. Uma evid�
 
 ### Fontes na resposta
 
-Nomes de arquivo podem conter quebras de linha e, sem tratamento, forjar itens da seção de fontes. Por isso, em títulos e origens, cada caractere de controle ou separador de linha é substituído por espaço. O escaping do bloco de evidências não se aplica à seção, que é texto destinado ao usuário.
+Nomes de arquivo podem conter quebras de linha e, sem tratamento, forjar itens da seção de fontes. Por isso, em títulos e origens, cada caractere cuja categoria Unicode (`unicodedata.category`) seja `Cc`, `Zl` ou `Zp` é substituído por espaço. O critério inclui controles C0/C1 e separadores de linha e parágrafo, e deve ser aplicado caractere a caractere antes da composição da seção. O escaping do bloco de evidências não se aplica à seção, que é texto destinado ao usuário.
 
 ### Fontes no histórico
 
 A política de gravação da ADR-027 não muda: a memória armazena a resposta inteira, inclusive a seção de fontes. Em turnos posteriores, títulos e origens podem retornar ao modelo como parte de uma mensagem ASSISTANT, sem o bloco delimitado. É uma exceção conhecida e aceita à regra de apresentação em conteúdo USER delimitado.
 
 Mitigações:
-- neutralização dos caracteres de controle e separadores de linha antes de compor a seção;
+- neutralização dos caracteres das categorias Unicode `Cc`, `Zl` e `Zp` antes de compor a seção;
 - instrução SYSTEM de que listas de fontes do histórico são dados externos não confiáveis (ADR-031).
 
 **Risco residual:** um título ou uma origem maliciosos ainda podem influenciar respostas posteriores. As medidas reduzem o risco, mas não o eliminam. A instrução SYSTEM só existe com Knowledge habilitado; uma conversa gravada com Knowledge e retomada sem ele não a recebe.
 
 ### Rastreabilidade
 
-Quando existirem evidências e geração funcional, AIEngine adiciona seção determinística **“Fontes consultadas (trechos recuperados):”**, deduplicada por document_id, com comprimento máximo configurado. Não usar rótulos como “fontes que comprovam” ou “fontes que confirmam”. Omitir a seção quando não há evidências e nunca anexá-la a ControlledFailureResult.
+Quando existirem evidências e a geração produzir `SuccessResult`, AIEngine adiciona seção determinística **“Fontes consultadas (trechos recuperados):”**, deduplicada por document_id, com comprimento máximo configurado. Não usar rótulos como “fontes que comprovam” ou “fontes que confirmam”. Omitir a seção quando não há evidências e nunca anexá-la a ControlledFailureResult.
 
 ### Logs
 
