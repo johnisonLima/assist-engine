@@ -1,22 +1,23 @@
 # Estado do Projeto — Assist Engine
 
-**Última atualização:** 2026-12-29
+**Última atualização:** 2026-12-30
 **Escopo:** resumo do estado verificável no repositório nesta data. Para decisões e contratos completos, consulte as ADRs e a documentação arquitetural.
 
 ## 1. Visão geral
 
 O Assist Engine é um motor reutilizável para construção de assistentes inteligentes, com um Core desacoplado de canais, provedores e domínios. Sua filosofia é que **a IA não é o sistema**: deve ser utilizada quando mecanismos determinísticos não forem suficientes.
 
-O projeto está em estágio inicial de implementação. As Sprints 1 a 5 estão concluídas, e as Sprints 6 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI, o subsistema de Tools e a memória conversacional. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
+O projeto está em estágio inicial de implementação. As Sprints 1 a 5 estão concluídas; a Sprint 6 — RAG está em preparação documental, sem implementação; as Sprints 7 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI, o subsistema de Tools e a memória conversacional. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
 
 ## 2. Estado das Sprints
 
 | Situação | Sprints | Evidência |
 |---|---|---|
 | Concluídas | Sprint 1 — Core; Sprint 2 — Pipeline; Sprint 3 — AI Provider; Sprint 4 — Tool Engine; Sprint 5 — Memory Provider | Registros em [Sprint 1](sprints/sprint-01-core.md), [Sprint 2](sprints/sprint-02-pipeline.md), [Sprint 3](sprints/sprint-03-ai-provider.md), [Sprint 4](sprints/sprint-04-tool-engine.md) e [Sprint 5](sprints/sprint-05-memory-provider.md). |
-| Planejadas | Sprints 6 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
+| Em preparação documental | Sprint 6 — RAG | [Consolidação arquitetural](reports/sprint-6/architectural-consolidation.md) e [planejamento](sprints/sprint-06-rag.md); implementação ainda não iniciada. |
+| Planejadas | Sprints 7 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
 
-O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final; a Sprint 5, em 2026-12-29, após as seis etapas e a validação final. Entre as capacidades previstas e ainda não entregues estão RAG, Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
+O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final; a Sprint 5, em 2026-12-29, após as seis etapas e a validação final. Entre as capacidades previstas e ainda não entregues estão RAG (documentação arquitetural consolidada; implementação pendente), Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
 
 ## 3. Implementação observada
 
@@ -43,6 +44,7 @@ Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/test
 | `ToolEngine` | Implementado, sem Tools concretas | Executor assíncrono que executa a Tool ou o ToolFlow da capacidade e devolve `Result` (ADR-010). |
 | `Orchestrator` | Implementado para a execução inicial | `async process(request, conversation_id=None)` coordena ContextBuilder, Pipeline (com `await`), seleção do Executor, execução com `await`, ResponseBuilder e, quando há identidade e memória configurada, a gravação por `IMemoryRecorder`. Em `MemoryProviderError`, registra a falha e entrega a Response. A gravação é aguardada antes da entrega: com o banco SQLite bloqueado, pode atrasá-la em até cerca de 5 s por comando que espere o bloqueio. A retomada de esclarecimento não está implementada. |
 | Contratos do AI Provider | Implementados | `IAIProvider`, request, response, enums e exceções em `core/ai/`, conforme [AI Provider Contracts](architecture/11-ai-provider-contracts.md). |
+| `IKnowledgeRetriever` e contratos Knowledge | Documentação aprovada; não implementados | A fronteira, os modelos e a política arquitetural da Sprint 6 estão registrados nas ADRs 028–032; não há implementação em `system/src/`. |
 | `AIEngine` | Implementado | Executor assíncrono que projeta `Context.memory_entries`, seguido de `Request.message`, nas mensagens do provider e converte a resposta ou falha conhecida em `Result` (ADR-025). |
 | `OpenAIProvider` | Implementado | Adapter em `infrastructure/ai/`, com o SDK oficial assíncrono e a API Chat Completions. A chamada real é uma validação externa pendente (seção 6). |
 | `composition_root.py` | Implementado | Lê a configuração e injeta o Adapter no AI Engine; compõe o subsistema de Tools sobre um único ToolRunner, recusando configurações inválidas; conecta Decision Engine e Orchestrator em `compose_application`; e, quando a memória é fornecida, inclui o `MemoryRetrievalStep` no Pipeline e o `ConversationMemoryRecorder` no Orchestrator, sobre o mesmo provider. `compose_sqlite_memory` lê o caminho do banco e o limite de histórico, ambos obrigatórios. |
@@ -96,6 +98,11 @@ A relação abaixo confere títulos, estados e datas com os arquivos em `docs/ad
 | [ADR-025](adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Interpretação de respostas e falhas do AI Provider | Aceita; 2026-12-25 | Define a conversão de AIProviderResponse para Result pelo AI Engine e a normalização de falhas conhecidas; implementada. |
 | [ADR-026](adr/ADR-026-executor-selection-contract.md) | Contrato de seleção de Executor | Aceita; 2026-12-25 | Define a chamada síncrona do Orchestrator ao Decision Engine e o retorno de `ExecutorSelection`, com Executor e Context resultante; a evolução documental foi registrada em 2026-12-26. Implementada; a política geral de seleção entre estratégias permanece pendente. |
 | [ADR-027](adr/ADR-027-conversational-memory.md) | Memória Conversacional | Aceita; 2026-12-27 | Define modelos, portas, recuperação, gravação e persistência da memória conversacional; implementados os modelos, os campos do Context, `IMemoryProvider`, os providers InMemory e SQLite, a recuperação, a gravação e o uso do histórico pelo AI Engine. |
+| [ADR-028](adr/ADR-028-knowledge-retrieval-contracts.md) | Contrato e Fronteira da Capacidade Knowledge | Aceita; 2026-12-30 | Define a porta e os modelos mínimos para recuperação de evidências externas, separados da memória. Documentação aprovada; implementação pendente. |
+| [ADR-029](adr/ADR-029-knowledge-integration-in-ai-engine.md) | Integração de Knowledge no AIEngine | Aceita; 2026-12-30 | Define retrieval sequencial antes da geração, sem alterar Orchestrator, Pipeline ou Decision Engine. Documentação aprovada; implementação pendente. |
+| [ADR-030](adr/ADR-030-knowledge-index-lifecycle.md) | Ingestão e Ciclo de Vida do Índice Knowledge | Aceita; 2026-12-30 | Define ingestão TXT/MD, fail-fast, índice imutável e identidade de snapshot. Documentação aprovada; implementação pendente. |
+| [ADR-031](adr/ADR-031-rag-evidence-policy.md) | Política de Evidências e Ausência de Resultados | Aceita; 2026-12-30 | Define os modos STRICT_GROUNDED e CONVERSATIONAL_WITH_NOTICE e a distinção entre ausência e falha. Documentação aprovada; implementação pendente. |
+| [ADR-032](adr/ADR-032-rag-security-and-traceability.md) | Segurança e Rastreabilidade de Evidências RAG | Aceita; 2026-12-30 | Define tratamento de evidências não confiáveis, fontes e logging seguro. Documentação aprovada; implementação pendente. |
 
 Os ADRs sem data histórica registrada são identificados como “data não registrada”; nenhuma data foi inferida. O [índice completo de ADRs](adr/README.md) contém a relação atualizada. A relação Business Modules–`Executor` está formalizada na ADR-015; a decisão arquitetural não significa que os módulos ou sua integração já estejam implementados.
 
