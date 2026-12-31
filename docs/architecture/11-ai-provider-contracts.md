@@ -3,7 +3,7 @@
 **Status:** Contratos aprovados para a primeira implementação textual; implementados em `system/src/core/ai/`
 **Escopo:** fronteira agnóstica a providers do `IAIProvider` no Core
 
-Este é o documento normativo para `AIProviderRequest`, `AIProviderResponse` e as exceções da fronteira `IAIProvider`. A propriedade dos contratos foi estabelecida pela [ADR-021](../adr/ADR-021-ai-provider-contract-ownership.md). A evolução que acrescenta o papel SYSTEM foi aprovada no escopo documental da Sprint 6 e registrada nesta versão do contrato, preservando a autoria da fronteira definida pela ADR-021. A interpretação de resposta e conversão para `Result` são responsabilidades do AI Engine, conforme [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md).
+Este é o documento normativo para `AIProviderRequest`, `AIProviderResponse` e as exceções da fronteira `IAIProvider`. A propriedade dos contratos foi estabelecida pela [ADR-021](../adr/ADR-021-ai-provider-contract-ownership.md). A evolução que acrescenta o papel SYSTEM foi aprovada no escopo documental da Sprint 6, registrada nesta versão do contrato e implementada no Core e no `OpenAIProvider`, preservando a autoria da fronteira definida pela ADR-021. A interpretação de resposta e conversão para `Result` são responsabilidades do AI Engine, conforme [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md).
 
 ## 1. Assinatura e fronteira
 

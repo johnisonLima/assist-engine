@@ -77,7 +77,7 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 6 — RAG
 
-- **Estado:** Preparação documental concluída; implementação pendente
+- **Estado:** Em andamento; Parte 1 (contratos) implementada, aguardando revisão arquitetural
 - **Pergunta:** O Assist Engine consegue responder utilizando conhecimento externo?
 - **Missões:** Contratos Knowledge; evolução do contrato AI Provider com SYSTEM; ingestão TXT/MD; chunking e índice textual determinístico; Retriever assíncrono; integração sequencial no AIEngine; política de ausência de evidências; segurança, fontes, composição e testes.
 - **Entrega esperada:** Primeira resposta utilizando evidências de documentos externos, com origem rastreável e comportamento explícito quando não houver correspondência.

@@ -1,7 +1,7 @@
 # Sprint 6 — RAG
 
 - **Fase:** 4 — Conhecimento
-- **Estado:** Planejada
+- **Estado:** Em andamento
 - **Pergunta orientadora:** O Assist Engine consegue responder utilizando conhecimento externo?
 - **Objetivo:** Introduzir recuperação determinística de documentos externos e disponibilizar evidências rastreáveis ao AI Engine para fundamentar respostas, sem misturar Knowledge à memória conversacional nem acoplar o Core à infraestrutura documental.
 
@@ -70,4 +70,10 @@ Primeira resposta funcional que utiliza evidências recuperadas de documentos TX
 
 ## Registro de execução
 
-As etapas, resultados reais, testes, revisões, pendências e checklist de encerramento serão registrados aqui durante a implementação. O estado Planejada não significa que RAG esteja implementado.
+As etapas, resultados reais, testes, revisões, pendências e checklist de encerramento serão registrados aqui durante a implementação. O estado Em andamento não significa que RAG esteja implementado.
+
+| Parte | Missões | Estado | Registro |
+|---|---|---|---|
+| 1 — Contratos Knowledge e papel SYSTEM | 1 e 2 | Implementada; aguarda revisão arquitetural independente | [Relatório da Parte 1](../reports/sprint-6/part-1-implementation-report.md) |
+
+As missões 3 a 9 não foram iniciadas. Os critérios de aceitação permanecem desmarcados até a revisão.

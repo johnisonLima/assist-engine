@@ -1,4 +1,5 @@
 import ast
+import sys
 from pathlib import Path
 
 import core
@@ -56,3 +57,42 @@ def test_only_memory_components_know_the_memory_provider():
                 importers.add(path.relative_to(CORE_ROOT).parts[0])
 
     assert importers == {"memory"}
+
+
+def test_knowledge_contracts_do_not_import_other_core_layers():
+    imported: set[str] = set()
+
+    for path in (CORE_ROOT / "knowledge").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                # Um import relativo não teria o caminho completo verificado.
+                assert node.level == 0
+                imported.add(node.module)
+
+    assert imported
+    # Sem dependência de outra camada, também não há como formar um ciclo.
+    assert all(
+        name.startswith("core.knowledge.")
+        or name.split(".")[0] in sys.stdlib_module_names
+        for name in imported
+    )
+
+
+def test_only_the_ai_layer_may_know_the_knowledge_contracts():
+    importers = set()
+
+    for path in CORE_ROOT.rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                names = {f"{node.module}.{alias.name}" for alias in node.names}
+            elif isinstance(node, ast.Import):
+                names = {alias.name for alias in node.names}
+            else:
+                continue
+
+            if any(name.startswith("core.knowledge") for name in names):
+                importers.add(path.relative_to(CORE_ROOT).parts[0])
+
+    assert importers <= {"knowledge", "ai"}

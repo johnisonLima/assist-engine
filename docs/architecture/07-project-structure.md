@@ -2,7 +2,7 @@
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
-A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-29, com a Sprint 5 concluída; componentes planejados não aparecem como se já estivessem implementados.
+A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-31, com a Sprint 5 concluída e a Parte 1 da Sprint 6 implementada; componentes planejados não aparecem como se já estivessem implementados.
 
 ## Current Structure
 
@@ -55,6 +55,10 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │       │   ├── request.py
     │       │   ├── response.py
     │       │   └── result.py
+    │       ├── knowledge/
+    │       │   ├── __init__.py
+    │       │   ├── exceptions.py
+    │       │   └── knowledge_retriever.py
     │       ├── memory/
     │       │   ├── __init__.py
     │       │   ├── conversation_memory_recorder.py
@@ -109,6 +113,8 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
             │   ├── test_memory_entry.py
             │   ├── test_request.py
             │   └── test_result.py
+            ├── knowledge/
+            │   └── test_knowledge_retriever.py
             ├── memory/
             │   ├── test_conversation_memory_recorder.py
             │   ├── test_memory_provider.py
@@ -161,6 +167,10 @@ There are no concrete Tools in `system/src/`; the test suite supplies its own.
 
 Contains the `IAIProvider` port with its request, response, enums and exceptions, and `AIEngine`, the asynchronous Executor that depends only on that port and sends the history carried by `Context`, followed by the current message.
 
+### `system/src/core/knowledge/`
+
+Contains the read-only asynchronous `IKnowledgeRetriever` port, its immutable models `KnowledgeEvidence`, `KnowledgeRetrievalRequest` and `KnowledgeRetrievalResult`, and `KnowledgeRetrievalError`, according to [ADR-028](../adr/ADR-028-knowledge-retrieval-contracts.md). The package does not import any other Core layer. There is no concrete Retriever, and no component consumes the port yet.
+
 ### `system/src/core/memory/`
 
 Contains the asynchronous `IMemoryProvider` and `IMemoryRecorder` ports, `MemoryProviderError`, `MemoryRetrievalStep`, the PipelineStep that adds the recent history to `Context`, and `ConversationMemoryRecorder`, which stores each turn through the provider, according to [ADR-027](../adr/ADR-027-conversational-memory.md).
@@ -201,7 +211,7 @@ Contains pytest tests for the Core components, the OpenAI Adapter over a simulat
 
 The `docs/` tree contains architectural specifications, ADRs, project status, and Sprint records. These documents describe approved architecture and planned capabilities as well as the current implementation. Their presence does not indicate that every described component has source code in `system/src/`.
 
-In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
+In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, Business Modules, and the Interaction Lifecycle. For RAG, only the Knowledge contracts and the provider SYSTEM role are implemented; ingestion, index, search and the `AIEngine` integration are approved in ADRs 029 to 032 but not implemented.
 
 ## Current Flows
 

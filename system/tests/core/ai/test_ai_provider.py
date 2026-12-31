@@ -7,9 +7,25 @@ from core.ai.ai_provider import (
     AIProviderRequest,
     AIProviderResponse,
 )
+from core.domain.message import MessageRole
 
 
 USER_MESSAGE = AIProviderMessage(role=AIProviderMessageRole.USER, content="Olá")
+ASSISTANT_MESSAGE = AIProviderMessage(
+    role=AIProviderMessageRole.ASSISTANT, content="Oi"
+)
+SYSTEM_MESSAGE = AIProviderMessage(
+    role=AIProviderMessageRole.SYSTEM, content="Responda em português."
+)
+
+
+def test_system_role_belongs_only_to_the_provider_contract():
+    assert {role.value for role in AIProviderMessageRole} == {
+        "system",
+        "user",
+        "assistant",
+    }
+    assert {role.value for role in MessageRole} == {"user", "assistant"}
 
 
 @pytest.mark.parametrize("role", list(AIProviderMessageRole))
@@ -53,6 +69,34 @@ def test_request_preserves_order_and_is_isolated_from_source_list():
     source.clear()
 
     assert request.messages == (USER_MESSAGE, reply)
+
+
+@pytest.mark.parametrize(
+    "messages",
+    [
+        (USER_MESSAGE,),
+        (USER_MESSAGE, ASSISTANT_MESSAGE, USER_MESSAGE),
+        (SYSTEM_MESSAGE, USER_MESSAGE),
+        (SYSTEM_MESSAGE, USER_MESSAGE, ASSISTANT_MESSAGE, USER_MESSAGE),
+    ],
+)
+def test_request_accepts_optional_leading_system_message(messages):
+    assert AIProviderRequest(messages=messages).messages == messages
+
+
+@pytest.mark.parametrize(
+    "messages, error",
+    [
+        ((SYSTEM_MESSAGE, SYSTEM_MESSAGE, USER_MESSAGE), "at most one"),
+        ((SYSTEM_MESSAGE, USER_MESSAGE, SYSTEM_MESSAGE), "at most one"),
+        ((USER_MESSAGE, SYSTEM_MESSAGE), "must be the first"),
+        ((USER_MESSAGE, SYSTEM_MESSAGE, USER_MESSAGE), "must be the first"),
+        ((SYSTEM_MESSAGE,), "non-SYSTEM"),
+    ],
+)
+def test_request_rejects_invalid_system_messages(messages, error):
+    with pytest.raises(ValueError, match=error):
+        AIProviderRequest(messages=messages)
 
 
 @pytest.mark.parametrize("content", [None, "", "   ", "Olá"])

@@ -8,6 +8,7 @@ from openai.types.chat import (
     ChatCompletionAssistantMessageParam,
     ChatCompletionMessage,
     ChatCompletionMessageParam,
+    ChatCompletionSystemMessageParam,
     ChatCompletionUserMessageParam,
 )
 from openai.types.chat.chat_completion import Choice
@@ -95,12 +96,19 @@ class OpenAIProvider(IAIProvider):
 
 
 def _to_openai_message(message: AIProviderMessage) -> ChatCompletionMessageParam:
+    if message.role is AIProviderMessageRole.SYSTEM:
+        return ChatCompletionSystemMessageParam(role="system", content=message.content)
+
     if message.role is AIProviderMessageRole.USER:
         return ChatCompletionUserMessageParam(role="user", content=message.content)
 
-    return ChatCompletionAssistantMessageParam(
-        role="assistant", content=message.content
-    )
+    if message.role is AIProviderMessageRole.ASSISTANT:
+        return ChatCompletionAssistantMessageParam(
+            role="assistant", content=message.content
+        )
+
+    # Um papel novo no contrato exige um mapeamento explícito (ADR-021).
+    raise ValueError(f"Unsupported AI Provider message role: {message.role!r}.")
 
 
 def _to_provider_response(completion: object) -> AIProviderResponse:
