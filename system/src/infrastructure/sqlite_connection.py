@@ -50,7 +50,7 @@ class SQLiteConnection(aiosqlite.Connection):
 
     Com `read_only=False`, o arquivo é criado se não existir. Com `read_only=True`,
     o banco precisa existir, e nenhum comando SQL altera o conteúdo, o esquema ou a
-    configuração do banco, nem cria outros arquivos:
+    configuração do banco, nem cria outros bancos:
 
     - o authorizer só aceita consultas e transações de leitura. Todo PRAGMA é
       recusado, inclusive os de consulta e o que desligaria `query_only`;
@@ -64,12 +64,14 @@ class SQLiteConnection(aiosqlite.Connection):
     A recuperação de uma gravação interrompida continua possível: o próprio SQLite
     a executa na primeira leitura, sem passar por essas barreiras. Por isso, o
     arquivo ainda pode mudar por recuperação ou por checkpoint do WAL, sem mudar os
-    dados confirmados.
+    dados confirmados. Em um banco WAL, a leitura também usa os arquivos auxiliares
+    `-wal` e `-shm`, criados se não existirem.
 
     Limites: a proteção vale para os comandos SQL executados por esta classe. Não é
-    uma barreira contra código que acesse a conexão `sqlite3` interna, nem contra o
-    `backup` iniciado por uma conexão de outra classe. Tabelas virtuais que
-    dependem de PRAGMA, como as do FTS5, não podem ser consultadas neste modo.
+    uma barreira contra código que acesse a conexão `sqlite3` interna, inclusive
+    pela propriedade `connection` de um cursor, nem contra o `backup` iniciado por
+    uma conexão de outra classe. Tabelas virtuais que dependem de PRAGMA, como as do
+    FTS5, não podem ser consultadas neste modo, e `iterdump` falha pelo mesmo motivo.
 
     Os erros são os do `sqlite3`: convertê-los cabe a quem usa a conexão.
     """
