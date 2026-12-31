@@ -215,7 +215,7 @@ Sempre que possível, respostas simples devem ser produzidas sem utilização de
 
 Responsável pela coordenação da preparação de contexto de geração, recuperação de evidências Knowledge quando habilitada e comunicação com provedores de Inteligência Artificial.
 
-O AIEngine consome somente os contratos do Core: `IKnowledgeRetriever` para recuperar evidências e `IAIProvider` para geração. A recuperação e a geração são sequenciais. Quando Knowledge não está habilitado, o comportamento anterior é preservado. Nenhum outro componente acessa diretamente um modelo de IA ou a implementação concreta do Retriever.
+Na arquitetura aprovada, o AIEngine consome somente os contratos do Core: `IKnowledgeRetriever` para recuperar evidências e `IAIProvider` para geração. A recuperação e a geração são sequenciais. Quando Knowledge não está habilitado, o comportamento anterior é preservado. Nenhum outro componente acessa diretamente um modelo de IA ou a implementação concreta do Retriever. A integração com Knowledge ainda não está implementada: hoje o AIEngine depende somente de `IAIProvider`, conforme o [AI Engine](04-components/09-ai-engine.md#estado-da-integração-com-knowledge).
 
 A capacidade Knowledge é independente da memória conversacional: Memory recupera turnos da conversa; Knowledge recupera documentos externos.
 

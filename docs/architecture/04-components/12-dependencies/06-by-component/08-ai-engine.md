@@ -9,13 +9,10 @@ flowchart TD
     Orchestrator[Orchestrator async] -->|solicitação síncrona de seleção| Decision[Decision Engine síncrono]
     Decision -->|Executor selecionado| Orchestrator
     Orchestrator -->|await Executor.execute| AIEngine[AI Engine async]
-    AIEngine -->|await retrieve| KnowledgePort[IKnowledgeRetriever async]
-KnowledgePort -. implementado por .-> KnowledgeAdapter[Knowledge Adapter]
-KnowledgeAdapter --> KnowledgeIndex[Índice documental imutável]
-AIEngine -->|await retrieve| KnowledgePort[IKnowledgeRetriever async]
-KnowledgePort -. implementado por .-> KnowledgeAdapter[Knowledge Adapter]
-KnowledgeAdapter --> KnowledgeIndex[Índice documental imutável]
-AIEngine -->|constrói| Request[AIProviderRequest]
+    AIEngine -. "await retrieve, opcional (pendente)" .-> KnowledgePort[IKnowledgeRetriever async]
+    KnowledgePort -. implementado por .-> KnowledgeAdapter["Knowledge Adapter (pendente)"]
+    KnowledgeAdapter --> KnowledgeIndex["Índice documental imutável (pendente)"]
+    AIEngine -->|constrói| Request[AIProviderRequest]
     Request -->|await generate| Port[IAIProvider async]
     Port -. implementado por .-> Adapter[AI Provider Adapter async]
     Adapter -->|SDK/API| External[Provider externo]
@@ -27,11 +24,10 @@ AIEngine -->|constrói| Request[AIProviderRequest]
     Builder --> Response[Response]
     Root[Composition Root] -. seleciona e instancia .-> Adapter
     Root -. injeta IAIProvider .-> AIEngine
-Root -. injeta IKnowledgeRetriever opcional .-> AIEngine
-Root -. injeta IKnowledgeRetriever opcional .-> AIEngine
+    Root -. "injeta IKnowledgeRetriever opcional (pendente)" .-> AIEngine
 ```
 
-Quando configurado, o AIEngine consulta IKnowledgeRetriever antes da geração, de forma sequencial. Knowledge Adapter e índice são infraestrutura; o Core conhece somente o contrato. Quando configurado, o AIEngine consulta IKnowledgeRetriever antes da geração, de forma sequencial. Knowledge Adapter e índice são infraestrutura; o Core conhece somente o contrato. O fluxo externo do provider é assíncrono. O Adapter implementa `IAIProvider`, retorna `AIProviderResponse` e não depende de `Result`. O AI Engine interpreta a resposta normalizada e produz `Result`. O Orchestrator aguarda o Executor e depois chama o ResponseBuilder síncrono. O Decision Engine seleciona a estratégia; o Orchestrator não seleciona o provider. O Composition Root escolhe e injeta a implementação de `IAIProvider`. A sequência é serial; async não indica concorrência ou paralelismo.
+O fluxo externo do provider é assíncrono. O Adapter implementa `IAIProvider`, retorna `AIProviderResponse` e não depende de `Result`. O AI Engine interpreta a resposta normalizada e produz `Result`. O Orchestrator aguarda o Executor e depois chama o ResponseBuilder síncrono. O Decision Engine seleciona a estratégia; o Orchestrator não seleciona o provider. O Composition Root escolhe e injeta a implementação de `IAIProvider`. A sequência é serial; async não indica concorrência ou paralelismo.
 
 ## Dependências permitidas
 
@@ -39,11 +35,19 @@ Quando configurado, o AIEngine consulta IKnowledgeRetriever antes da geração, 
 |---|---|---|
 | `Executor` | Contrato assíncrono | Permite ao AI Engine executar a estratégia selecionada. |
 | `IAIProvider` | Porta assíncrona | Acesso à capacidade de geração. |
-| `IKnowledgeRetriever` | Porta assíncrona opcional | Recuperação somente leitura de evidências documentais. |
+| `IKnowledgeRetriever` | Porta assíncrona opcional | Recuperação somente leitura de evidências documentais. Aprovada pela ADR-029; integração pendente. |
 | `Request`, `Context`, `MemoryEntry`, `Result` | Modelos do Core | Entrada, histórico transportado pelo `Context` e saída da execução. |
 | `AIProviderRequest`, `AIProviderResponse` e exceções da porta | Contratos do Core | Dados normalizados na fronteira de provider. |
 
 O Composition Root seleciona, instancia e injeta o Adapter. Essa composição não é dependência do AI Engine e não se confunde com a decisão da estratégia.
+
+## Knowledge
+
+A dependência de `IKnowledgeRetriever` é opcional e está aprovada pela [ADR-029](../../../../adr/ADR-029-knowledge-integration-in-ai-engine.md). No Core, somente o AI Engine poderá consumir essa porta. A implementação concreta será injetada pela Composition Root; Knowledge Adapter e índice pertencem à infraestrutura. Knowledge é independente de Memory.
+
+Quando a porta for fornecida, o AI Engine a consultará com a mensagem atual antes da geração, de forma sequencial, conforme as ADRs 028–032. Quando ausente, a projeção de mensagens permanecerá sem SYSTEM e sem fontes.
+
+**Estado atual:** a porta e seus modelos existem no Core, mas o AI Engine ainda não os consome e não há Retriever concreto. No diagrama, as relações marcadas como pendentes ainda não existem no código.
 
 ## Dependências proibidas
 
@@ -69,13 +73,3 @@ Somente texto, uma geração por execução e resposta completa. Sem streaming, 
 - [ADR-021](../../../../adr/ADR-021-ai-provider-contract-ownership.md)
 - [ADR-024](../../../../adr/ADR-024-async-core-execution.md)
 - [ADR-025](../../../../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md)
-
-
-## Knowledge
-
-A dependência de Knowledge é opcional. Quando ausente, a projeção de mensagens permanece sem SYSTEM e sem fontes. Quando presente, o AIEngine consulta a porta com a mensagem atual e coordena a geração de acordo com as ADRs 028–032. Memory permanece independente.
-
-
-## Knowledge
-
-A dependência de Knowledge é opcional. Quando ausente, a projeção de mensagens permanece sem SYSTEM e sem fontes. Quando presente, o AIEngine consulta a porta com a mensagem atual e coordena a geração de acordo com as ADRs 028–032. Memory permanece independente.

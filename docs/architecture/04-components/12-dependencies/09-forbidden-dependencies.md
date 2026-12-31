@@ -275,38 +275,25 @@ A Application Layer não é adicionada como dependência interna do Core. Ela co
 
 ---
 
-# 9.11 Considerações Finais
+# 9.11 Fronteira Knowledge e Memory
+
+São proibidas as seguintes relações:
+
+- AIEngine → implementação concreta de Knowledge, índice, filesystem ou biblioteca de busca;
+- Core/Knowledge → infrastructure/knowledge;
+- Knowledge → IMemoryProvider, MemoryRetrievalStep, ConversationMemoryRecorder ou armazenamento de Memory;
+- Memory → KnowledgeEvidence, índice documental ou implementação do Retriever;
+- Orchestrator, Pipeline e Decision Engine → implementação concreta de Knowledge;
+- evidências documentais externas em mensagem SYSTEM.
+
+No Core, somente o AIEngine poderá depender de `IKnowledgeRetriever` e dos demais contratos Knowledge, conforme a [ADR-029](../../../adr/ADR-029-knowledge-integration-in-ai-engine.md). A infraestrutura implementará o contrato, e a Composition Root injetará a implementação. Essa integração e o Retriever concreto ainda estão pendentes. A recuperação documental não transforma Knowledge em Executor nem em etapa de Memory.
+
+---
+
+# 9.12 Considerações Finais
 
 As dependências proibidas representam limites arquiteturais fundamentais do Assist Engine.
 
 Mais do que impedir determinadas relações, essas restrições preservam os princípios que sustentam a arquitetura: baixo acoplamento, responsabilidade única, independência tecnológica e comunicação por contratos.
 
 Sempre que uma implementação exigir uma dependência proibida, a solução adotada deve ser reconsiderada antes de prosseguir. Na maioria dos casos, a necessidade dessa dependência indica um problema de desenho arquitetural e não uma limitação do Assist Engine.
-
-
-## 9.12 Fronteira Knowledge e Memory
-
-São proibidas as seguintes relações:
-
-- AIEngine → implementação concreta de Knowledge, índice, filesystem ou biblioteca de busca;
-- Core/Knowledge → infrastructure/knowledge;
-- Knowledge → IMemoryProvider, MemoryRetrievalStep, ConversationMemoryRecorder ou armazenamento de Memory;
-- Memory → KnowledgeEvidence, índice documental ou implementação do Retriever;
-- Orchestrator, Pipeline e Decision Engine → implementação concreta de Knowledge;
-- evidências documentais externas em mensagem SYSTEM.
-
-AIEngine pode depender somente de IKnowledgeRetriever e modelos Knowledge do Core. A infraestrutura implementa o contrato e é conectada pelo Composition Root. A recuperação documental não transforma Knowledge em Executor nem em etapa de Memory.
-
-
-## 9.12 Fronteira Knowledge e Memory
-
-São proibidas as seguintes relações:
-
-- AIEngine → implementação concreta de Knowledge, índice, filesystem ou biblioteca de busca;
-- Core/Knowledge → infrastructure/knowledge;
-- Knowledge → IMemoryProvider, MemoryRetrievalStep, ConversationMemoryRecorder ou armazenamento de Memory;
-- Memory → KnowledgeEvidence, índice documental ou implementação do Retriever;
-- Orchestrator, Pipeline e Decision Engine → implementação concreta de Knowledge;
-- evidências documentais externas em mensagem SYSTEM.
-
-AIEngine pode depender somente de `IKnowledgeRetriever` e dos modelos Knowledge do Core. A infraestrutura implementa o contrato e é conectada pelo Composition Root. A recuperação documental não transforma Knowledge em Executor nem em etapa de Memory.

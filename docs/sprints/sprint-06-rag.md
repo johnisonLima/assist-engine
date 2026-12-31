@@ -74,6 +74,8 @@ As etapas, resultados reais, testes, revisões, pendências e checklist de encer
 
 | Parte | Missões | Estado | Registro |
 |---|---|---|---|
-| 1 — Contratos Knowledge e papel SYSTEM | 1 e 2 | Implementada; aguarda revisão arquitetural independente | [Relatório da Parte 1](../reports/sprint-6/part-1-implementation-report.md) |
+| 1 — Contratos Knowledge e papel SYSTEM | 1 e 2 | Implementada e ajustada após a primeira revisão independente; aguarda aprovação arquitetural final | [Relatório da Parte 1](../reports/sprint-6/part-1-implementation-report.md) |
 
-As missões 3 a 9 não foram iniciadas. Os critérios de aceitação permanecem desmarcados até a revisão.
+As missões 3 a 9 não foram iniciadas. Os critérios de aceitação permanecem desmarcados até a aprovação.
+
+A revisão da Parte 1 tornou `chunk_id` único em cada `KnowledgeRetrievalResult` (ADR-028) e adiou para a Parte 4, de integração ao AIEngine, a decisão sobre como tratar uma consulta sem representação em UTF-8.

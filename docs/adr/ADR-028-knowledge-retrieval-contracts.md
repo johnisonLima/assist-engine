@@ -27,6 +27,8 @@ Os modelos do Core serão:
 
 Todos os modelos serão imutáveis e validarão tipos e invariantes. Campos inteiros positivos rejeitam bool. Textos obrigatórios devem ser strings não vazias após strip. position é inteiro não negativo. O resultado normaliza evidences para tuple e valida cada item. Evidências do mesmo document_id em um resultado devem concordar em title e source.
 
+Cada chunk_id aparece no máximo uma vez em um mesmo KnowledgeRetrievalResult; um resultado com chunk_id repetido é inválido e rejeitado na construção. A regra evita que a mesma identidade de trecho seja duplicada no conjunto retornado. A ordem das evidências é preservada.
+
 Não haverá KnowledgeDocument no Core no MVP. Um modelo documental usado pela ingestão pertence à infraestrutura.
 
 O contrato não expõe tecnologia de índice, SQL, termos de busca, caminhos de arquivos ou mecanismo de ranking. Falha operacional conhecida é representada por KnowledgeRetrievalError; uma coleção vazia é ausência de correspondência, não erro.

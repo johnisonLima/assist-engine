@@ -2,8 +2,10 @@
 
 **Escopo:** contratos Knowledge e evolução do contrato AI Provider  
 **Data:** 2026-12-31  
-**Branch:** `feature/rag`, sobre o commit `c23f381`; alterações não commitadas  
-**Situação:** implementada; aguarda revisão arquitetural independente
+**Branch:** `feature/rag`; implementação inicial no commit `e79b329`, sobre `c23f381`; ajustes da revisão não commitados  
+**Situação:** implementada e ajustada após a primeira revisão independente; aguarda aprovação arquitetural final
+
+As seções 1 a 9 registram a implementação inicial. A [seção 10](#10-ajustes-após-a-revisão-independente) registra os ajustes posteriores e prevalece onde houver diferença.
 
 ## 1. Resumo
 
@@ -117,7 +119,7 @@ A suíte completa, incluindo infraestrutura e integração, foi executada com um
 
 ### Divergências na documentação
 
-Não corrigidas, exceto quando indicado:
+Situação na implementação inicial. As quatro primeiras foram corrigidas depois (seção 10.3):
 
 1. `09-core-execution-contracts.md`, seção 3, afirma que RAG é "uma capacidade futura, sem contrato aprovado para integração", o que contradiz as ADRs 028 e 029.
 2. `04-components/09-ai-engine.md` descreve a integração com Knowledge no presente, embora ela não exista no código. O estado real está em `project-status.md`.
@@ -135,11 +137,13 @@ Não corrigidas, exceto quando indicado:
 ### Limitações
 
 - `KnowledgeEvidence` não valida UTF-8. A especificação exige essa validação só para a consulta; para documentos, a consolidação a atribui à ingestão.
-- `KnowledgeRetrievalResult` não rejeita `chunk_id` repetido e não verifica os limites do request, que não conhece. Respeitá-los cabe ao Retriever.
+- `KnowledgeRetrievalResult` não rejeita `chunk_id` repetido (resolvido na seção 10.1) e não verifica os limites do request, que não conhece. Respeitá-los cabe ao Retriever.
 - A representação textual (`repr`) dos modelos inclui a consulta e o conteúdo. Eles não devem ser registrados em logs.
 - A aceitação do papel `system` pela API real da OpenAI não foi verificada; os testes usam o SDK real sobre transporte simulado (S5-03).
 
 ### Questões para a revisão arquitetural
+
+Ambas foram respondidas pela revisão (seções 10.1 e 10.2).
 
 1. **Consulta inválida em UTF-8 na integração:** uma mensagem do usuário com surrogate isolado fará `KnowledgeRetrievalRequest` levantar `ValueError`. Pelas regras atuais, a exceção se propaga, porque só `KnowledgeRetrievalError` é convertida. Convém decidir antes da integração se esse caso deve produzir falha controlada. Ele se relaciona à pendência S5-09.
 2. **`chunk_id` repetido em um resultado:** confirmar se deve continuar aceito pelo contrato.
@@ -161,3 +165,66 @@ Não corrigidas, exceto quando indicado:
 - Orchestrator, Decision Engine, Pipeline, Memory e Composition Root não foram alterados.
 - Nenhuma decisão arquitetural foi modificada; nenhuma ADR foi alterada.
 - Não houve commit, push, Pull Request nem mudança de branch. A Parte 2 não foi iniciada.
+
+## 10. Ajustes após a revisão independente
+
+A revisão considerou correta a direção da implementação e pediu ajustes pontuais, aplicados em 2026-12-31.
+
+### 10.1. Unicidade de `chunk_id`
+
+`KnowledgeRetrievalResult` passou a rejeitar, com `ValueError`, evidências com o mesmo `chunk_id`, consecutivas ou não. A ordem original e a normalização para `tuple` foram preservadas, e a mensagem de erro não contém o identificador. A regra foi formalizada na [ADR-028](../../adr/ADR-028-knowledge-retrieval-contracts.md); nenhuma outra decisão dela mudou.
+
+Foram acrescentados quatro casos de teste: identificadores únicos aceitos na ordem original, duplicidade consecutiva, duplicidade não consecutiva e duplicidade entre documentos diferentes.
+
+Dois testes anteriores usavam o mesmo `chunk_id` para documentos diferentes, o que a nova regra proíbe. Seus dados receberam identificadores distintos. O que verifica a divergência de `title` e `source` também passou a conferir a mensagem, para não ser satisfeito pela regra nova.
+
+### 10.2. Consulta sem representação em UTF-8
+
+A decisão de integração foi **deliberadamente adiada para a Parte 4**, quando o AI Engine consumir o Retriever. Até lá:
+
+- `KnowledgeRetrievalRequest` continua rejeitando a consulta com `ValueError`;
+- esse erro não é convertido em `KnowledgeRetrievalError`, cuja semântica não mudou;
+- não há captura genérica nem novo código de falha.
+
+Isso é coerente com as ADRs 029 e 031, que convertem somente `KnowledgeRetrievalError`, e com a ADR-032, que exige validar a consulta em UTF-8 estrito.
+
+### 10.3. Documentação corrigida
+
+| Arquivo | Correção |
+|---|---|
+| `docs/architecture/09-core-execution-contracts.md` | Contratos Knowledge aprovados e implementados; Retriever concreto e integração pendentes. Inclui o estado na tabela da seção 8 e registra que evidências não integram o `Context`. |
+| `docs/architecture/04-components/09-ai-engine.md` | Nova subseção que separa a arquitetura aprovada da implementação atual; descrições de Knowledge deixam de afirmar comportamento existente; seções 12 e 13 deixam de contradizer a dependência opcional. |
+| `05-dependency-matrix.md` | Duas seções repetidas removidas; conteúdo consolidado junto à matriz, com o estado atual. |
+| `09-forbidden-dependencies.md` | Seção repetida removida. A seção única passou a ser a 9.11, e as Considerações Finais, a 9.12. |
+| `06-by-component/08-ai-engine.md` | Diagrama, parágrafo e seção repetidos removidos; relações ainda inexistentes marcadas como pendentes. |
+| `docs/architecture/02-architecture-v1.md` | A seção 7.7 passou a informar que a integração não está implementada. |
+| `06-by-component/05-decision-engine.md` e `04-components/06-decision-engine.md` | RAG deixou de constar como capacidade futura sem contrato e como mecanismo de recuperação de memória. A proibição de o Decision Engine conhecê-lo foi mantida. |
+| `docs/project-status.md`, `docs/sprints/README.md` e `docs/sprints/sprint-06-rag.md` | Situação da Parte 1 e resultado atual da suíte. |
+
+Os três últimos grupos não foram apontados pela revisão; as correções decorrem da verificação de consistência. As ADRs 029 a 032 foram conferidas e não precisaram de alteração.
+
+### 10.4. Testes
+
+Mesmos ambientes e comando da seção 5, com o código final:
+
+| Execução | Python 3.10.12 | Python 3.12.3 |
+|---|---|---|
+| Suíte completa | 874 aprovados, 0 reprovados, 1 ignorado | 874 aprovados, 0 reprovados, 1 ignorado |
+| `tests/core/knowledge` | 84 aprovados | 84 aprovados |
+| Isolamento do Core e `test_whole_history_is_sent` | 6 aprovados | 6 aprovados |
+
+O teste ignorado continua sendo o opcional com chamada real à OpenAI. Nenhum teste foi removido, e `test_whole_history_is_sent` não foi alterado.
+
+### 10.5. Estado do Git
+
+- Branch `feature/rag`, com commit base `e79b329`, igual a `origin/feature/rag` na referência local.
+- O commit `e79b329`, com a implementação inicial, foi feito depois da entrega original e não por esta execução. Por isso a afirmação da seção 9 sobre ausência de commit vale somente para aquele momento.
+- Os ajustes desta seção estão no working tree, sem commit, push ou Pull Request.
+
+### 10.6. Pendências
+
+- Aprovação arquitetural final da Parte 1.
+- Decisão sobre a consulta sem representação em UTF-8, na Parte 4.
+- Chamada real à OpenAI, inclusive com o papel `system` (S5-03).
+
+O escopo declarado na seção 9 permanece válido: não há ingestão, chunking, índice, busca nem integração ao AI Engine.

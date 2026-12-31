@@ -7,14 +7,14 @@
 
 O Assist Engine é um motor reutilizável para construção de assistentes inteligentes, com um Core desacoplado de canais, provedores e domínios. Sua filosofia é que **a IA não é o sistema**: deve ser utilizada quando mecanismos determinísticos não forem suficientes.
 
-O projeto está em estágio inicial de implementação. As Sprints 1 a 5 estão concluídas; a Sprint 6 — RAG está em andamento, com a Parte 1 (contratos) implementada e submetida a revisão arquitetural, sem ingestão, índice, busca ou integração; as Sprints 7 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI, o subsistema de Tools e a memória conversacional. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
+O projeto está em estágio inicial de implementação. As Sprints 1 a 5 estão concluídas; a Sprint 6 — RAG está em andamento, com a Parte 1 (contratos) implementada e aguardando aprovação arquitetural final, sem ingestão, índice, busca ou integração; as Sprints 7 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI, o subsistema de Tools e a memória conversacional. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
 
 ## 2. Estado das Sprints
 
 | Situação | Sprints | Evidência |
 |---|---|---|
 | Concluídas | Sprint 1 — Core; Sprint 2 — Pipeline; Sprint 3 — AI Provider; Sprint 4 — Tool Engine; Sprint 5 — Memory Provider | Registros em [Sprint 1](sprints/sprint-01-core.md), [Sprint 2](sprints/sprint-02-pipeline.md), [Sprint 3](sprints/sprint-03-ai-provider.md), [Sprint 4](sprints/sprint-04-tool-engine.md) e [Sprint 5](sprints/sprint-05-memory-provider.md). |
-| Em andamento | Sprint 6 — RAG | [Consolidação arquitetural](reports/sprint-6/architectural-consolidation.md), [planejamento](sprints/sprint-06-rag.md) e [relatório da Parte 1](reports/sprint-6/part-1-implementation-report.md), que aguarda revisão arquitetural; demais partes não iniciadas. |
+| Em andamento | Sprint 6 — RAG | [Consolidação arquitetural](reports/sprint-6/architectural-consolidation.md), [planejamento](sprints/sprint-06-rag.md) e [relatório da Parte 1](reports/sprint-6/part-1-implementation-report.md), que aguarda aprovação arquitetural final; demais partes não iniciadas. |
 | Planejadas | Sprints 7 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
 
 O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final; a Sprint 5, em 2026-12-29, após as seis etapas e a validação final. Entre as capacidades previstas e ainda não entregues estão RAG (documentação arquitetural consolidada; implementação pendente), Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
@@ -61,7 +61,7 @@ Não há implementação em `system/src/` de Communication/Adapter Layer, Rule E
 
 Os testes automatizados estão em `system/tests/` e cobrem o `ContextBuilder`, a execução assíncrona e sequencial do Pipeline, propagação de contexto, interrupção, registro e encapsulamento de falhas, `Result`, `ResponseBuilder`, a imutabilidade do `Context`, `ConversationId`, `MemoryEntry`, o contrato `IMemoryProvider`, os providers InMemory e SQLite, o `MemoryRetrievalStep`, o `ConversationMemoryRecorder` e o fluxo integrado de recuperação e gravação, a conversa completa com o AI Engine e um AI Provider simulado, `Request`, os contratos do AI Provider, os contratos Knowledge, o AI Engine, o Adapter OpenAI (SDK real sobre transporte HTTP simulado), a coordenação completa pelo Orchestrator, o Decision Engine, os contratos e componentes do subsistema de Tools, o Composition Root, o fluxo integrado do AI Engine com seletor de Executor simulado, o fluxo integrado de Tools com o Decision Engine real e a ausência de importações indevidas no Core. Não há testes específicos para `Message` e `Response`.
 
-Em 2026-12-31, após a Parte 1 da Sprint 6, a suíte completa foi executada com Python 3.10.12 e com Python 3.12.3, com o mesmo resultado: 870 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI.
+Em 2026-12-31, após os ajustes finais da Parte 1 da Sprint 6, a suíte completa foi executada com Python 3.10.12 e com Python 3.12.3, com o mesmo resultado: 874 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI.
 
 Em 2026-12-29, após a Etapa 6 da Sprint 5, a suíte completa foi executada com Python 3.14 e com Python 3.10.12, com o mesmo resultado: 775 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI.
 

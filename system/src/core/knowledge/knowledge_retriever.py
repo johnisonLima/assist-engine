@@ -58,6 +58,7 @@ class KnowledgeRetrievalRequest:
 class KnowledgeRetrievalResult:
     """Evidências recuperadas, na ordem definida pelo Retriever (ADR-028).
 
+    Cada `chunk_id` aparece no máximo uma vez.
     Uma tupla vazia representa ausência de correspondência, não uma falha.
     """
 
@@ -70,6 +71,11 @@ class KnowledgeRetrievalResult:
         if not all(isinstance(item, KnowledgeEvidence) for item in self.evidences):
             raise TypeError(
                 "KnowledgeRetrievalResult evidences must be KnowledgeEvidence."
+            )
+
+        if len({item.chunk_id for item in self.evidences}) != len(self.evidences):
+            raise ValueError(
+                "KnowledgeRetrievalResult evidences must have unique chunk_id."
             )
 
         documents: dict[str, tuple[str, str]] = {}

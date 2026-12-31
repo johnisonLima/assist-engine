@@ -168,20 +168,63 @@ def test_result_rejects_items_outside_contract(evidences):
 
 @pytest.mark.parametrize("name", ["title", "source"])
 def test_result_rejects_divergent_origin_for_the_same_document(name):
-    other = replace(EVIDENCE, document_id="outro.md")
+    other = replace(EVIDENCE, chunk_id="outro.md#0", document_id="outro.md")
     divergent = replace(EVIDENCE, chunk_id="guia.md#1", **{name: "divergente"})
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="same title and source"):
         KnowledgeRetrievalResult(evidences=(EVIDENCE, other, divergent))
 
 
 def test_result_accepts_different_origins_for_different_documents():
-    other = replace(EVIDENCE, document_id="outro.md", title="Outro", source="outro.md")
+    other = replace(
+        EVIDENCE,
+        chunk_id="outro.md#0",
+        document_id="outro.md",
+        title="Outro",
+        source="outro.md",
+    )
 
     assert KnowledgeRetrievalResult(evidences=(EVIDENCE, other)).evidences == (
         EVIDENCE,
         other,
     )
+
+
+def test_result_accepts_unique_chunk_ids_in_the_original_order():
+    first, second, third = (
+        replace(EVIDENCE, chunk_id=f"guia.md#{position}", position=position)
+        for position in range(3)
+    )
+
+    # A unicidade é do `chunk_id`: o conteúdo pode se repetir entre trechos.
+    result = KnowledgeRetrievalResult(evidences=[third, first, second])
+
+    assert result.evidences == (third, first, second)
+
+
+@pytest.mark.parametrize(
+    "chunk_ids",
+    [
+        ("guia.md#0", "guia.md#0"),
+        ("guia.md#0", "guia.md#1", "guia.md#0"),
+    ],
+    ids=["consecutive", "non_consecutive"],
+)
+def test_result_rejects_duplicate_chunk_ids(chunk_ids):
+    evidences = [
+        replace(EVIDENCE, chunk_id=chunk_id, position=position)
+        for position, chunk_id in enumerate(chunk_ids)
+    ]
+
+    with pytest.raises(ValueError, match="unique chunk_id"):
+        KnowledgeRetrievalResult(evidences=evidences)
+
+
+def test_result_rejects_duplicate_chunk_id_across_documents():
+    other = replace(EVIDENCE, document_id="outro.md")
+
+    with pytest.raises(ValueError, match="unique chunk_id"):
+        KnowledgeRetrievalResult(evidences=(EVIDENCE, other))
 
 
 def test_port_exposes_only_an_asynchronous_typed_retrieval():
