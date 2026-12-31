@@ -2,7 +2,7 @@
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
-A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-31, com as Sprints 1 a 6 concluídas e as Partes 1 a 4 da Sprint 7 implementadas; componentes planejados não aparecem como se já estivessem implementados.
+A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-31, com as Sprints 1 a 6 concluídas e as Partes 1 a 5 da Sprint 7 implementadas; componentes planejados não aparecem como se já estivessem implementados.
 
 ## Estrutura Atual
 
@@ -26,6 +26,11 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │   │   ├── ai/
     │   │   │   ├── __init__.py
     │   │   │   └── openai_provider.py
+    │   │   ├── data/
+    │   │   │   ├── __init__.py
+    │   │   │   ├── in_memory_order_repository.py
+    │   │   │   ├── sqlite_order_repository.py
+    │   │   │   └── validation.py
     │   │   ├── knowledge/
     │   │   │   ├── __init__.py
     │   │   │   ├── chunking.py
@@ -109,6 +114,11 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         │   ├── test_sqlite_connection.py
         │   ├── ai/
         │   │   └── test_openai_provider.py
+        │   ├── data/
+        │   │   ├── test_data_isolation.py
+        │   │   ├── test_in_memory_order_repository.py
+        │   │   ├── test_order_repositories.py
+        │   │   └── test_sqlite_order_repository.py
         │   ├── knowledge/
         │   │   ├── test_chunking.py
         │   │   ├── test_document_loader.py
@@ -215,6 +225,10 @@ Contém as portas assíncronas `IMemoryProvider` e `IMemoryRecorder`, `MemoryPro
 
 Contém `OpenAIProvider`, o Adapter que implementa `IAIProvider` com o SDK assíncrono oficial da OpenAI, e sua configuração. O Core não importa esse pacote.
 
+### `system/src/infrastructure/data/`
+
+Contém `SQLiteOrderRepository` e `InMemoryOrderRepository`, os Providers que implementam `IOrderRepository`, e a validação comum do identificador, conforme a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md). O Provider SQLite lê um banco preexistente em modo somente leitura e não cria estrutura; o esquema esperado está no [relatório da Parte 5 da Sprint 7](../reports/sprint-7/part-5-implementation-report.md#2-esquema-esperado). Nenhum componente os consome ainda.
+
 ### `system/src/infrastructure/knowledge/`
 
 Contém a ingestão de documentos locais TXT e Markdown, o índice em memória e o Retriever textual, conforme a [ADR-030](../adr/ADR-030-knowledge-index-lifecycle.md) e a [ADR-033](../adr/ADR-033-textual-retrieval-strategy.md). Depende apenas da biblioteca padrão e de `core/knowledge/`. É montado pelo Composition Root:
@@ -237,7 +251,7 @@ Contém `SQLiteConnection` e `SQLParameters`, detalhe interno compartilhado pelo
 
 ### `system/src/modules/orders/`
 
-Contém o caso de referência da ADR-034: o modelo imutável `Order`, a porta assíncrona `IOrderRepository` e `OrderRepositoryError`. Ainda não há Provider que implemente a porta. O pacote contém somente modelo e contratos; não é um Business Module.
+Contém o caso de referência da ADR-034: o modelo imutável `Order`, a porta assíncrona `IOrderRepository` e `OrderRepositoryError`. Os Providers estão em `infrastructure/data/`. O pacote contém somente modelo e contratos; não é um Business Module.
 
 ### `system/src/composition_root.py`
 
@@ -257,7 +271,7 @@ O Orchestrator coordena esses componentes, conforme registrado na [ADR-022](../a
 
 ### `system/tests/`
 
-Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um transporte HTTP simulado, a ingestão e a divisão de documentos em trechos, o índice e o Retriever textual, o fluxo integrado da ingestão à recuperação, o AI Engine com Knowledge e a conversa completa sobre documentos reais com AI Provider simulado, os Memory Providers sob uma suíte compartilhada de comportamento, o fluxo integrado de IA com um seletor de Executor substituto, o fluxo integrado de recuperação e gravação de memória, o fluxo completo de conversa com `AIEngine` sobre um AI Provider simulado e o fluxo integrado de Tools com o Decision Engine real, a conexão SQLite compartilhada e o contrato e o isolamento de `modules/`. Um teste opcional chama a API real da OpenAI.
+Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um transporte HTTP simulado, a ingestão e a divisão de documentos em trechos, o índice e o Retriever textual, o fluxo integrado da ingestão à recuperação, o AI Engine com Knowledge e a conversa completa sobre documentos reais com AI Provider simulado, os Memory Providers sob uma suíte compartilhada de comportamento, o fluxo integrado de IA com um seletor de Executor substituto, o fluxo integrado de recuperação e gravação de memória, o fluxo completo de conversa com `AIEngine` sobre um AI Provider simulado e o fluxo integrado de Tools com o Decision Engine real, a conexão SQLite compartilhada, os Providers de pedidos sob uma suíte comum e o contrato e o isolamento de `modules/`. Um teste opcional chama a API real da OpenAI.
 
 ### `system/pyproject.toml` e `system/src/main.py`
 
@@ -289,9 +303,6 @@ Quando o Executor selecionado é `AIEngine`, ele aguarda `IAIProvider`, implemen
 
 O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 6 estão registradas como concluídas. A Sprint 7 está em andamento, e as Sprints 8 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
 
-Para a Sprint 7, a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md) aprovou os locais abaixo em `system/src/`. O contrato em `modules/orders/` e a conexão compartilhada já existem; faltam:
-
-* `infrastructure/data/`: Providers concretos, SQLite e InMemory;
-* `infrastructure/tools/`: Tool concreta que consome o Repository.
+Para a Sprint 7, a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md) aprovou os locais abaixo em `system/src/`. O contrato em `modules/orders/`, a conexão compartilhada e os Providers em `infrastructure/data/` já existem. Falta `infrastructure/tools/`, com a Tool concreta que consome o Repository.
 
 Este documento deve ser atualizado quando a estrutura do repositório mudar, mantendo a distinção entre a implementação atual, as especificações arquiteturais e os planos futuros.
