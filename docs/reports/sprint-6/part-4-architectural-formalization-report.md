@@ -2,8 +2,8 @@
 
 **Escopo:** registro documental das decisões de integração de Knowledge ao AIEngine  
 **Data:** 2026-12-31  
-**Branch:** `feature/rag`, sobre o commit `193f978`  
-**Situação:** formalização concluída; aguarda revisão independente; implementação não iniciada
+**Branch:** `feature/rag`, com base no commit `654959890559e984fe37252c983ea5830f9099ca`  
+**Situação:** revisão independente concluída; correções documentais aprovadas em execução; implementação não iniciada
 
 ## 1. Contexto e objetivo
 
@@ -80,34 +80,33 @@ Verificação feita pelo agente que redigiu os documentos; não substitui a revi
 
 As decisões podem ser implementadas com dataclass imutável, `Enum`, `str.encode`, `str.translate` e `unicodedata`, disponíveis nessa versão. `StrEnum`, que exige Python 3.11, não é necessário. A compatibilidade do código será comprovada por testes na implementação.
 
-## 8. Pontos pendentes
+## 8. Revisão independente e pontos resolvidos
 
-### Precisam de confirmação antes do código
+A revisão independente das propostas P1–P4 confirmou a consistência arquitetural geral e recomendou ajustes documentais pontuais, sem reformulação da arquitetura. As propostas foram aprovadas com os ajustes registrados nas ADRs e documentos relacionados.
 
-1. **Separação entre a resposta e o aviso ou as fontes.** Nenhum separador foi definido. Recomendação: uma linha em branco.
-2. **O que conta como item no orçamento.** Recomendação: a linha inteira, com `- `, título e origem, sem contar a quebra de linha.
+Foram incorporadas as seguintes confirmações:
+1. `KnowledgePolicy` valida `mode`, `limit`, `max_content_length` e `max_sources_length`; os limites são inteiros positivos e `bool` é rejeitado. Tipos inválidos geram `TypeError`; valores menores que 1 geram `ValueError`.
+2. Retriever e política são fornecidos juntos ou ambos ausentes; a combinação incompleta gera `ValueError`.
+3. Com Knowledge habilitado, sempre que `IAIProvider` for invocado, existe exatamente uma mensagem SYSTEM na posição zero. `STRICT_GROUNDED` sem evidências não invoca o provider.
+4. A resposta, o aviso e a seção de fontes são separados por uma linha em branco. O orçamento de cada fonte conta a linha renderizada completa, sem o separador `\n`.
+5. Evidência que não possa ser representada em UTF-8 estrito viola a fronteira do Retriever: o AIEngine levanta `ValueError`, sem dados externos na mensagem nem na causa, e o erro propaga-se. Não é convertido em `knowledge.retrieval_failed`.
+6. A neutralização de título e origem usa as categorias Unicode `Cc`, `Zl` e `Zp`, substituindo cada caractere por espaço.
 
-### Detalhe a conferir na revisão
-
-3. **Evidência sem representação em UTF-8.** A ADR-032 registra `ValueError` sem dados externos, propagado. A regra constava da recomendação apresentada para D1, mas não foi repetida no texto da aprovação.
+A revisão também identificou alinhamentos documentais menores, agora registrados nas ADRs e nos documentos de acompanhamento. A seção 6 permanece como registro histórico da autoverificação feita pelo agente redator antes da revisão independente; ela não representa a revisão independente descrita nesta seção.
 
 ### Limitações conhecidas
 
-4. Caracteres invisíveis de formatação, como os que invertem a direção do texto, não são caracteres de controle nem separadores de linha. Eles não são neutralizados nas fontes e podem alterar a aparência de um nome.
-5. A pergunta do usuário não passa por escaping e pode conter texto parecido com o bloco de evidências. A separação depende de ser outra mensagem.
-6. O histórico integral, as evidências e as fontes aumentam o tamanho da requisição, sem controle da janela do modelo ([S5-01](../../sprints/sprint-05-memory-provider.md#s5-01)).
+1. Caracteres invisíveis de formatação que não pertençam às categorias `Cc`, `Zl` ou `Zp`, como caracteres de direção bidirecional, não são neutralizados e podem alterar a aparência de um nome.
+2. A pergunta do usuário não passa por escaping e pode conter texto parecido com o bloco de evidências. A separação depende de ser outra mensagem.
+3. O histórico integral, as evidências e as fontes aumentam o tamanho da requisição, sem controle da janela do modelo ([S5-01](../../sprints/sprint-05-memory-provider.md#s5-01)).
 
 ### Etapas posteriores
 
-7. Implementação e testes da Parte 4, após revisão e autorização.
-8. Chamada real à OpenAI com o papel SYSTEM ([S5-03](../../sprints/sprint-05-memory-provider.md#s5-03)).
+1. Implementação e testes da Parte 4, após aprovação documental e autorização.
+2. Chamada real à OpenAI com o papel SYSTEM ([S5-03](../../sprints/sprint-05-memory-provider.md#s5-03)).
 
 ## 9. Estado do Git
 
-Verificado em 2026-12-31, ao final da etapa:
+Antes das correções documentais desta revisão, o estado foi conferido pelo Agent em 2026-12-31: `HEAD` e `origin/feature/rag` apontavam para `654959890559e984fe37252c983ea5830f9099ca`, com working tree limpo. Esse commit incorporou à ADR-031 a contagem da linha renderizada completa, sem `\n`, e a separação dos blocos por linha em branco.
 
-- **Working tree:** somente os documentos das seções 4 e 5 e este relatório, sem commit.
-- **Commits locais:** `feature/rag` está em `193f97850b8f1b4f81041d683646b68030fb4532`. Nenhum commit foi criado nesta etapa.
-- **Branch remota:** `origin/feature/rag`, consultada diretamente no GitHub, aponta para o mesmo commit. Nenhum push foi feito.
-
-Nenhum arquivo de `system/` foi alterado. A suíte não foi executada, porque a etapa é exclusivamente documental. A Parte 4 não está encerrada, e sua implementação não foi iniciada.
+As correções descritas neste relatório são alterações exclusivamente documentais na branch `feature/rag`. Nenhum arquivo de `system/` foi alterado e a suíte não foi executada, pois esta etapa não modifica código. A Parte 4 não está encerrada, e sua implementação não foi iniciada.
