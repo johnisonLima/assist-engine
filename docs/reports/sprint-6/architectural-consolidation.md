@@ -8,7 +8,7 @@
 
 Definir a primeira capacidade de Retrieval-Augmented Generation (RAG) do Assist Engine: recuperar evidências de documentos externos e disponibilizá-las ao AI Engine para fundamentar uma resposta, preservando as fronteiras do Core, a independência de provedores e a separação entre Knowledge e memória conversacional.
 
-Este documento consolida decisões aprovadas. As ADRs indicadas registram as decisões permanentes; os contratos e documentos arquiteturais detalham suas regras normativas.
+Este documento registra a consolidação inicial das decisões aprovadas. Para regras normativas atuais, prevalecem as ADRs 028–033 e os contratos/documentos arquiteturais por elas referenciados; este relatório não substitui nem duplica integralmente essas especificações. Quando houver divergência de detalhe, consulte as ADRs vigentes.
 
 ## 2. Escopo do MVP
 
@@ -104,15 +104,15 @@ A consulta usa somente `Request.message.content`. Perguntas de acompanhamento co
 
 ## 6. Integração no AIEngine
 
-AIEngine recebe `IKnowledgeRetriever | None` como dependência opcional, com default None para manter compatibilidade de instanciações existentes. A composição oficial decide explicitamente se Knowledge está habilitado.
+AIEngine recebe `IKnowledgeRetriever | None` e `KnowledgePolicy | None` como dependências opcionais, com default None para manter compatibilidade de instanciações existentes. Retriever e política são fornecidos juntos ou ambos ausentes. `KnowledgePolicy` contém `KnowledgeMode`, `limit`, `max_content_length` e `max_sources_length`; a composição oficial decide explicitamente se Knowledge está habilitado.
 
 Quando `knowledge_retriever is None`, AIEngine preserva exatamente o comportamento atual: sem consulta, sem SYSTEM e sem seção de fontes.
 
 Quando habilitado:
-1. rejeitar conteúdo não textual antes da recuperação;
+1. rejeitar conteúdo não textual e texto que não possa ser codificado em UTF-8 estrito antes da recuperação;
 2. consultar IKnowledgeRetriever assincronamente;
 3. tratar ausência de evidências conforme a política D9;
-4. preparar instruções SYSTEM confiáveis, se necessário;
+4. preparar instruções SYSTEM confiáveis; com Knowledge habilitado, sempre que o `IAIProvider` for invocado, a requisição contém exatamente uma mensagem SYSTEM na posição zero (no modo `STRICT_GROUNDED` sem evidências, o provider não é invocado);
 5. projetar histórico, evidências e mensagem atual em mensagens USER/ASSISTANT;
 6. chamar IAIProvider assincronamente;
 7. anexar fontes consultadas somente a resultados funcionais válidos;
@@ -159,7 +159,7 @@ A projeção, quando RAG está habilitado, preserva os turnos anteriores, insere
 A infraestrutura:
 - percorre somente as extensões permitidas TXT e MD;
 - lê UTF-8 estrito;
-- valida caminhos canônicos e impede path traversal e symlinks que escapem da raiz configurada;
+- valida caminhos canônicos e rejeita qualquer link simbólico visível abaixo da raiz configurada, além de impedir path traversal;
 - não percorre diretórios não previstos;
 - rejeita arquivos vazios, duplicidade de document_id, conteúdo inválido e chunks órfãos;
 - constrói o índice sincronamente no bootstrap;
@@ -179,7 +179,7 @@ A estabilidade é garantida dentro do snapshot e entre reinicializações sem al
 
 A configuração exige valores positivos para:
 - tamanho de chunk;
-- overlap (zero permitido);
+- overlap (inteiro não negativo; zero permitido);
 - limit de evidências;
 - max_content_length.
 
@@ -252,6 +252,7 @@ A consolidação será registrada pelas seguintes ADRs:
 - ADR-030 — Ingestão e ciclo de vida do índice Knowledge.
 - ADR-031 — Política de evidências e ausência de resultados.
 - ADR-032 — Segurança e rastreabilidade de evidências RAG.
+- ADR-033 — Estratégia de recuperação textual.
 
 A evolução de SYSTEM será incorporada à ADR-021 e ao documento AI Provider Contracts, pois pertence à propriedade daquele contrato, não à capacidade Knowledge.
 
