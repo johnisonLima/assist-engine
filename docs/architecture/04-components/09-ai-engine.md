@@ -115,6 +115,8 @@ Conforme a [ADR-025](../../adr/ADR-025-ai-engine-response-interpretation-and-pro
 
 O AI Engine não depende de `Interpretation`, `InterpretationPolicy` ou `AIGenerationData`. Não atribui dados de geração a `Result.data`.
 
+Quando Knowledge está habilitado, ausência de evidências segue a política configurada na composição (`STRICT_GROUNDED` ou `CONVERSATIONAL_WITH_NOTICE`). Falha operacional conhecida do Retriever produz `ControlledFailureResult(code="knowledge.retrieval_failed")`; exceções inesperadas propagam-se. Fontes são anexadas somente a respostas funcionais válidas com evidências.
+
 O restante da arquitetura permanece completamente independente do formato utilizado pelo provedor.
 
 ---
@@ -133,7 +135,7 @@ IAIProvider -. implementado por .-> ProviderAdapter
 ProviderAdapter -->|SDK/API específicos| ExternalProvider["OpenAI, Claude, Gemini, Ollama ou outro provedor"]
 ```
 
-O Adapter implementa `IAIProvider` e traduz o contrato para o provedor externo. O AI Engine conhece apenas `IAIProvider`; o Composition Root seleciona, instancia e injeta o Adapter.
+O Adapter de IA implementa `IAIProvider` e traduz o contrato para o provedor externo. O AI Engine conhece somente os contratos `IAIProvider` e, opcionalmente, `IKnowledgeRetriever`; o Composition Root seleciona, instancia e injeta as implementações.
 
 Isso permite substituir modelos sem modificar qualquer outro componente do Assist Engine.
 
@@ -143,7 +145,7 @@ Isso permite substituir modelos sem modificar qualquer outro componente do Assis
 
 O Assist Engine não possui dependência arquitetural de qualquer fornecedor específico de Inteligência Artificial.
 
-O AI Engine depende exclusivamente de `IAIProvider`. O Adapter implementa esse contrato e encapsula o SDK e os detalhes específicos do provedor externo; o Composition Root seleciona e injeta a implementação configurada.
+O AI Engine depende de `IAIProvider` para geração e, quando habilitado, de `IKnowledgeRetriever` para recuperação documental. O Adapter de IA implementa o contrato `IAIProvider` e encapsula o SDK e os detalhes específicos do provedor externo; o Composition Root seleciona e injeta a implementação configurada.
 
 Essa abordagem permite:
 
