@@ -2,7 +2,7 @@
 
 **Status:** Aceita  
 **Data:** 2026-12-30  
-**Atualização:** 2026-12-31 — regras de ingestão e chunking detalhadas antes da Parte 2 da Sprint 6
+**Atualização:** 2026-12-31 — regras de ingestão e chunking detalhadas antes da Parte 2 da Sprint 6; validade do índice e seleção por orçamento detalhadas antes da Parte 3
 
 ## Contexto
 
@@ -33,6 +33,16 @@ O resultado da ingestão é uma tupla de `KnowledgeEvidence`, sem modelo própri
 
 O índice publicado é imutável durante o atendimento. A leitura pode ser concorrente sem lock sobre estruturas imutáveis em memória. A execução de cada interação continua sequencial, conforme ADR-024.
 
+Validade do índice:
+
+| Situação | Comportamento |
+|---|---|
+| Índice sem evidências | A construção falha. |
+| Índice estruturalmente inconsistente | A construção falha. |
+| Índice válido, com evidências, mas sem termos pesquisáveis | A construção é permitida; as consultas não encontram correspondência e retornam resultado vazio. |
+
+São inconsistências estruturais: tipos inválidos, identidades duplicadas, divergência de title ou source entre evidências do mesmo document_id e qualquer violação dos contratos de evidência da ADR-028. As validações dos modelos do Core permanecem inalteradas.
+
 Identidade:
 - document_id deriva do caminho relativo canônico, normalizado com separador POSIX, em Unicode NFC e sem segmentos `..`;
 - title é o nome do arquivo sem extensão, e source é igual a document_id; ambos são dados não confiáveis (ADR-032);
@@ -45,13 +55,20 @@ Chunking e limites:
 - não há valores padrão no código; chunk_size 1000 e overlap 100 são apenas sugestões;
 - chunk_size é o máximo de `len(content)` de cada chunk e deve ser positivo; valores inteiros rejeitam bool;
 - overlap é um máximo, entre 0 e `chunk_size // 2`; o efetivo pode ser menor, para evitar que um chunk comece no meio de uma palavra;
-- chunk_size <= max_content_length;
+- chunk_size <= max_content_length, validado pela composição oficial, que conhece os dois valores;
 - o corte ocorre na segunda metade da janela, na última quebra de parágrafo; na falta dela, na última quebra de linha, depois no último espaço e, por fim, no limite;
 - as janelas cobrem o texto sem lacunas; as compostas só por espaços são descartadas, de modo que todo caractere não branco permanece em ao menos um chunk;
 - position é contígua a partir de zero em cada documento e atribuída após o descarte;
-- Retriever descarta chunks inteiros que ultrapassem o orçamento restante;
 - max_content_length conta somente caracteres em evidence.content;
 - ordenação de empate: (document_id, position, chunk_id).
+
+Seleção por orçamento, feita pelo Retriever:
+- avaliar as evidências correspondentes em ordem de relevância (ADR-033), respeitando limit e max_content_length;
+- ignorar a evidência que não couber no orçamento restante e continuar avaliando as seguintes, mesmo quando for a primeira;
+- evidências não selecionadas não contam para limit;
+- nunca truncar o conteúdo de uma evidência;
+- se nenhuma evidência puder ser selecionada, retornar resultado vazio (ADR-028);
+- não lançar KnowledgeRetrievalError por situações normais de orçamento, que não são falhas operacionais.
 
 ## Alternativas consideradas
 
@@ -60,6 +77,9 @@ Chunking e limites:
 - Base vazia como RAG habilitado — rejeitada por ocultar erro de configuração.
 - Aceitar links simbólicos com destino dentro da raiz — rejeitada; verificar o destino e abrir depois permite uma troca entre as duas operações.
 - Fallback sem proteção em outros sistemas — rejeitada por reduzir a segurança de forma não evidente.
+- Encerrar a seleção na primeira evidência que não cabe — rejeitada por desperdiçar orçamento disponível para evidências menores.
+- KnowledgeRetrievalError quando nenhuma evidência cabe — rejeitada por tratar uma condição de seleção como falha operacional.
+- Rejeitar índice sem termos pesquisáveis — rejeitada; os documentos cumprem as regras de ingestão, e um chunk isolado sem termos já é aceito.
 - Indexador no Core — rejeitado por não haver consumidor real no MVP.
 
 ## Consequências
@@ -69,6 +89,8 @@ Chunking e limites:
 - Não há atualização ou remoção de documentos em runtime.
 - A ingestão não funciona em macOS nem em Windows; o restante do projeto não é afetado.
 - Hard links e pontos de montagem dentro da raiz não são detectados: quem pode escrever na raiz controla o que é ingerido.
+- Uma evidência menos relevante pode ser selecionada no lugar de outra que não coube.
+- Uma base sem termos pesquisáveis não impede o bootstrap; a situação é visível no log de construção (ADR-032).
 - Mudanças no conteúdo podem mudar posições e chunk IDs; hash/versionamento permanece fora do escopo.
 
 ## Decisões relacionadas
@@ -78,3 +100,4 @@ Chunking e limites:
 - ADR-028 — Contrato e fronteira da capacidade Knowledge.
 - ADR-029 — Integração de Knowledge no AIEngine.
 - ADR-032 — Segurança e rastreabilidade de evidências RAG.
+- ADR-033 — Estratégia de recuperação textual.

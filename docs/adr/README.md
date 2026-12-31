@@ -36,5 +36,6 @@ Este índice lista as decisões arquiteturais registradas. Os ADRs descrevem dec
 | [ADR-030](ADR-030-knowledge-index-lifecycle.md) | Ingestão e Ciclo de Vida do Índice Knowledge | Aceita | 2026-12-30 |
 | [ADR-031](ADR-031-rag-evidence-policy.md) | Política de Evidências e Ausência de Resultados | Aceita | 2026-12-30 |
 | [ADR-032](ADR-032-rag-security-and-traceability.md) | Segurança e Rastreabilidade de Evidências RAG | Aceita | 2026-12-30 |
+| [ADR-033](ADR-033-textual-retrieval-strategy.md) | Estratégia de Recuperação Textual | Aceita | 2026-12-31 |
 
 As datas indicadas como não registradas não foram recuperadas dos documentos existentes e não foram inferidas.

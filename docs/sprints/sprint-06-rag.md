@@ -67,6 +67,7 @@ Primeira resposta funcional que utiliza evidências recuperadas de documentos TX
 - [ADR-030](../adr/ADR-030-knowledge-index-lifecycle.md) — ingestão e ciclo de vida.
 - [ADR-031](../adr/ADR-031-rag-evidence-policy.md) — política de evidências.
 - [ADR-032](../adr/ADR-032-rag-security-and-traceability.md) — segurança e rastreabilidade.
+- [ADR-033](../adr/ADR-033-textual-retrieval-strategy.md) — estratégia de recuperação textual.
 
 ## Registro de execução
 
@@ -76,7 +77,8 @@ As etapas, resultados reais, testes, revisões, pendências e checklist de encer
 |---|---|---|---|
 | 1 — Contratos Knowledge e papel SYSTEM | 1 e 2 | Encerrada e aprovada | [Relatório da Parte 1](../reports/sprint-6/part-1-implementation-report.md) |
 | 2 — Ingestão documental e chunking | 3, exceto a construção do índice | Encerrada e aprovada | [Relatório da Parte 2](../reports/sprint-6/part-2-implementation-report.md) |
-| 3 — Índice e Knowledge Retriever | 3, construção do índice, e 4 | Planejada; não iniciada | — |
+| 3 — Índice e Knowledge Retriever | 3, construção do índice, e 4 | Em formalização arquitetural; implementação não iniciada | [Relatório da formalização](../reports/sprint-6/part-3-architectural-formalization-report.md) |
+| 4 — Integração ao AIEngine | A definir na preparação da parte | Não iniciada | — |
 
 A construção do índice, da missão 3, e as missões 4 a 9 não foram iniciadas. A Sprint continua aberta, e seus critérios de aceitação permanecem desmarcados.
 
@@ -87,3 +89,5 @@ A preparação da Parte 2 consolidou onze decisões de ingestão e chunking, reg
 A Parte 2 foi encerrada em 2026-12-31, após revisão técnica independente favorável, sem defeitos bloqueadores identificados. Em Python 3.10.12 e em 3.12.3, a suíte completa teve 974 testes aprovados, nenhum reprovado e 1 ignorado, o opcional com chamada real à OpenAI, que não foi executado. Os 100 testes novos de Knowledge foram aprovados nas duas versões.
 
 Permanecem abertas as [limitações](../reports/sprint-6/part-2-implementation-report.md#7-limitações) e [pendências](../reports/sprint-6/part-2-implementation-report.md#8-pendências) da Parte 2, inclusive a chamada real à OpenAI com o papel SYSTEM ([S5-03](sprint-05-memory-provider.md#s5-03)).
+
+A preparação da Parte 3 aprovou doze decisões, registradas antes do código na ADR-033, com ajustes nas ADRs 028, 030 e 032. Uma delas trata da divisão do trabalho: a ligação ao Composition Root e a validação de `chunk_size <= max_content_length`, antes previstas para a Parte 3 no relatório da Parte 2, passam para a Parte 4, quando a composição conhecerá os dois valores.

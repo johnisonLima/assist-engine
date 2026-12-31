@@ -230,7 +230,7 @@ Contains pytest tests for the Core components, the OpenAI Adapter over a simulat
 
 The `docs/` tree contains architectural specifications, ADRs, project status, and Sprint records. These documents describe approved architecture and planned capabilities as well as the current implementation. Their presence does not indicate that every described component has source code in `system/src/`.
 
-In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, Business Modules, and the Interaction Lifecycle. For RAG, only the Knowledge contracts, the provider SYSTEM role and the document ingestion are implemented; index, search and the `AIEngine` integration are approved in ADRs 029 to 032 but not implemented.
+In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, Business Modules, and the Interaction Lifecycle. For RAG, only the Knowledge contracts, the provider SYSTEM role and the document ingestion are implemented; index, search and the `AIEngine` integration are approved in ADRs 029 to 033 but not implemented.
 
 ## Current Flows
 
@@ -250,6 +250,6 @@ When the selected Executor is `AIEngine`, it awaits `IAIProvider`, implemented b
 
 ## Planned Work
 
-Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 5 are recorded as completed; Sprints 6 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
+Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 5 are recorded as completed; Sprint 6 is in progress, with Parts 1 and 2 completed and the implementation of Part 3 not started; Sprints 7 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
 
 This document should be updated when the repository structure changes, while keeping the current implementation distinct from architectural specifications and future plans.

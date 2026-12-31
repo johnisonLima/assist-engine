@@ -1,7 +1,8 @@
 # ADR-028 — Contrato e Fronteira da Capacidade Knowledge
 
 **Status:** Aceita  
-**Data:** 2026-12-30
+**Data:** 2026-12-30  
+**Atualização:** 2026-12-31 — significado do resultado vazio ampliado antes da Parte 3 da Sprint 6
 
 ## Contexto
 
@@ -31,7 +32,13 @@ Cada chunk_id aparece no máximo uma vez em um mesmo KnowledgeRetrievalResult; u
 
 Não haverá KnowledgeDocument no Core no MVP. Um modelo documental usado pela ingestão pertence à infraestrutura.
 
-O contrato não expõe tecnologia de índice, SQL, termos de busca, caminhos de arquivos ou mecanismo de ranking. Falha operacional conhecida é representada por KnowledgeRetrievalError; uma coleção vazia é ausência de correspondência, não erro.
+O contrato não expõe tecnologia de índice, SQL, termos de busca, caminhos de arquivos ou mecanismo de ranking. Falha operacional conhecida é representada por KnowledgeRetrievalError.
+
+Um resultado vazio significa que não há nenhuma evidência selecionável dentro dos limites da requisição, e não é erro. Isso pode ocorrer em duas situações:
+- nenhuma correspondência foi encontrada;
+- há correspondências, mas nenhuma evidência cabe no orçamento (ADR-030).
+
+O contrato não distingue as duas situações para o consumidor nem tem campo para isso. A validação de limites na composição, definida na ADR-030, impede a segunda na aplicação oficial.
 
 ## Alternativas consideradas
 
@@ -57,3 +64,4 @@ O contrato não expõe tecnologia de índice, SQL, termos de busca, caminhos de 
 - ADR-027 — Memória Conversacional.
 - ADR-029 — Integração de Knowledge no AIEngine.
 - ADR-030 — Ingestão e ciclo de vida do índice Knowledge.
+- ADR-033 — Estratégia de recuperação textual.
