@@ -53,6 +53,8 @@ class SQLiteConnection(aiosqlite.Connection):
 
     - o authorizer só aceita consultas e transações de leitura. Todo PRAGMA é
       recusado, inclusive os de consulta e o que desligaria `query_only`;
+    - extensões nativas não podem ser habilitadas nem carregadas, por método ou por
+      SQL: seu código não passaria pelo authorizer;
     - `query_only` permanece como segunda barreira e impede reservar o banco para
       gravação.
 
@@ -62,9 +64,9 @@ class SQLiteConnection(aiosqlite.Connection):
     dados confirmados.
 
     Limites: a proteção vale para os comandos SQL executados por esta classe. Não é
-    uma barreira contra código que acesse a conexão `sqlite3` interna ou carregue
-    extensões nativas. Tabelas virtuais que dependem de PRAGMA, como as do FTS5,
-    não podem ser consultadas neste modo.
+    uma barreira contra código que acesse a conexão `sqlite3` interna, nem contra o
+    `backup` de outra conexão que use esta como destino. Tabelas virtuais que
+    dependem de PRAGMA, como as do FTS5, não podem ser consultadas neste modo.
 
     Os erros são os do `sqlite3`: convertê-los cabe a quem usa a conexão.
     """
@@ -107,6 +109,24 @@ class SQLiteConnection(aiosqlite.Connection):
             )
 
         await super().set_authorizer(authorizer_callback)
+
+    async def enable_load_extension(self, value: bool) -> None:
+        if self._read_only and value:
+            raise sqlite3.ProgrammingError(
+                "A read-only connection cannot enable extension loading."
+            )
+
+        await super().enable_load_extension(value)
+
+    async def load_extension(self, path: str) -> None:
+        # Recusado à parte: o `sqlite3` tenta carregar a extensão por este método
+        # mesmo sem a habilitação anterior.
+        if self._read_only:
+            raise sqlite3.ProgrammingError(
+                "A read-only connection cannot load extensions."
+            )
+
+        await super().load_extension(path)
 
     def _close_opened(self) -> None:
         if self._opened is not None:
@@ -155,9 +175,19 @@ class SQLiteConnection(aiosqlite.Connection):
             raise cancellation
 
 
-def _authorize_read_only(action: int, *_: str | None) -> int:
+def _authorize_read_only(
+    action: int, _first: str | None, second: str | None, *_: str | None
+) -> int:
     """Consultado pelo SQLite ao preparar cada comando, antes de executá-lo."""
-    return sqlite3.SQLITE_OK if action in _READ_ONLY_ACTIONS else sqlite3.SQLITE_DENY
+    if action not in _READ_ONLY_ACTIONS:
+        return sqlite3.SQLITE_DENY
+
+    # Em SQLITE_FUNCTION, o segundo argumento é o nome registrado da função, qualquer
+    # que seja a grafia usada no comando.
+    if action == sqlite3.SQLITE_FUNCTION and second == "load_extension":
+        return sqlite3.SQLITE_DENY
+
+    return sqlite3.SQLITE_OK
 
 
 def _existing_database_uri(database_path: str) -> str:

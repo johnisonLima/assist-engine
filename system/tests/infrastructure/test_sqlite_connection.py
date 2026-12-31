@@ -14,6 +14,7 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+import aiosqlite
 import pytest
 
 from infrastructure import sqlite_connection
@@ -324,6 +325,103 @@ def test_protection_cannot_be_replaced_by_another_authorizer(path, unchanged):
                     await connection.set_authorizer(authorizer)
                 await refuse(connection, "PRAGMA query_only = OFF")
                 await refuse(connection, INSERT)
+
+    asyncio.run(run())
+
+
+@pytest.fixture
+def extension_calls(monkeypatch) -> list[tuple[str, object]]:
+    """Chamadas que chegam ao aiosqlite; nenhuma extensão é carregada."""
+    calls = []
+
+    def recorder(name):
+        async def record(self, value):
+            calls.append((name, value))
+
+        return record
+
+    for name in ("enable_load_extension", "load_extension"):
+        monkeypatch.setattr(aiosqlite.Connection, name, recorder(name))
+
+    return calls
+
+
+def test_read_only_connection_refuses_extensions_by_method(
+    path, unchanged, extension_calls
+):
+    async def run() -> None:
+        async with SQLiteConnection(str(path), read_only=True) as connection:
+            with pytest.raises(sqlite3.ProgrammingError):
+                await connection.enable_load_extension(True)
+            with pytest.raises(sqlite3.ProgrammingError):
+                await connection.load_extension("alguma_extensao")
+
+            assert extension_calls == []
+            assert await connection.execute_fetchall(COUNT) == [(2,)]
+
+            for sql in ("PRAGMA query_only = OFF", *WRITES):
+                await refuse(connection, sql)
+            with pytest.raises(sqlite3.ProgrammingError):
+                await connection.set_authorizer(None)
+
+            # Desabilitar não enfraquece a proteção.
+            await connection.enable_load_extension(False)
+            assert extension_calls == [("enable_load_extension", False)]
+
+    asyncio.run(run())
+
+
+def test_writable_connection_delegates_extension_methods(path, extension_calls):
+    async def run() -> None:
+        async with SQLiteConnection(str(path), read_only=False) as connection:
+            await connection.enable_load_extension(True)
+            await connection.load_extension("alguma_extensao")
+            await connection.enable_load_extension(False)
+
+    asyncio.run(run())
+
+    assert extension_calls == [
+        ("enable_load_extension", True),
+        ("load_extension", "alguma_extensao"),
+        ("enable_load_extension", False),
+    ]
+
+
+@pytest.mark.skipif(
+    not hasattr(sqlite3.Connection, "enable_load_extension"),
+    reason="sqlite3 compilado sem suporte a extensões",
+)
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT load_extension('alguma_extensao')",
+        "SELECT LOAD_Extension('alguma_extensao', 'entrada')",
+        "SELECT \"load_extension\"('alguma_extensao')",
+        "SELECT value FROM items WHERE load_extension(value) IS NULL",
+        "WITH e AS (SELECT load_extension('alguma_extensao')) SELECT * FROM e",
+    ],
+)
+def test_authorizer_refuses_the_extension_function(path, unchanged, monkeypatch, sql):
+    # Habilitada na conexão interna; do contrário, a recusa seria a padrão do SQLite,
+    # e o teste não provaria a do authorizer.
+    connect = sqlite3.connect
+
+    def connect_with_extensions(*args, **kwargs):
+        connection = connect(*args, **kwargs)
+        connection.enable_load_extension(True)
+        return connection
+
+    monkeypatch.setattr(sqlite3, "connect", connect_with_extensions)
+
+    async def run() -> None:
+        async with SQLiteConnection(str(path), read_only=True) as connection:
+            with pytest.raises(sqlite3.DatabaseError, match="not authorized to use"):
+                await connection.execute_fetchall(sql)
+
+            assert await connection.execute_fetchall(
+                "SELECT COUNT(*), MAX(value), MIN(value), UPPER('a'), LOWER('A') "
+                "FROM items"
+            ) == [(2, "valor", "segundo", "A", "a")]
 
     asyncio.run(run())
 
