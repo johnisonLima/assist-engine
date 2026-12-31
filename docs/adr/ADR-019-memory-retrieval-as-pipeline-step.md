@@ -1,86 +1,110 @@
 # ADR-019 — Memory Retrieval as Pipeline Step
 
-**Status:** Aceita
+**Status:** Aceita  
 **Data:** 2026-12-05
 
 ## Contexto
 
-A ADR-005 estabelece uma abstração de provedores de memória, e a ADR-012 distingue a memória conversacional do `Context` de execução. A documentação atual define o `ContextBuilder` como responsável pela construção do contexto inicial e o Pipeline como executor sequencial de `PipelineSteps` sobre `Context`, mas não determina onde ocorre a recuperação de memória nem como as informações recuperadas chegam ao contexto da execução.
+A ADR-005 estabelece uma abstração de provedores de memória, e a ADR-012 distingue a memória conversacional do `Context` de execução. A ADR-019 definiu que a recuperação ocorre por um PipelineStep especializado, mas deixou em aberto os limites de consulta e o tratamento de falhas. A Sprint 5 também precisa definir como o histórico conversacional é gravado sem transferir essa responsabilidade ao Pipeline ou ao Orchestrator.
 
-É necessário estabelecer essa responsabilidade sem transferir a recuperação ao Orchestrator ou ao Decision Engine, sem atribuí-la ao `ContextBuilder` e sem alterar o contrato existente do Memory Provider.
+## Decisão original
 
-## Alternativas consideradas
+A recuperação de memória é responsabilidade do Pipeline e ocorre por meio de um `PipelineStep` especializado.
 
-**1. Atribuir a recuperação ao Decision Engine**
+1. A Application Layer prepara o `Request` e fornece separadamente a identidade da conversa ao fluxo coordenado pelo Orchestrator.
+2. O Orchestrator coordena a construção do Context inicial e a execução do Pipeline.
+3. Um PipelineStep especializado consulta o Memory Provider.
+4. As entradas recuperadas são incorporadas ao Context imutável.
+5. O Pipeline devolve o Context enriquecido ao Orchestrator.
+6. O Decision Engine seleciona a estratégia de execução.
 
-Essa alternativa não foi adotada porque o Decision Engine identifica a intenção e seleciona exatamente uma estratégia de execução e o Executor correspondente. A recuperação de memória não constitui uma estratégia de execução e não deve ser incorporada à responsabilidade de seleção.
+O Memory Provider permanece como abstração; a composição seleciona a implementação concreta. O Core não depende de uma tecnologia de persistência.
 
-**2. Atribuir a recuperação ao ContextBuilder**
+## Complemento aprovado — Sprint 5
 
-Essa alternativa não foi adotada porque o `ContextBuilder` constrói o `Context` inicial a partir de informações explicitamente fornecidas e não consulta diretamente serviços externos.
+### Identidade e escopo da recuperação
 
-**3. Executar a recuperação por meio de um PipelineStep especializado**
+`conversation_id` é recebido como parâmetro separado de `Request` e propagado pelo Orchestrator ao ContextBuilder para compor o Context inicial. O contrato de Request permanece inalterado. A ausência de identidade significa que a execução não está associada a uma conversa persistente: o MemoryRetrievalStep não consulta o Provider e o Recorder não grava o turno.
 
-Essa alternativa mantém a recuperação entre os passos de preparação e enriquecimento do `Context`, usando a abstração do Memory Provider e preservando a coordenação do fluxo pelo Orchestrator.
+`ConversationId` é um Value Object de domínio validado, definido em `core/domain/`. `MemoryEntry` também pertence a `core/domain/`, permitindo que Context transporte entradas sem importar `core/memory` ou infraestrutura.
 
-## Decisão
+### Consulta e limite de histórico
 
-A recuperação de memória será responsabilidade do Pipeline e ocorrerá por meio de um `PipelineStep` especializado.
+A consulta ocorre antes da seleção e execução do Executor. O contrato `IMemoryProvider.get_entries(conversation_id, limit)` retorna no máximo as N entradas mais recentes daquela conversa, mas em ordem cronológica crescente (da mais antiga à mais recente dentro do recorte).
 
-O fluxo arquitetural é:
+A primeira versão limita por quantidade de entradas, não por tokens. O limite é definido explicitamente na composição do MemoryRetrievalStep; não deve existir consulta ilimitada como padrão. A mensagem atual do Request não é incluída na recuperação: o AIEngine projeta `(*context.memory_entries, request.message)`, evitando duplicação porque o turno atual só é persistido após a construção da Response.
 
-1. A Application Layer prepara o `Request` e inicia o fluxo pelo Orchestrator. Como parte desse fluxo coordenado, o ContextBuilder constrói o `Context` inicial, mantendo as duas estruturas separadas. A coordenação pelo Orchestrator ocorre no âmbito do fluxo da Application Layer e não estabelece uma dependência direta obrigatória entre todos os componentes, conforme a [ADR-022](ADR-022-orchestrator-contextbuilder-pipeline-coordination.md).
-2. O Orchestrator coordena a execução do Pipeline sobre o `Context` inicial.
-3. Um `PipelineStep` especializado solicita ao Memory Provider a recuperação das informações necessárias.
-4. As informações recuperadas são incorporadas ao `Context`, respeitando seu contrato imutável.
-5. O Pipeline devolve ao Orchestrator o `Context` enriquecido.
-6. O Decision Engine identifica a intenção, avalia as estratégias e seleciona exatamente um Executor, conforme a ADR-018.
+### Falha de recuperação
 
-O Memory Provider permanece como abstração de acesso à memória, conforme a ADR-005. A configuração da aplicação ou a camada de composição continua responsável por selecionar o provedor; o Core não depende de uma tecnologia concreta.
+O MemoryRetrievalStep captura somente `MemoryProviderError`, registra a falha em logging estruturado sem incluir conteúdo de mensagens e devolve o Context sem histórico (`memory_entries=()`). Erros inesperados não são mascarados e seguem o tratamento geral de exceções do Pipeline, que os encapsula em `PipelineStepError` preservando a causa.
+
+A política inicial é única e não configurável nesta Sprint; não se cria `MemoryFailurePolicy`.
+
+### Gravação e responsabilidade
+
+A gravação do turno é coordenada pelo Orchestrator por meio do contrato `IMemoryRecorder`, sem dependência direta de `IMemoryProvider`. Depois que o ResponseBuilder produz a Response, o Orchestrator entrega ao Recorder, de forma opaca, o `conversation_id`, o Request original e o Result original. O Orchestrator não interpreta variantes de Result. O Recorder encapsula a política de persistência e depende do contrato `IMemoryProvider`, nunca de uma implementação concreta de persistência.
+
+A implementação `ConversationMemoryRecorder` constrói e grava as entradas de diálogo e depende apenas do contrato `IMemoryProvider`. Quando não há `conversation_id`, a operação é no-op sem erro.
+
+### Política por variante Result
+
+- `SuccessResult`: grava uma entrada user com `request.message` e uma entrada assistant com `result.content`.
+- `NegativeResult`: grava o par user/assistant; trata-se de resposta funcional válida.
+- `NeedsInputResult`: grava somente o diálogo textual user/assistant. Não persiste `interaction_id`, `continuation_reference`, estado de lifecycle, tentativas ou outros dados operacionais.
+- `ControlledFailureResult`: não grava nem a mensagem do usuário isoladamente nem a resposta técnica.
+- Exceção inesperada, sem Result/Response válidos: não grava.
+
+A classificação não deve ser replicada no Orchestrator, Adapter ou Pipeline.
+
+### Falha de gravação
+
+Falhas conhecidas da fronteira de memória (`MemoryProviderError`) são registradas de forma estruturada sem conteúdo de mensagens e não invalidam a Response já produzida. Exceções inesperadas não devem ser silenciosamente convertidas em sucesso; seguem a política geral de erros da aplicação, mantendo explícito que a Response já foi construída. O Recorder não deve fazer retry automático nesta Sprint.
+
+### Atomicidade, ordenação e concorrência
+
+O par de entradas de um turno é enviado em uma única operação `append_entries(conversation_id, entries)`, com persistência atômica: ambas as entradas são gravadas ou nenhuma é.
+
+A ordenação armazenada usa sequência monotônica por conversa ou identificador sequencial de inserção fornecido pelo backend. Em SQLite, a implementação usa chave sequencial de inserção e transação explícita para o par. Em InMemory, a operação de append protege a alteração composta contra intercalação por meio de sincronização interna.
+
+A garantia limita-se à atomicidade de cada turno e a uma ordem determinística de persistência. Requisições simultâneas para a mesma conversa podem recuperar o mesmo snapshot e terminar em ordem diferente; a sequência persistida reflete a ordem de conclusão/gravação, não necessariamente a ordem de início ou causalidade da conversa. Não se introduz serialização de execução por conversa, lock distribuído ou controle otimista nesta Sprint. InMemory é limitado ao processo; SQLite é armazenamento local e não oferece coordenação distribuída entre nós.
+
+### Persistência inicial
+
+A Sprint 5 fornece implementações InMemory e SQLite do contrato `IMemoryProvider`. A implementação SQLite usa `aiosqlite`, isolada em infraestrutura. A escolha tecnológica não vaza para o Core.
+
+A memória conversacional desta Sprint é armazenamento textual cronológico por conversa. Não inclui RAG, embeddings, sumarização, recuperação semântica, TTL, leases, estado de Lifecycle, nem retomada de esclarecimentos.
 
 ## Limites de responsabilidade
 
-- **Application Layer:** prepara o `Request` e inicia o fluxo de processamento; o ContextBuilder participa da construção do `Context` inicial sob coordenação do Orchestrator, conforme a ADR-022.
-- **ContextBuilder:** constrói o `Context` inicial a partir de informações explicitamente fornecidas; não consulta Memory, RAG ou outros serviços externos.
-- **Pipeline:** executa os passos de preparação e enriquecimento do `Context`, incluindo o `PipelineStep` especializado de recuperação de memória.
-- **Memory Provider:** abstrai o acesso à memória persistente, nos termos da ADR-005.
-- **Orchestrator:** coordena o fluxo que inclui ContextBuilder e Pipeline, além do processamento subsequente, conforme a ADR-022; não decide nem realiza a recuperação de memória.
-- **Decision Engine:** identifica a intenção e seleciona a estratégia de execução e seu Executor; não realiza a recuperação de memória.
-- **Context:** representa o contexto transitório e imutável de uma execução. Não é memória persistente nem histórico de conversação.
-
-O `Request` permanece separado do `Context` e não é transformado pelo Pipeline. Esta decisão não altera o contrato geral de `Executor`.
-
-## Pontos não definidos
-
-Esta decisão não define:
-
-- quando a memória deve ser consultada;
-- quais condições determinam a necessidade de recuperação;
-- quais informações devem ser recuperadas;
-- como a relevância das informações será avaliada;
-- como será definida a quantidade de informações recuperadas;
-- detalhes de implementação do `PipelineStep`;
-- novos contratos ou alterações no contrato existente do Memory Provider.
-
-Esses pontos poderão ser definidos posteriormente, conforme as necessidades de implementação, sem alterar as responsabilidades estabelecidas nesta ADR.
-
-## RAG
-
-RAG permanece uma capacidade futura, conforme registrado na ADR-012. Esta decisão não define a relação entre RAG e Memory Provider, não cria um contrato `IRagProvider` e não estabelece RAG como estratégia selecionável pelo Decision Engine.
+- **Application Layer:** fornece a identidade da conversa separadamente do Request e invoca o fluxo inicial; a retomada continua fora do Pipeline.
+- **Request:** permanece inalterado e não recebe `conversation_id`.
+- **Context:** é imutável e transitório; pode carregar `conversation_id` e uma tupla limitada de `memory_entries`, sem persistir histórico.
+- **ContextBuilder:** constrói Context a partir de dados explicitamente fornecidos; não consulta Provider.
+- **Pipeline / MemoryRetrievalStep:** recuperam histórico e enriquecem Context; PipelineSteps recebem somente Context.
+- **Orchestrator:** coordena ContextBuilder, Pipeline, Executor, ResponseBuilder e IMemoryRecorder por contratos; não interpreta Result.
+- **ConversationMemoryRecorder:** aplica política de gravação e converte Request/Result em entradas de memória.
+- **IMemoryProvider:** fornece leitura limitada e append atômico por conversa.
+- **AIEngine:** projeta memória recuperada como mensagens anteriores e adiciona a mensagem atual por último; não conhece Provider.
+- **Interaction Lifecycle:** continua responsabilidade separada da Application Layer, conforme ADR-014 e ADR-020.
 
 ## Consequências
 
 ### Positivas
 
-- A recuperação de memória ocorre em um ponto definido do fluxo de preparação do `Context`.
-- O Memory Provider permanece substituível por meio da abstração aprovada na ADR-005.
-- ContextBuilder, Pipeline, Orchestrator, Decision Engine e Memory Provider mantêm responsabilidades distintas.
-- O `Context` pode transportar informações recuperadas sem assumir a persistência da memória ou do histórico conversacional.
+- Recuperação e gravação possuem pontos definidos e responsabilidades distintas.
+- O Orchestrator coordena exclusivamente por contratos e não interpreta variantes.
+- Falhas conhecidas de leitura não derrubam o atendimento; falhas conhecidas de escrita não apagam a Response já produzida.
+- O Core permanece independente de SQLite e aiosqlite.
+- Atomicidade impede intercalamento parcial de um turno.
 
-### Limitações
+### Custos e limitações
 
-- As condições e os critérios concretos para recuperar memória permanecem pendentes.
-- Esta decisão arquitetural não afirma que o `PipelineStep` ou a integração com Memory estejam implementados.
+- São introduzidos contratos de memória e um Recorder dedicado.
+- A execução passa a aguardar I/O assíncrono do Pipeline e do Recorder.
+- A concorrência entre turnos simultâneos não garante ordem de início nem causalidade.
+- InMemory é volátil e limitado a processo único; SQLite é local, não distribuído.
+- Limite por quantidade não assegura limite exato de tokens.
+- A retomada de esclarecimentos não reexecuta Pipeline e não recebe memória recuperada por este mecanismo.
 
 ## Decisões relacionadas
 
@@ -89,9 +113,9 @@ RAG permanece uma capacidade futura, conforme registrado na ADR-012. Esta decis�
 - [ADR-011 — Orquestração baseada em contratos](ADR-011-contract-based-orchestration.md)
 - [ADR-012 — Contexto como Contexto de Execução](ADR-012-context-as-execution-context.md)
 - [ADR-014 — Interaction Lifecycle](ADR-014-interaction-lifecycle.md)
-- [ADR-018 — Identificação de Intenção no Decision Engine](ADR-018-intent-identification-in-decision-engine.md)
+- [ADR-020 — Retomada de esclarecimentos e pré-validação semântica](ADR-020-clarification-resumption-and-semantic-prevalidation.md)
 - [ADR-022 — Coordenação entre Orchestrator, ContextBuilder e Pipeline](ADR-022-orchestrator-contextbuilder-pipeline-coordination.md)
-- [Pipeline](../architecture/04-components/04-pipeline.md)
-- [Orchestrator](../architecture/04-components/05-orchestrator.md)
-- [Decision Engine](../architecture/04-components/06-decision-engine.md)
-- [Core Execution Contracts](../architecture/09-core-execution-contracts.md)
+- [ADR-024 — Modelo de execução assíncrona do Core](ADR-024-async-core-execution.md)
+- [ADR-025 — Interpretação de respostas e falhas do AI Provider](ADR-025-ai-engine-response-interpretation-and-provider-failures.md)
+- [ADR-026 — Contrato de seleção de Executor](ADR-026-executor-selection-contract.md)
+- [ADR-027 — Memória Conversacional](ADR-027-conversational-memory.md)

@@ -20,6 +20,7 @@ from core.ai.exceptions import (
 from core.ai.logging import logger
 from core.application.executor import Executor
 from core.domain.context import Context
+from core.domain.memory_entry import MemoryEntry
 from core.domain.request import Request
 from core.domain.result import ControlledFailureResult, Result, SuccessResult
 
@@ -85,6 +86,13 @@ _PROVIDER_FAILURES: dict[type[AIProviderError], ControlledFailureResult] = {
 }
 
 
+def _to_provider_message(entry: MemoryEntry) -> AIProviderMessage:
+    # `sequence` pertence ao armazenamento e não é exposta ao provider.
+    return AIProviderMessage(
+        role=AIProviderMessageRole(entry.role.value), content=entry.content
+    )
+
+
 class AIEngine(Executor):
     def __init__(self, provider: IAIProvider) -> None:
         self._provider = provider
@@ -95,11 +103,13 @@ class AIEngine(Executor):
         if not isinstance(message.content, str):
             return _UNSUPPORTED_CONTENT
 
+        # O histórico contém somente turnos anteriores (ADR-027): a mensagem atual é
+        # acrescentada por último, sempre como mensagem do usuário.
         provider_request = AIProviderRequest(
             messages=(
+                *(_to_provider_message(entry) for entry in context.memory_entries),
                 AIProviderMessage(
-                    role=AIProviderMessageRole(message.role.value),
-                    content=message.content,
+                    role=AIProviderMessageRole.USER, content=message.content
                 ),
             )
         )

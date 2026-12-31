@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Core engine for Assist Engine"
 requires-python = ">=3.10"
 dependencies = [
+    "aiosqlite>=0.22.1,<0.23",
     "openai>=3.76,<4",
 ]
 

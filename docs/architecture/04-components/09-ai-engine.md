@@ -59,7 +59,7 @@ Quando selecionado, o AI Engine constrói `AIProviderRequest`, aguarda a chamada
 
 Compete exclusivamente ao AI Engine:
 
-* construir `AIProviderRequest` a partir de `Request.message` e utilizar assincronamente o contrato `IAIProvider`;
+* construir `AIProviderRequest` a partir do histórico conversacional disponível em `Context.memory_entries`, seguido de `Request.message`, e utilizar assincronamente o contrato `IAIProvider`;
 * interpretar `AIProviderResponse` normalizada e convertê-la em uma variante de `Result`;
 * converter as exceções conhecidas do provider em `ControlledFailureResult` conforme códigos estáveis;
 * deixar propagar exceções inesperadas, sem captura genérica;
@@ -93,9 +93,15 @@ Sua responsabilidade limita-se à utilização da capacidade de processamento de
 O AI Engine recebe do Orchestrator:
 
 * `Request`;
-* `Context` preparado pelo Pipeline.
+* `Context` preparado pelo Pipeline, que pode conter `memory_entries` recuperadas pelo MemoryRetrievalStep.
 
-Na primeira implementação, somente `Request.message` é usado para construir a mensagem textual enviada ao provider, preservando seu papel. O AI Engine não incorpora histórico conversacional, não inclui automaticamente informações de `Context` no prompt e não cria mensagem `system`. A estrutura do request ao provider está definida em [AI Provider Contracts](../11-ai-provider-contracts.md).
+O AI Engine projeta as entradas de `Context.memory_entries` como mensagens anteriores, preservando papéis, textos e ordem cronológica, e acrescenta `Request.message` por último, como mensagem do usuário. `MemoryEntry.sequence` não é usado na projeção. Nenhum outro campo de Context é incorporado.
+
+O AI Engine não consulta o Memory Provider: a recuperação ocorre no Pipeline, antes da seleção do Executor, e chega como dado do `Context`. Assim, o AI Engine não conhece o armazenamento nem o limite de histórico, e uma falha de recuperação não impede a geração. Sem identidade de conversa, sem turnos anteriores ou após uma falha de recuperação, `memory_entries` está vazio e somente a mensagem atual é enviada.
+
+O AI Engine envia todo o histórico recebido, sem verificar se ele cabe na capacidade do modelo. O gerenciamento dessa janela depende de decisão arquitetural futura, registrada como [S5-01](../../sprints/sprint-05-memory-provider.md#s5-01).
+
+A mensagem atual não é duplicada porque o turno é persistido somente depois da construção da Response. Não cria mensagem `system`. A estrutura do request ao provider está definida em [AI Provider Contracts](../11-ai-provider-contracts.md).
 
 ---
 
@@ -170,6 +176,7 @@ O AI Engine nunca deve conhecer diretamente:
 * Pipeline;
 * Decision Engine;
 * Response Builder;
+* Memory Provider;
 * Tool Engine;
 * Rule Engine;
 * módulos de negócio.
@@ -193,7 +200,9 @@ participant IAIProvider
 participant ProviderAdapter
 participant ExternalProvider
 
-Orchestrator->>AIEngine: Executa estratégia
+Orchestrator->>AIEngine: await execute(Request, Context com memory_entries)
+
+AIEngine->>AIEngine: Projeta histórico + mensagem atual
 
 AIEngine->>IAIProvider: await generate(AIProviderRequest)
 

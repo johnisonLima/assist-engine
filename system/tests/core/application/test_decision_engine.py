@@ -250,6 +250,7 @@ def test_orchestrator_runs_the_selection(text, expected, capability_calls):
         pipeline=Pipeline([]),
         decision_engine=scenario.engine,
         response_builder=ResponseBuilder(),
+        memory_recorder=None,
     )
 
     response = asyncio.run(orchestrator.process(make_request(text)))

@@ -49,7 +49,7 @@ Orchestrator
     ├── coordena ContextBuilder → Context inicial
     ├── coordena Pipeline → PipelineSteps → Context final
     └── coordena Decision Engine → Executor selecionado → Result
-Result → Typed Observer → Orchestrator → ResponseBuilder → ApplicationOutput
+Result → Typed Observer → Orchestrator → ResponseBuilder → IMemoryRecorder → ApplicationOutput
     │
     ▼
 Adapter Layer
@@ -61,11 +61,11 @@ Communication Layer
 Usuário
 ```
 
-O Orchestrator coordena a participação do ContextBuilder e a execução do Pipeline. O Pipeline executa exclusivamente os PipelineSteps em sequência e encaminha o Context retornado por cada Step ao seguinte; não conhece nem depende do Orchestrator, e os Steps não precisam conhecê-lo. O diagrama expressa coordenação e fluxo, não dependências diretas obrigatórias entre todos os componentes. A composição concreta do ContextBuilder permanece pendente.
+O Orchestrator coordena a participação do ContextBuilder e a execução do Pipeline. O Pipeline aguarda os PipelineSteps assincronamente e em sequência estrita, encaminhando o Context retornado por cada Step ao seguinte; não conhece nem depende do Orchestrator, e os Steps não precisam conhecê-lo. A execução não usa paralelismo implícito, conforme ADR-024. O diagrama expressa coordenação e fluxo, não dependências diretas obrigatórias entre todos os componentes. A composição concreta do ContextBuilder permanece pendente.
 
 Todo atendimento inicial percorre obrigatoriamente esse fluxo.
 
-Na execução da estratégia, o contrato de Executor é assíncrono e o Orchestrator aguarda sua conclusão antes de encaminhar `Result` ao ResponseBuilder. ContextBuilder, Pipeline, Decision Engine e ResponseBuilder permanecem síncronos. A ordem continua sequencial; async não introduz concorrência ou paralelismo, conforme a [ADR-024](../adr/ADR-024-async-core-execution.md).
+Na execução da estratégia, o contrato de Executor é assíncrono e o Orchestrator aguarda sua conclusão antes de encaminhar `Result` ao ResponseBuilder. ContextBuilder, Decision Engine e ResponseBuilder permanecem síncronos. Pipeline e seus Steps são assíncronos e sequenciais conforme a ADR-024. Depois que ResponseBuilder produz a Response, o Orchestrator aguarda o Recorder para persistir o turno, quando há identidade de conversa. A ordem continua sequencial; async não introduz concorrência ou paralelismo, conforme a [ADR-024](../adr/ADR-024-async-core-execution.md).
 
 A Application Layer aguarda a operação assíncrona do Orchestrator no ponto de invocação; isso não altera a responsabilidade ou a sincronidade das demais operações da Application Layer.
 
@@ -112,7 +112,7 @@ Esse processo é conhecido como normalização.
 
 ## 4.3 Pipeline
 
-Após a normalização, na execução inicial, a Application Layer prepara o `Request` e inicia o fluxo coordenado pelo Orchestrator. Sob essa coordenação, o ContextBuilder constrói separadamente o `Context` inicial e o Pipeline executa sobre esse contexto. A coordenação não exige dependência direta obrigatória entre todos os componentes, conforme a [ADR-022](../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md).
+Após a normalização, na execução inicial, a Application Layer prepara o `Request` e fornece opcionalmente `ConversationId` separadamente, sem adicioná-lo ao Request. O Orchestrator coordena o ContextBuilder e o Pipeline. O ContextBuilder constrói separadamente o `Context` inicial, transportando a identidade opcional, e o Pipeline executa assincronamente sobre esse contexto. A coordenação não exige dependência direta obrigatória entre todos os componentes, conforme a [ADR-022](../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md).
 
 O Pipeline executa tarefas técnicas de preparação e enriquecimento do `Context`. Seus PipelineSteps não recebem nem modificam o `Request`.
 
@@ -129,7 +129,7 @@ Entre elas podem estar:
 
 Cada etapa possui responsabilidade única e pode ser adicionada, removida ou reorganizada sem alterar o restante do sistema.
 
-Ao término do Pipeline, o `Context` está preparado para processamento e é devolvido ao Orchestrator; o `Request` permanece separado e não é transformado pelo Pipeline.
+Ao término do Pipeline, o `Context` está preparado para processamento e é devolvido ao Orchestrator; o `Request` permanece separado e não é transformado pelo Pipeline. O MemoryRetrievalStep recupera as N entradas mais recentes da conversa em ordem cronológica crescente, conforme ADR-019 e ADR-027. Quando o Executor selecionado é o AI Engine, ele envia essas entradas ao AI Provider, seguidas da mensagem atual.
 
 O Pipeline pertence ao caminho de execução inicial e não é executado novamente na retomada de esclarecimentos.
 
@@ -137,11 +137,11 @@ O Pipeline pertence ao caminho de execução inicial e não é executado novamen
 
 ## 4.4 Orquestração
 
-O Orchestrator coordena a construção do contexto inicial pelo ContextBuilder, a execução do Pipeline, o processamento pelo Executor e a construção da Response pelo ResponseBuilder. Recebe do Pipeline o `Context` final.
+O Orchestrator coordena a construção do contexto inicial pelo ContextBuilder, a execução assíncrona do Pipeline, o processamento pelo Executor e a construção da Response pelo ResponseBuilder. Após a Response existir, coordena a gravação por IMemoryRecorder, passando ConversationId, Request e Result original sem interpretar variantes.
 
 Na execução inicial, ele coordena o Pipeline e solicita ao Decision Engine a estratégia de execução. Na retomada de esclarecimento, recebe da Application Layer o Executor já resolvido e o `Context` preparado, sem executar Pipeline nem Decision Engine.
 
-Sua função é coordenar o fluxo interno do Assist Engine. Essa responsabilidade não transfere ao Pipeline a coordenação global: o Pipeline permanece responsável exclusivamente pela execução sequencial dos PipelineSteps e pela propagação do Context.
+Sua função é coordenar o fluxo interno do Assist Engine. Essa responsabilidade não transfere ao Pipeline a coordenação global: o Pipeline permanece responsável exclusivamente pela execução assíncrona sequencial dos PipelineSteps e pela propagação do Context. O Recorder aplica a política de gravação e acessa IMemoryProvider; o Orchestrator não conhece o Provider.
 
 Ele não interpreta mensagens.
 

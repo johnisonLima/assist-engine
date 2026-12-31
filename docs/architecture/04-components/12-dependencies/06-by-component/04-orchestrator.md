@@ -57,6 +57,7 @@ O Orchestrator pode conhecer apenas os seguintes elementos.
 | Decision Engine                              | Contrato | Solicitação da estratégia de execução. |
 | Executor                                     | Contrato | Execução da estratégia selecionada.    |
 | Response Builder                             | Contrato | Construção da resposta padronizada.    |
+| IMemoryRecorder                              | Contrato | Gravação do turno depois de construída a Response, conforme as ADRs [022](../../../../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md) e [027](../../../../adr/ADR-027-conversational-memory.md). Inclui a falha conhecida `MemoryProviderError`. |
 | Modelos internos (Request, Result, Response) | Contrato | Coordenação do fluxo arquitetural.     |
 | Executor já resolvido e `Context` preparado  | Contrato | Recebidos da Application Layer no modo de retomada, sem nova seleção de estratégia. |
 
@@ -82,6 +83,7 @@ O Orchestrator nunca deve conhecer diretamente:
 | Business Modules concretos | O Orchestrator coordena somente por `Executor`, sem conhecer implementações ou domínios concretos. |
 | AI Providers        | Implementações pertencem à infraestrutura.       |
 | Tools               | Capacidades são abstraídas pelo Tool Engine.     |
+| Memory Provider     | A recuperação pertence ao Pipeline, e a gravação, ao `IMemoryRecorder`. |
 | Composition Catalog | A resolução do Executor pertence à Application Layer; o Orchestrator recebe o Executor já resolvido. |
 | Estado de continuidade e pré-validação | Pertencem à Application Layer e não integram a coordenação do Orchestrator. |
 
@@ -133,6 +135,8 @@ IDecisionEngine
 Executor
 
 ResponseBuilder
+
+IMemoryRecorder
 ```
 
 Essa abordagem permite substituir qualquer implementação sem modificar o Orchestrator.

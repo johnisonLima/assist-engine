@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 4 estão concluídas; as Sprints 5 a 15 estão planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 5 estão concluídas; as Sprints 6 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -42,7 +42,7 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 | D1 | AI Engine converte `AIProviderResponse` em `Result`; `COMPLETED` gera sucesso somente quando `content` não é `None` e `content.strip()` não é vazio. | [AI Engine](../architecture/04-components/09-ai-engine.md) | [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Consolidada |
 | D2 | Não criar `Interpretation` nem `InterpretationPolicy` obrigatória nesta Sprint. | [AI Engine](../architecture/04-components/09-ai-engine.md) | [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Consolidada |
 | D3 | Não criar `AIGenerationData` nem preencher artificialmente `Result.data`. | [AI Engine](../architecture/04-components/09-ai-engine.md) | [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Consolidada |
-| D4 | `AIProviderRequest` é textual, baseado em sequência não vazia de mensagens `user`/`assistant`; o AI Engine projeta somente `Request.message`. | [AI Provider Contracts](../architecture/11-ai-provider-contracts.md) | — | Consolidada |
+| D4 | `AIProviderRequest` é textual, baseado em sequência não vazia de mensagens `user`/`assistant`; o AI Engine projeta somente `Request.message` (ampliado na Sprint 5 pela [ADR-027](../adr/ADR-027-conversational-memory.md)). | [AI Provider Contracts](../architecture/11-ai-provider-contracts.md) | — | Consolidada |
 | D5 | `AIProviderResponse` normaliza texto opcional e motivo de encerramento; é distinta de `Result`. | [AI Provider Contracts](../architecture/11-ai-provider-contracts.md) | [ADR-021](../adr/ADR-021-ai-provider-contract-ownership.md), [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Consolidada |
 | D6 | Primeira implementação suporta somente texto; conteúdo não textual é rejeitado explicitamente. | [AI Provider Contracts](../architecture/11-ai-provider-contracts.md) | [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Consolidada |
 | D7 | Não incluir parâmetros comuns de geração (`temperature`, `top_p`, `max_output_tokens`, `stop_sequences`) nesta Sprint. | [AI Provider Contracts](../architecture/11-ai-provider-contracts.md) | — | Consolidada |
@@ -66,10 +66,12 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 5 — Memory Provider
 
-- **Estado:** Planejada
+- **Estado:** Concluída
 - **Pergunta:** O Assist Engine consegue lembrar da conversa?
-- **Missões:** `IMemoryProvider`; Conversation Memory; Context Recovery; persistência inicial; PipelineStep de recuperação de memória usando a abstração de Memory Provider; coordenação do Pipeline pelo Orchestrator.
-- **Entrega esperada:** Memória conversacional funcionando.
+- **Missões:** `IMemoryProvider`; `IMemoryRecorder`; Conversation Memory; Context Recovery; persistência inicial InMemory e SQLite; PipelineStep assíncrono de recuperação via Memory Provider; integração do histórico ao AIEngine; gravação do turno após ResponseBuilder; testes de isolamento, ordenação, falhas e atomicidade.
+- **Entrega esperada:** Memória conversacional textual funcionando, com persistência por conversa e recuperação limitada.
+- **Decisões:** [ADR-019](../adr/ADR-019-memory-retrieval-as-pipeline-step.md), [ADR-022](../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md), [ADR-024](../adr/ADR-024-async-core-execution.md) e [ADR-027](../adr/ADR-027-conversational-memory.md).
+- **Registro:** [Sprint 5 — Memory Provider](sprint-05-memory-provider.md), com as entregas por etapa, a validação e as pendências.
 
 ## Fase 4 — Conhecimento
 
@@ -154,5 +156,6 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 - [Sprint 2 — Pipeline](sprint-02-pipeline.md)
 - [Sprint 3 — AI Provider](sprint-03-ai-provider.md)
 - [Sprint 4 — Tool Engine](sprint-04-tool-engine.md)
+- [Sprint 5 — Memory Provider](sprint-05-memory-provider.md)
 
 Os arquivos individuais registram o escopo e o resultado observado das Sprints concluídas. Este planejamento deve ser atualizado quando o estado das Sprints mudar; novas Sprints só devem receber registros individuais quando forem concluídas.

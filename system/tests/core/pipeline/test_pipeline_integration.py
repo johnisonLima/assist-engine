@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import dataclass
 
 from core.domain.context import Context
@@ -14,21 +15,21 @@ class EnrichedContext(Context):
 
 
 class EnrichingStep(PipelineStep):
-    def execute(self, context: Context) -> Context:
+    async def execute(self, context: Context) -> Context:
         return EnrichedContext(value="enriched")
 
 
 class PassThroughStep(PipelineStep):
-    def execute(self, context: Context) -> Context:
+    async def execute(self, context: Context) -> Context:
         return context
 
 
 def test_built_context_flows_through_pipeline():
     initial_context = ContextBuilder().build()
 
-    final_context = Pipeline(
-        [PassThroughStep(), EnrichingStep(), PassThroughStep()]
-    ).execute(initial_context)
+    pipeline = Pipeline([PassThroughStep(), EnrichingStep(), PassThroughStep()])
+
+    final_context = asyncio.run(pipeline.execute(initial_context))
 
     assert final_context == EnrichedContext(value="enriched")
     assert initial_context == Context()

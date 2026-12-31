@@ -176,6 +176,19 @@ ASSIST_ENGINE_LIVE_TESTS=1 pytest -s tests/integration/test_ai_flow.py -k live
 
 O teste usa um seletor de Executor simulado, que sempre escolhe o AI Engine. `src/main.py` ainda não processa mensagens, pois nenhum canal de entrada está implementado.
 
+### Memória conversacional
+
+`compose_sqlite_memory`, em `src/composition_root.py`, lê a configuração da memória persistida em SQLite, sem valores padrão:
+
+| Variável | Descrição |
+|---|---|
+| `MEMORY_DATABASE_PATH` | Arquivo do banco. É criado no primeiro uso, mas o diretório precisa existir. |
+| `MEMORY_HISTORY_LIMIT` | Quantidade máxima de entradas recuperadas por execução; inteiro positivo. |
+
+O resultado é fornecido a `compose_application` pelo argumento `memory`. Sem ele, a memória fica desabilitada. O histórico só é usado quando `Orchestrator.process` recebe um `ConversationId`: é recuperado antes da execução, e o turno é gravado depois que a resposta é construída, exceto quando ela informa uma falha controlada. O AI Engine envia os turnos recuperados ao modelo, seguidos da mensagem atual. Se a recuperação falhar, somente a mensagem atual é enviada.
+
+Cada turno ocupa duas entradas: prefira um limite par, para que o histórico não comece por uma resposta sem a pergunta. O limite não considera o tamanho das mensagens: se o histórico exceder a capacidade do modelo, a conversa passa a receber falhas até que o limite seja reduzido. As mensagens são armazenadas em texto aberto, sem limpeza automática, e o arquivo é criado com as permissões padrão do sistema: use um diretório de acesso restrito, fora do repositório. As limitações conhecidas estão no [registro da Sprint 5](docs/sprints/sprint-05-memory-provider.md#pendências-técnicas-e-limitações-identificadas).
+
 ### Composição com Tools
 
 `compose_application`, em `src/composition_root.py`, monta o fluxo principal a partir das Tools, dos `CapabilityBinding`, dos reconhecedores de capacidade e do Executor de fallback fornecidos. Uma configuração inválida, como um destino que referencia uma Tool não registrada, é recusada durante a composição. Há exemplos completos em `tests/integration/test_tool_flow.py`.

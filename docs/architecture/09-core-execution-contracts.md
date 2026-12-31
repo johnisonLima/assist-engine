@@ -67,7 +67,7 @@ Quando a identificação de intenção reconhecer uma capacidade, o Context tran
 
 `Context` é imutável. Um componente, inclusive um `PipelineStep`, não modifica a instância recebida: retorna uma nova instância quando enriquece ou atualiza o contexto, e pode retornar a mesma instância quando não há modificações. O Pipeline propaga o Context retornado para a etapa seguinte.
 
-`Context` não é memória, histórico conversacional nem estado persistido. A memória conversacional pertence à abstração definida na ADR-005; o estado operacional de continuidade pertence ao Interaction Lifecycle da Application Layer, conforme ADR-014. `clarification_attempt` pertence ao `ToolEngineExecutionContext`, auxiliar e específico do Tool Engine. Política de retry permanece no subsistema de Tools, e configurações específicas permanecem sob responsabilidade dos componentes correspondentes.
+`Context` não é memória, histórico conversacional nem estado persistido. A memória conversacional pertence à abstração definida na ADR-005; o estado operacional de continuidade pertence ao Interaction Lifecycle da Application Layer, conforme ADR-014. A evolução aprovada na Sprint 5, registrada na [ADR-027](../adr/ADR-027-conversational-memory.md), permite que Context transporte `conversation_id` e `memory_entries` como dados imutáveis e transitórios. Esses campos não tornam Context uma memória persistente e não incorporam estado de Lifecycle. `clarification_attempt` pertence ao `ToolEngineExecutionContext`, auxiliar e específico do Tool Engine. Política de retry permanece no subsistema de Tools, e configurações específicas permanecem sob responsabilidade dos componentes correspondentes.
 
 Resultados de Memory ou validações podem integrar o `Context` quando precisarem ser compartilhados na execução. Resultados de RAG poderão ser considerados caso essa capacidade futura seja definida e implementada. Isso não os torna campos obrigatórios nem autoriza antecipar campos sem necessidade comprovada.
 
@@ -75,9 +75,13 @@ O payload normalizado pela pré-validação de esclarecimentos não integra o `C
 
 ### ContextBuilder
 
-O `ContextBuilder` constrói deterministicamente o `Context` inicial a partir de informações explicitamente fornecidas e as organiza conforme o contrato. Ele não consulta diretamente Memory, bancos de dados ou outros serviços externos, não valida continuidade e não recupera histórico. RAG permanece uma capacidade futura, sem contrato aprovado para integração.
+O `ContextBuilder` constrói deterministicamente o `Context` inicial a partir de informações explicitamente fornecidas, incluindo `ConversationId` opcional recebido separadamente de Request. Não consulta diretamente Memory, bancos de dados ou outros serviços externos, não valida continuidade e não recupera histórico; a recuperação pertence ao MemoryRetrievalStep. RAG permanece uma capacidade futura, sem contrato aprovado para integração.
 
-O contrato físico aprovado para Context é `capability_intent: CapabilityIntent[object] | None`. Está implementado como campo opcional, informado somente por nome, sem dependência de Context em Registry, Runner, Binding ou ToolFlow. `CapabilityKey` e `CapabilityIntent` residem em `core/domain/capability.py`.
+O contrato implementado de Context contém `capability_intent: CapabilityIntent[object] | None`, `conversation_id: ConversationId | None` e `memory_entries: tuple[MemoryEntry, ...]`, todos opcionais e keyword-only. `ConversationId` e `MemoryEntry` pertencem a `core/domain/`; Context não importa `core/memory` nem infraestrutura. O ContextBuilder preenche `conversation_id` e o MemoryRetrievalStep, `memory_entries`. O AIEngine projeta o histórico nas mensagens enviadas ao AI Provider, conforme [AI Provider Contracts](11-ai-provider-contracts.md).
+
+### Memória conversacional — evolução aprovada para Sprint 5
+
+A arquitetura-alvo permite que Context transporte, de forma imutável, `conversation_id: ConversationId | None` e `memory_entries: tuple[MemoryEntry, ...]`. Esses dados são transitórios e pertencem à execução atual; o histórico persistente continua sob responsabilidade de IMemoryProvider. ConversationId e MemoryEntry são modelos de domínio em `core/domain/`, mantendo o isolamento de imports do Core. A definição e as regras estão na [ADR-027 — Memória Conversacional](../adr/ADR-027-conversational-memory.md).
 
 ## 4. Result[T]
 
@@ -198,8 +202,10 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 | Executor e contrato geral de execução | Contrato assíncrono implementado; AI Engine, Tool Engine e `AmbiguousIntentExecutor` são os Executors concretos. |
 | Seleção de Executor | `ExecutorSelection`, contrato `IDecisionEngine` e `DecisionEngine` implementados. A seleção considera zero, uma ou múltiplas intenções de capacidade; a política geral entre estratégias permanece pendente. |
 | Request | Implementado com `message` e `interaction_id`, conforme a seção 2. |
-| Context | Implementado como objeto imutável, com `capability_intent` opcional. |
-| ContextBuilder | Implementado; sua implementação atual cria um Context vazio e não realiza a composição arquitetural de informações fornecidas. |
+| Context | Implementado como objeto imutável, com `capability_intent`, `conversation_id` e `memory_entries` opcionais, preenchidos pelo ContextBuilder e pelo MemoryRetrievalStep. |
+| `IMemoryProvider` e `MemoryProviderError` | Contratos implementados em `core/memory/`, com os adapters `InMemoryMemoryProvider` e `SQLiteMemoryProvider` em `infrastructure/memory/`. O `MemoryRetrievalStep` consome a leitura e o `ConversationMemoryRecorder`, a gravação. |
+| `IMemoryRecorder` | Contrato assíncrono `record(conversation_id, request, result)`, implementado por `ConversationMemoryRecorder` em `core/memory/` e chamado pelo Orchestrator depois do ResponseBuilder. |
+| ContextBuilder | Implementado; cria o Context inicial com o `ConversationId` opcional recebido. |
 | `Result[T]` e suas variantes | Implementação mínima: `content` nas quatro variantes e `code` em `ControlledFailureResult`. `data` e o parâmetro genérico `T` não foram implementados, pois a definição de `data` está pendente. |
 | Response | Implementada; valida que `content` não seja vazio. |
 | ResponseBuilder | Implementado conforme o contrato e integrado ao Orchestrator. |

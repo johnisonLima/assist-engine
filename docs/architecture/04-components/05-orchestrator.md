@@ -15,13 +15,13 @@
 | Estado da especificação | Estável                            |
 | Introduzido   | Architecture v1.0                           |
 | Coordena      | ContextBuilder, Pipeline, Executor/processamento, Response Builder |
-| Contratos necessários | Pipeline, Decision Engine, Executor, Response Builder |
+| Contratos necessários | Pipeline, Decision Engine, Executor, Response Builder, IMemoryRecorder |
 
 ---
 
-O status estável refere-se à especificação arquitetural deste componente. A implementação atual cobre a execução inicial por contratos; a retomada de esclarecimento e a observabilidade ainda não estão implementadas.
+O status estável refere-se à especificação arquitetural deste componente. A implementação atual cobre a execução inicial por contratos, incluindo a gravação conversacional; a retomada de esclarecimento e a observabilidade ainda não estão implementadas.
 
-Conforme a [ADR-024](../../adr/ADR-024-async-core-execution.md), a coordenação do Orchestrator é assíncrona para aguardar o Executor. ContextBuilder, Pipeline, Decision Engine e ResponseBuilder permanecem síncronos; sua participação não introduz concorrência nem paralelismo.
+Conforme a [ADR-024](../../adr/ADR-024-async-core-execution.md), a coordenação do Orchestrator é assíncrona para aguardar o Executor. ContextBuilder, Decision Engine e ResponseBuilder permanecem síncronos. Pipeline, Executor e Recorder são aguardados pelo Orchestrator; a execução continua sequencial e não introduz paralelismo.
 
 # 1. Objetivo
 
@@ -68,19 +68,22 @@ Compete exclusivamente ao Orchestrator:
 * iniciar o processamento interno da requisição;
 * coordenar a construção do `Context` inicial pelo ContextBuilder;
 * coordenar a sequência de execução do Core;
-* coordenar a execução do Pipeline sobre o `Context` inicial;
+* coordenar e aguardar a execução assíncrona sequencial do Pipeline sobre o `Context` inicial;
 * solicitar ao Decision Engine a estratégia de execução na execução inicial;
 * receber `ExecutorSelection` pelo contrato síncrono `select_executor(request, context) -> ExecutorSelection`;
 * encaminhar a requisição ao executor escolhido;
 * aguardar a execução assíncrona e receber o resultado produzido;
 * encaminhar o `Result` à observabilidade e ao Response Builder;
+* após a Response ser construída, coordenar a gravação conversacional por `IMemoryRecorder`, encaminhando `ConversationId`, Request e Result original sem interpretar suas variantes;
 * finalizar o fluxo da requisição;
 * no modo de retomada, receber o Executor já resolvido e o `Context` preparado e coordenar sua execução sem nova seleção de estratégia.
 
-O método `process` é assíncrono e recebe `Request`, prepara `Context` pelas etapas síncronas, solicita sincronamente `ExecutorSelection` e aguarda `selection.executor.execute(request, selection.context)`. Em seguida chama sincronamente o ResponseBuilder e retorna `Response`. Ele nunca executa lógica de negócio nem interpreta as variantes de `Result`. A execução permanece sequencial.
+O método `process` é assíncrono e recebe `Request` e `ConversationId | None` como argumentos separados. Constrói o Context inicial com ContextBuilder, aguarda `Pipeline.execute(context)` (que aguarda cada Step em sequência), solicita sincronamente `ExecutorSelection` e aguarda `selection.executor.execute(request, selection.context)`. Em seguida chama sincronamente o ResponseBuilder e, quando `ConversationId` existe, aguarda `IMemoryRecorder.record(conversation_id, request, result)` antes de retornar a Response. Ele nunca executa lógica de negócio nem interpreta as variantes de `Result`. A execução permanece sequencial.
+
+Como a gravação é aguardada, um armazenamento bloqueado atrasa a entrega da Response, e um cancelamento ou uma exceção inesperada nesse intervalo impede que ela chegue ao chamador. `MemoryProviderError` não tem esse efeito. Os detalhes e as decisões pendentes estão em [S5-06](../../sprints/sprint-05-memory-provider.md#s5-06), [S5-07](../../sprints/sprint-05-memory-provider.md#s5-07) e [S5-08](../../sprints/sprint-05-memory-provider.md#s5-08).
 
 ```python
-async def process(request: Request) -> Response:
+async def process(request: Request, conversation_id: ConversationId | None = None) -> Response:
     ...
 ```
 
@@ -106,7 +109,7 @@ Sempre que uma dessas responsabilidades surgir, ela deve ser delegada ao compone
 
 # 5. Entradas
 
-O Orchestrator recebe o `Request` preparado pela Application Layer. O ContextBuilder constrói o `Context` inicial e o Pipeline executa os PipelineSteps sequencialmente, de forma síncrona, e devolve o `Context` final. O Pipeline não recebe nem transforma o `Request`. O Orchestrator passa `Request` e `Context` como argumentos independentes ao contrato síncrono de seleção do Decision Engine; recebe `ExecutorSelection` e aguarda `selection.executor.execute(request, selection.context)`. Coordenar esses componentes não exige dependência direta obrigatória entre todos eles.
+O Orchestrator recebe o `Request` preparado pela Application Layer. O ContextBuilder constrói o `Context` inicial recebendo a identidade opcional separadamente de Request. O Pipeline aguarda os PipelineSteps assincronamente e em sequência, devolvendo o `Context` final. O Pipeline não recebe nem transforma o `Request`. O Orchestrator passa `Request` e `Context` como argumentos independentes ao contrato síncrono de seleção do Decision Engine; recebe `ExecutorSelection` e aguarda `selection.executor.execute(request, selection.context)`. Coordenar esses componentes não exige dependência direta obrigatória entre todos eles.
 
 O contrato mínimo de seleção e suas responsabilidades estão definidos na [ADR-026](../../adr/ADR-026-executor-selection-contract.md). O Orchestrator encaminha ao Executor o Context retornado, sem interpretar os dados de intenção. A política completa de decisão permanece responsabilidade do Decision Engine.
 
@@ -116,11 +119,11 @@ Na retomada de esclarecimento, a Application Layer valida a continuidade, realiz
 
 # 6. Saídas
 
-O `Result` produzido pelo Executor selecionado é encaminhado à observabilidade e ao Response Builder. O Response Builder retorna a `Response` ao seu chamador. A Application Layer transporta a saída ao Adapter por `ApplicationOutput`, que pode conter a `Response` e, quando existirem, metadados de continuidade — incluindo a nova `continuation_reference` de uma próxima etapa —, ou uma `ApplicationMessage` produzida diretamente pela Application Layer e não resultante de execução. A estrutura física desse contrato permanece indefinida.
+O `Result` produzido pelo Executor selecionado é encaminhado à observabilidade e ao Response Builder. O Response Builder retorna a `Response` ao seu chamador. Depois de construir a Response, o Orchestrator encaminha o Result original, Request e ConversationId ao IMemoryRecorder, sem interpretar as variantes. A Application Layer transporta a saída ao Adapter por `ApplicationOutput`, que pode conter a `Response` e, quando existirem, metadados de continuidade — incluindo a nova `continuation_reference` de uma próxima etapa —, ou uma `ApplicationMessage` produzida diretamente pela Application Layer e não resultante de execução. A estrutura física desse contrato permanece indefinida.
 
 O Orchestrator não interpreta as variantes de `Result`. O Response Builder utiliza exclusivamente `Result.content` para produzir `Response` e a retorna ao chamador.
 
-Ele apenas coordena sua passagem entre os componentes.
+Ele apenas coordena sua passagem entre os componentes. Depois da construção da Response, encaminha o Request e o Result original ao contrato IMemoryRecorder sem interpretar variantes, conforme as ADRs 022 e 027.
 
 ---
 
@@ -141,10 +144,10 @@ participant ResponseBuilder
 participant Application
 participant Adapter
 
-Application->>Orchestrator: await process(Request)
-Orchestrator->>ContextBuilder: Solicita Context inicial
+Application->>Orchestrator: await process(Request, ConversationId opcional)
+Orchestrator->>ContextBuilder: Solicita Context inicial (ConversationId opcional)
 ContextBuilder-->>Orchestrator: Context inicial
-Orchestrator->>Pipeline: Context inicial
+Orchestrator->>Pipeline: await execute(Context inicial)
 Pipeline-->>Orchestrator: Context final devolvido
 
 Orchestrator->>Decision: select_executor(Request, Context) (síncrono)
@@ -160,6 +163,8 @@ Orchestrator->>Observability: Expõe Result
 Orchestrator->>ResponseBuilder: Result (chamada síncrona)
 
 ResponseBuilder-->>Orchestrator: Response
+Orchestrator->>MemoryRecorder: await record(ConversationId, Request, Result)
+MemoryRecorder-->>Orchestrator: gravação concluída ou falha conhecida
 Orchestrator-->>Application: Response
 Application->>Application: Prepara a saída
 Application-->>Adapter: ApplicationOutput
@@ -237,6 +242,7 @@ O Orchestrator pode conhecer:
 * contratos do Decision Engine;
 * contratos dos executores;
 * contratos do Response Builder;
+* contrato `IMemoryRecorder`;
 * modelos internos da requisição e da resposta;
 * no modo de retomada, o Executor já resolvido e o `Context` preparado fornecidos pela Application Layer.
 
@@ -254,6 +260,7 @@ O Orchestrator nunca deve conhecer:
 * regras específicas de domínio;
 * implementações internas dos executores;
 * lógica de infraestrutura;
+* `IMemoryProvider` e políticas de classificação das variantes de `Result`;
 * Composition Catalog, estado de continuidade, capacidade de pré-validação e regras semânticas da estratégia;
 * mecanismos internos de validação, claim ou compensação da Application Layer.
 

@@ -5,7 +5,7 @@ import core
 
 
 CORE_ROOT = Path(core.__file__).parent
-FORBIDDEN = {"openai", "infrastructure", "composition_root"}
+FORBIDDEN = {"openai", "sqlite3", "aiosqlite", "infrastructure", "composition_root"}
 
 
 def test_core_does_not_import_infrastructure_or_sdk():
@@ -38,3 +38,21 @@ def test_domain_does_not_import_other_core_layers():
 
     assert core_imports
     assert all(name.startswith("core.domain.") for name in core_imports)
+
+
+def test_only_memory_components_know_the_memory_provider():
+    importers = set()
+
+    for path in CORE_ROOT.rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                names = {f"{node.module}.{alias.name}" for alias in node.names}
+            elif isinstance(node, ast.Import):
+                names = {alias.name for alias in node.names}
+            else:
+                continue
+
+            if any(name.startswith("core.memory.memory_provider") for name in names):
+                importers.add(path.relative_to(CORE_ROOT).parts[0])
+
+    assert importers == {"memory"}

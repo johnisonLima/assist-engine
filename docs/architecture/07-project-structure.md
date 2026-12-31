@@ -2,7 +2,7 @@
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
-A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-27, com a Sprint 4 concluída; componentes planejados não aparecem como se já estivessem implementados.
+A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-29, com a Sprint 5 concluída; componentes planejados não aparecem como se já estivessem implementados.
 
 ## Current Structure
 
@@ -22,9 +22,14 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │   ├── main.py
     │   ├── infrastructure/
     │   │   ├── __init__.py
-    │   │   └── ai/
+    │   │   ├── ai/
+    │   │   │   ├── __init__.py
+    │   │   │   └── openai_provider.py
+    │   │   └── memory/
     │   │       ├── __init__.py
-    │   │       └── openai_provider.py
+    │   │       ├── in_memory_provider.py
+    │   │       ├── sqlite_provider.py
+    │   │       └── validation.py
     │   └── core/
     │       ├── __init__.py
     │       ├── ai/
@@ -44,10 +49,20 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │       │   ├── __init__.py
     │       │   ├── capability.py
     │       │   ├── context.py
+    │       │   ├── conversation.py
+    │       │   ├── memory_entry.py
     │       │   ├── message.py
     │       │   ├── request.py
     │       │   ├── response.py
     │       │   └── result.py
+    │       ├── memory/
+    │       │   ├── __init__.py
+    │       │   ├── conversation_memory_recorder.py
+    │       │   ├── exceptions.py
+    │       │   ├── logging.py
+    │       │   ├── memory_provider.py
+    │       │   ├── memory_recorder.py
+    │       │   └── memory_retrieval_step.py
     │       ├── pipeline/
     │       │   ├── __init__.py
     │       │   ├── context_builder.py
@@ -68,10 +83,16 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │           └── tool_engine.py
     └── tests/
         ├── infrastructure/
-        │   └── ai/
-        │       └── test_openai_provider.py
+        │   ├── ai/
+        │   │   └── test_openai_provider.py
+        │   └── memory/
+        │       ├── test_in_memory_provider.py
+        │       ├── test_memory_providers.py
+        │       └── test_sqlite_provider.py
         ├── integration/
         │   ├── test_ai_flow.py
+        │   ├── test_conversation_flow.py
+        │   ├── test_memory_flow.py
         │   └── test_tool_flow.py
         └── core/
             ├── test_core_isolation.py
@@ -84,11 +105,18 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
             ├── domain/
             │   ├── test_capability.py
             │   ├── test_context.py
+            │   ├── test_conversation.py
+            │   ├── test_memory_entry.py
             │   ├── test_request.py
             │   └── test_result.py
+            ├── memory/
+            │   ├── test_conversation_memory_recorder.py
+            │   ├── test_memory_provider.py
+            │   └── test_memory_retrieval_step.py
             ├── pipeline/
             │   ├── test_context_builder.py
             │   ├── test_pipeline.py
+            │   ├── test_pipeline_async.py
             │   ├── test_pipeline_integration.py
             │   ├── test_pipeline_logging.py
             │   ├── test_pipeline_step.py
@@ -109,7 +137,7 @@ The source code and tests are contained in `system/`.
 
 ### `system/src/core/domain/`
 
-Contains the implemented domain models `Message`, `Request`, `Context`, `Response` and `Result`. `Context` is an immutable execution context with an optional `CapabilityIntent`, defined with `CapabilityKey` in `capability.py`. `Result` is abstract and has four variants; it does not declare `data`, whose definition is still pending.
+Contains the implemented domain models `Message`, `Request`, `Context`, `Response`, `Result`, `ConversationId` and `MemoryEntry`. `Context` is an immutable execution context with an optional `CapabilityIntent`, defined with `CapabilityKey` in `capability.py`, and optional conversation identity and memory entries, filled by `ContextBuilder` and `MemoryRetrievalStep`. `Result` is abstract and has four variants; it does not declare `data`, whose definition is still pending.
 
 ### `system/src/core/application/`
 
@@ -131,23 +159,31 @@ There are no concrete Tools in `system/src/`; the test suite supplies its own.
 
 ### `system/src/core/ai/`
 
-Contains the `IAIProvider` port with its request, response, enums and exceptions, and `AIEngine`, the asynchronous Executor that depends only on that port.
+Contains the `IAIProvider` port with its request, response, enums and exceptions, and `AIEngine`, the asynchronous Executor that depends only on that port and sends the history carried by `Context`, followed by the current message.
+
+### `system/src/core/memory/`
+
+Contains the asynchronous `IMemoryProvider` and `IMemoryRecorder` ports, `MemoryProviderError`, `MemoryRetrievalStep`, the PipelineStep that adds the recent history to `Context`, and `ConversationMemoryRecorder`, which stores each turn through the provider, according to [ADR-027](../adr/ADR-027-conversational-memory.md).
 
 ### `system/src/infrastructure/ai/`
 
 Contains `OpenAIProvider`, the Adapter that implements `IAIProvider` with the official asynchronous OpenAI SDK, and its configuration. The Core does not import this package.
 
+### `system/src/infrastructure/memory/`
+
+Contains `InMemoryMemoryProvider` and `SQLiteMemoryProvider`, the Adapters that implement `IMemoryProvider`, and their shared argument validation. The SQLite Adapter uses `aiosqlite` and opens one connection per operation. Its known limitations, including write contention and unencrypted storage, are listed in the [Sprint 5 record](../sprints/sprint-05-memory-provider.md#pendências-técnicas-e-limitações-identificadas).
+
 ### `system/src/composition_root.py`
 
-Reads the provider configuration and injects the Adapter into `AIEngine`. `compose_tools` composes the Tools subsystem over a single `ToolRunner` and rejects duplicated Tools or capabilities and targets that reference unregistered Tools. `compose_application` connects that subsystem, the recognizers and a fallback Executor to the Decision Engine and the `Orchestrator`.
+Reads the provider configuration and injects the Adapter into `AIEngine`. `compose_tools` composes the Tools subsystem over a single `ToolRunner` and rejects duplicated Tools or capabilities and targets that reference unregistered Tools. `compose_application` connects that subsystem, the recognizers and a fallback Executor to the Decision Engine and the `Orchestrator`. `compose_sqlite_memory` reads the database path and the history limit; when memory is supplied, the Pipeline includes `MemoryRetrievalStep` and the `Orchestrator` receives `ConversationMemoryRecorder`, both over the same provider; otherwise the Pipeline has no steps and nothing is recorded.
 
 ### `system/src/core/pipeline/`
 
 Contains the initial Pipeline implementation and its support components:
 
 * `Pipeline` executes an ordered sequence of `PipelineStep`, propagates the returned `Context`, and wraps step failures in `PipelineStepError`.
-* `PipelineStep` is an implemented abstract contract. There is no concrete PipelineStep implementation in `system/src/`; the test suite supplies test steps.
-* `ContextBuilder` creates an empty `Context`.
+* `PipelineStep` is an implemented abstract contract. The only concrete implementation in `system/src/` is `MemoryRetrievalStep`; the test suite supplies test steps.
+* `ContextBuilder` creates the initial `Context` with the optional `ConversationId` it receives.
 * `ResponseBuilder` builds a `Response` from `Result.content`.
 * `exceptions.py` and `logging.py` provide Pipeline errors and logging.
 
@@ -155,17 +191,17 @@ The Orchestrator coordinates these components, as recorded in [ADR-022](../adr/A
 
 ### `system/tests/`
 
-Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the integrated AI flow with a stand-in Executor selector, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
+Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the Memory Providers under a shared behavior suite, the integrated AI flow with a stand-in Executor selector, the integrated memory retrieval and recording flow, the complete conversation flow with `AIEngine` over a simulated AI Provider, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
 
 ### `system/pyproject.toml` and `system/src/main.py`
 
-`pyproject.toml` configures the Python package, the OpenAI SDK dependency and the optional development dependencies used by the tests. `main.py` currently exits with a message, because no input channel is implemented.
+`pyproject.toml` configures the Python package, the OpenAI SDK and `aiosqlite` dependencies and the optional development dependencies used by the tests. `main.py` currently exits with a message, because no input channel is implemented.
 
 ## Architecture Documentation
 
 The `docs/` tree contains architectural specifications, ADRs, project status, and Sprint records. These documents describe approved architecture and planned capabilities as well as the current implementation. Their presence does not indicate that every described component has source code in `system/src/`.
 
-In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, memory, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
+In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, Business Modules, and the Interaction Lifecycle. RAG is mentioned as a future capability; its integration and contract have not been approved.
 
 ## Current Flows
 
@@ -177,13 +213,14 @@ Request → Orchestrator → Response
               ├── Pipeline → ordered PipelineSteps → final Context
               ├── IDecisionEngine.select_executor(Request, Context) → ExecutorSelection (Executor + Context)
               ├── await ExecutorSelection.executor.execute(Request, ExecutorSelection.context) → Result
-              └── ResponseBuilder → Response
+              ├── ResponseBuilder → Response
+              └── await IMemoryRecorder.record(ConversationId, Request, Result), when memory and identity are present
 ```
 
 When the selected Executor is `AIEngine`, it awaits `IAIProvider`, implemented by `OpenAIProvider`. When it is `ToolEngine`, it runs a Tool or a ToolFlow through the shared `ToolRunner`. Because no input channel exists, these paths currently run only in tests.
 
 ## Planned Work
 
-Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 4 are recorded as completed; Sprints 5 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
+Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 5 are recorded as completed; Sprints 6 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
 
 This document should be updated when the repository structure changes, while keeping the current implementation distinct from architectural specifications and future plans.

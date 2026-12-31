@@ -9,8 +9,13 @@ from core.application.capability_recognizer import CapabilityRecognizer
 from core.application.decision_engine import DecisionEngine, IDecisionEngine
 from core.application.executor import Executor
 from core.application.orchestrator import Orchestrator
+from core.memory.conversation_memory_recorder import ConversationMemoryRecorder
+from core.memory.memory_provider import IMemoryProvider
+from core.memory.memory_recorder import IMemoryRecorder
+from core.memory.memory_retrieval_step import MemoryRetrievalStep
 from core.pipeline.context_builder import ContextBuilder
 from core.pipeline.pipeline import Pipeline
+from core.pipeline.pipeline_step import PipelineStep
 from core.pipeline.response_builder import ResponseBuilder
 from core.tools.capabilities import (
     CapabilityBinding,
@@ -25,6 +30,7 @@ from core.tools.registry import InMemoryToolRegistry, ToolRegistry
 from core.tools.runner import ToolRunner
 from core.tools.tool_engine import ToolEngine
 from infrastructure.ai.openai_provider import OpenAIProvider, OpenAIProviderConfig
+from infrastructure.memory.sqlite_provider import SQLiteMemoryProvider
 
 
 @dataclass(frozen=True)
@@ -33,6 +39,14 @@ class ToolSubsystem:
 
     tool_engine: ToolEngine
     invocation_port: ToolInvocationPort
+
+
+@dataclass(frozen=True)
+class ConversationMemory:
+    """Provider único da memória conversacional e o limite de recuperação."""
+
+    provider: IMemoryProvider
+    history_limit: int
 
 
 @dataclass(frozen=True)
@@ -55,13 +69,43 @@ def compose_ai_engine(config: OpenAIProviderConfig) -> AIEngine:
     return AIEngine(provider=OpenAIProvider(config))
 
 
-def compose_orchestrator(decision_engine: IDecisionEngine) -> Orchestrator:
-    """Compõe o Orchestrator com o mecanismo de seleção recebido por contrato."""
+def compose_sqlite_memory(environ: Mapping[str, str]) -> ConversationMemory:
+    """Compõe a memória persistida em SQLite a partir da configuração."""
+    database_path = _require(environ, "MEMORY_DATABASE_PATH")
+    history_limit = _require(environ, "MEMORY_HISTORY_LIMIT")
+
+    # `isdecimal` também recusa sinais; zero é o único valor inválido restante.
+    if not history_limit.isdecimal() or int(history_limit) < 1:
+        raise ValueError(
+            "Environment variable MEMORY_HISTORY_LIMIT must be a positive integer."
+        )
+
+    return ConversationMemory(
+        provider=SQLiteMemoryProvider(database_path),
+        history_limit=int(history_limit),
+    )
+
+
+def compose_orchestrator(
+    decision_engine: IDecisionEngine, memory: ConversationMemory | None = None
+) -> Orchestrator:
+    """Compõe o Orchestrator com o mecanismo de seleção recebido por contrato.
+
+    Sem `memory`, a memória conversacional fica desabilitada.
+    """
+    steps: list[PipelineStep] = []
+    memory_recorder: IMemoryRecorder | None = None
+
+    if memory is not None:
+        steps.append(MemoryRetrievalStep(memory.provider, memory.history_limit))
+        memory_recorder = ConversationMemoryRecorder(memory.provider)
+
     return Orchestrator(
         context_builder=ContextBuilder(),
-        pipeline=Pipeline([]),
+        pipeline=Pipeline(steps),
         decision_engine=decision_engine,
         response_builder=ResponseBuilder(),
+        memory_recorder=memory_recorder,
     )
 
 
@@ -101,11 +145,13 @@ def compose_application(
     tools: Iterable[Tool] = (),
     bindings: Iterable[CapabilityBinding] = (),
     recognizers: Iterable[CapabilityRecognizer[object]] = (),
+    memory: ConversationMemory | None = None,
 ) -> Application:
     """Compõe o fluxo principal, da seleção do Executor à Response.
 
     `fallback_executor` atende às solicitações sem intenção reconhecida; o AI
-    Engine é o último recurso previsto pela ADR-009.
+    Engine é o último recurso previsto pela ADR-009. Sem `memory`, a memória
+    conversacional fica desabilitada.
     """
     subsystem = compose_tools(tools, bindings)
     decision_engine = DecisionEngine(
@@ -116,7 +162,7 @@ def compose_application(
     )
 
     return Application(
-        orchestrator=compose_orchestrator(decision_engine),
+        orchestrator=compose_orchestrator(decision_engine, memory),
         tool_invocation_port=subsystem.invocation_port,
     )
 

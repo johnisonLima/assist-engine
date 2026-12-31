@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 import pytest
@@ -10,7 +11,7 @@ from core.pipeline.pipeline_step import PipelineStep
 
 
 class FailingStep(PipelineStep):
-    def execute(self, context: Context) -> Context:
+    async def execute(self, context: Context) -> Context:
         raise ValueError("Something went wrong")
 
 
@@ -18,12 +19,12 @@ def test_pipeline_logs_start_steps_and_completion(caplog):
     records_before_step = []
 
     class ObservingStep(PipelineStep):
-        def execute(self, context: Context) -> Context:
+        async def execute(self, context: Context) -> Context:
             records_before_step.extend(caplog.records)
             return context
 
     with caplog.at_level(logging.INFO, logger=logger.name):
-        Pipeline([ObservingStep()]).execute(Context())
+        asyncio.run(Pipeline([ObservingStep()]).execute(Context()))
 
     # Início do Pipeline e do Step antes da execução; conclusão depois dela.
     pipeline_started, step_started = records_before_step
@@ -36,7 +37,7 @@ def test_pipeline_logs_start_steps_and_completion(caplog):
 def test_pipeline_logs_failure_once_with_original_exception(caplog):
     with caplog.at_level(logging.INFO, logger=logger.name):
         with pytest.raises(PipelineStepError):
-            Pipeline([FailingStep()]).execute(Context())
+            asyncio.run(Pipeline([FailingStep()]).execute(Context()))
 
     errors = [r for r in caplog.records if r.levelno >= logging.ERROR]
 
@@ -57,7 +58,7 @@ def test_logging_failure_does_not_mask_step_exception():
 
     try:
         with pytest.raises(PipelineStepError) as error:
-            Pipeline([FailingStep()]).execute(Context())
+            asyncio.run(Pipeline([FailingStep()]).execute(Context()))
     finally:
         logger.removeHandler(handler)
 

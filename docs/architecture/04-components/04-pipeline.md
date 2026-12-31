@@ -23,7 +23,7 @@
 
 O Pipeline executa uma sequência ordenada de etapas técnicas sobre `Context`, sob coordenação do Orchestrator.
 
-Conforme as [ADRs 008](../../adr/ADR-008-pipeline-steps.md), [012](../../adr/ADR-012-context-as-execution-context.md) e [022](../../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md), cada PipelineStep usa `execute(context: Context) -> Context`, recebe um Context imutável e o Pipeline propaga o Context retornado. A coordenação pelo Orchestrator não cria dependência do Pipeline em relação a ele.
+Conforme as [ADRs 008](../../adr/ADR-008-pipeline-steps.md), [012](../../adr/ADR-012-context-as-execution-context.md), [022](../../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md) e [024](../../adr/ADR-024-async-core-execution.md), cada PipelineStep usa `async execute(context: Context) -> Context`, recebe um Context imutável e o Pipeline aguarda e propaga o Context retornado. A coordenação pelo Orchestrator não cria dependência do Pipeline em relação a ele.
 
 As etapas podem enriquecer, validar ou complementar as informações transitórias de execução transportadas pelo `Context`. Cada etapa recebe `Context` e devolve uma nova instância ou a mesma instância quando não houver alterações.
 
@@ -35,7 +35,7 @@ O Pipeline não recebe nem modifica `Request` como objeto de processamento de su
 
 # 2. Papel na Arquitetura
 
-O Orchestrator coordena a execução do Pipeline no fluxo do Core. O Pipeline executa suas etapas técnicas sequencialmente sobre `Context` e não depende do Orchestrator.
+O Orchestrator coordena a execução do Pipeline no fluxo do Core. O Pipeline executa suas etapas técnicas de forma assíncrona e estritamente sequencial sobre `Context` e não depende do Orchestrator.
 
 ```mermaid
 flowchart LR
@@ -53,7 +53,7 @@ Essa relação representa coordenação arquitetural: não estabelece uma depend
 
 Compete exclusivamente ao Pipeline:
 
-* executar etapas técnicas sequencialmente;
+* executar etapas técnicas assíncronas sequencialmente, aguardando cada etapa antes de iniciar a seguinte;
 * propagar o `Context` retornado por cada etapa para a etapa seguinte;
 * enriquecer informações transitórias de execução quando necessário;
 * validar informações técnicas necessárias ao processamento;
@@ -90,17 +90,17 @@ O Pipeline recebe o `Context` inicial construído a partir de informações expl
 
 # 6. Saídas
 
-Ao finalizar, o Pipeline devolve ao Orchestrator o `Context` final produzido pela sequência de etapas. O contrato geral mantém `Request` e `Context` como argumentos independentes; as etapas do Pipeline não alteram `Request`.
+Ao finalizar, o Pipeline devolve ao Orchestrator o `Context` final produzido pela sequência de etapas assíncronas aguardadas. O contrato geral mantém `Request` e `Context` como argumentos independentes; as etapas do Pipeline não alteram `Request`.
 
 ---
 
 # 7. Funcionamento com PipelineSteps
 
-`Pipeline.execute` captura exceções lançadas por um `PipelineStep`, registra a falha e lança `PipelineStepError`, preservando a exceção original em `__cause__`. A execução das etapas seguintes é interrompida. Esse wrapping acrescenta contexto sobre a etapa que falhou; não representa recuperação nem tratamento da falha. Essa regra é específica do Pipeline e não deve ser generalizada para outros componentes. Se o logging falhar, isso não deve mascarar a exceção original nem interromper sua propagação.
+`Pipeline.execute` aguarda cada `PipelineStep` sequencialmente. Captura exceções inesperadas lançadas por uma etapa, registra a falha e lança `PipelineStepError`, preservando a exceção original em `__cause__`. A execução das etapas seguintes é interrompida. Esse wrapping acrescenta contexto sobre a etapa que falhou; não representa recuperação nem tratamento da falha. Essa regra é específica do Pipeline e não deve ser generalizada para outros componentes. Se o logging falhar, isso não deve mascarar a exceção original nem interromper sua propagação.
 
 O Pipeline é composto por uma sequência ordenada de `PipelineStep` independentes. Cada `PipelineStep` executa uma responsabilidade técnica e retorna o `Context` que será recebido pela etapa seguinte.
 
-O Pipeline controla a ordem de execução e a propagação do `Context`.
+O Pipeline controla a ordem de execução e a propagação do `Context`. Cada etapa é aguardada antes do início da seguinte; não utiliza `asyncio.gather` nem paralelismo implícito.
 
 O diagrama abaixo representa conceitualmente a construção separada do `Request` e do `Context` inicial e o processamento deste último pelo Pipeline. A Application Layer prepara o `Request` e inicia o fluxo pelo Orchestrator. Sob sua coordenação, o ContextBuilder produz o `Context` inicial e o Pipeline o processa. O Pipeline executa seus PipelineSteps e devolve o Context final ao Orchestrator. A coordenação não exige dependência direta obrigatória entre todos os componentes. O diagrama descreve a arquitetura aprovada, não uma integração já implementada.
 
@@ -114,7 +114,7 @@ ContextBuilder -->|constrói| InitialContext[Context inicial]
 Request -->|argumento independente| Orchestrator
 InitialContext -->|Context inicial| Orchestrator
 Orchestrator -->|coordena Pipeline sobre Context inicial| Pipeline
-Pipeline -->|executa| PipelineSteps[PipelineSteps]
+Pipeline -->|await sequencial| PipelineSteps[PipelineSteps]
 PipelineSteps -->|enriquecem| FinalContext[Context final]
 FinalContext -->|devolvido ao| Pipeline
 Pipeline -->|devolve| Orchestrator
@@ -136,7 +136,7 @@ InitialContext[Context inicial]
 
 As etapas não conhecem umas às outras.
 
-Cada etapa recebe uma instância imutável de `Context` e retorna uma nova instância quando a enriquece, ou a mesma instância quando não há modificações. O Pipeline encaminha o Context retornado à etapa seguinte. Este diagrama descreve a propagação interna de Context, não uma integração ponta a ponta implementada.
+Cada etapa assíncrona recebe uma instância imutável de `Context` e retorna uma nova instância quando a enriquece, ou a mesma instância quando não há modificações. O Pipeline encaminha o Context retornado à etapa seguinte. Este diagrama descreve a propagação interna de Context, não uma integração ponta a ponta implementada.
 
 Essa organização favorece modularidade, reutilização e facilidade de manutenção.
 
@@ -240,10 +240,10 @@ participant Orchestrator
 participant Pipeline
 participant PipelineStep
 
-Orchestrator->>Pipeline: Context inicial
+Orchestrator->>Pipeline: await execute(Context inicial)
 
 loop Etapas sequenciais
-    Pipeline->>PipelineStep: Context atual
+    Pipeline->>PipelineStep: await execute(Context atual)
     PipelineStep-->>Pipeline: Context retornado
 end
 
