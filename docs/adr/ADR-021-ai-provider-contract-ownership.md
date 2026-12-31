@@ -43,3 +43,18 @@ Esta decisão não define campos, tipos, esquemas, mensagens, parâmetros de ger
 - [ADR-011 — Orquestração baseada em contratos](ADR-011-contract-based-orchestration.md)
 - [ADR-012 — Contexto como Contexto de Execução](ADR-012-context-as-execution-context.md)
 - [AI Provider Contracts](../architecture/11-ai-provider-contracts.md)
+
+
+## Evolução do contrato — papel SYSTEM (Sprint 6)
+
+A propriedade dos contratos continua pertencendo à fronteira `IAIProvider`, conforme esta ADR. A evolução aprovada para a Sprint 6 acrescenta `AIProviderMessageRole.SYSTEM` ao contrato `AIProviderRequest`, sem transferir a propriedade do contrato para Knowledge.
+
+As regras normativas são:
+- no máximo uma mensagem SYSTEM;
+- SYSTEM, quando presente, ocupa a primeira posição;
+- deve existir pelo menos uma mensagem não-SYSTEM;
+- SYSTEM contém somente instruções confiáveis;
+- evidências recuperadas de documentos nunca são inseridas em SYSTEM;
+- cada Adapter mapeia explicitamente SYSTEM, USER e ASSISTANT; papéis desconhecidos falham explicitamente, sem fallback para assistant.
+
+A especificação completa e as validações estão em [AI Provider Contracts](../architecture/11-ai-provider-contracts.md). A integração de Knowledge e a preparação de mensagens são definidas pelas ADRs [029](ADR-029-knowledge-integration-in-ai-engine.md), [031](ADR-031-rag-evidence-policy.md) e [032](ADR-032-rag-security-and-traceability.md).
