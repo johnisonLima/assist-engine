@@ -7,7 +7,7 @@
 
 O Assist Engine é um motor reutilizável para construção de assistentes inteligentes, com um Core desacoplado de canais, provedores e domínios. Sua filosofia é que **a IA não é o sistema**: deve ser utilizada quando mecanismos determinísticos não forem suficientes.
 
-O projeto está em estágio inicial de implementação. As Sprints 1 a 5 estão concluídas; a Sprint 6 — RAG está em andamento, com a Parte 1 (contratos) implementada e aguardando aprovação arquitetural final, sem ingestão, índice, busca ou integração; as Sprints 7 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI, o subsistema de Tools e a memória conversacional. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
+O projeto está em estágio inicial de implementação. As Sprints 1 a 5 estão concluídas; a Sprint 6 — RAG está em andamento, com a Parte 1 (contratos Knowledge e papel SYSTEM) implementada e aguardando aprovação arquitetural final, sem Retriever concreto, ingestão, chunking, índice, busca ou integração ao AI Engine; as Sprints 7 a 15 permanecem planejadas, sem datas ou estimativas. A implementação em `system/src/` contém modelos básicos de domínio, um Pipeline inicial e um Orchestrator, ambos assíncronos, o Decision Engine, o AI Engine, o Adapter OpenAI, o subsistema de Tools e a memória conversacional. As arquiteturas e decisões aprovadas descrevem capacidades que ainda não estão implementadas.
 
 ## 2. Estado das Sprints
 
@@ -17,7 +17,7 @@ O projeto está em estágio inicial de implementação. As Sprints 1 a 5 estão 
 | Em andamento | Sprint 6 — RAG | [Consolidação arquitetural](reports/sprint-6/architectural-consolidation.md), [planejamento](sprints/sprint-06-rag.md) e [relatório da Parte 1](reports/sprint-6/part-1-implementation-report.md), que aguarda aprovação arquitetural final; demais partes não iniciadas. |
 | Planejadas | Sprints 7 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
 
-O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final; a Sprint 5, em 2026-12-29, após as seis etapas e a validação final. Entre as capacidades previstas e ainda não entregues estão RAG (documentação arquitetural consolidada; implementação pendente), Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
+O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final; a Sprint 5, em 2026-12-29, após as seis etapas e a validação final. Entre as capacidades previstas e ainda não entregues estão RAG (somente a Parte 1 da Sprint 6, com os contratos Knowledge e o papel SYSTEM, está implementada; a funcionalidade permanece pendente), Data Provider, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.
 
 ## 3. Implementação observada
 
@@ -43,8 +43,8 @@ Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/test
 | `ToolFlow` e `ToolFlowRunner` | Implementados | Sequências lineares de Tools, integradas ao CapabilityBinding por `ToolFlowTarget`. |
 | `ToolEngine` | Implementado, sem Tools concretas | Executor assíncrono que executa a Tool ou o ToolFlow da capacidade e devolve `Result` (ADR-010). |
 | `Orchestrator` | Implementado para a execução inicial | `async process(request, conversation_id=None)` coordena ContextBuilder, Pipeline (com `await`), seleção do Executor, execução com `await`, ResponseBuilder e, quando há identidade e memória configurada, a gravação por `IMemoryRecorder`. Em `MemoryProviderError`, registra a falha e entrega a Response. A gravação é aguardada antes da entrega: com o banco SQLite bloqueado, pode atrasá-la em até cerca de 5 s por comando que espere o bloqueio. A retomada de esclarecimento não está implementada. |
-| Contratos do AI Provider | Implementados | `IAIProvider`, request, response, enums e exceções em `core/ai/`, conforme [AI Provider Contracts](architecture/11-ai-provider-contracts.md). O papel SYSTEM é aceito e validado pelo contrato, mas nenhum componente o utiliza ainda. |
-| `IKnowledgeRetriever` e contratos Knowledge | Contratos implementados, sem consumidores | Porta assíncrona, `KnowledgeEvidence`, `KnowledgeRetrievalRequest`, `KnowledgeRetrievalResult` e `KnowledgeRetrievalError` em `core/knowledge/` (ADR-028). Não há Retriever concreto, ingestão, índice nem integração ao AI Engine (ADRs 029–032). |
+| Contratos do AI Provider | Implementados | `IAIProvider`, request, response, enums e exceções em `core/ai/`, conforme [AI Provider Contracts](architecture/11-ai-provider-contracts.md). O papel SYSTEM é validado pelo contrato e mapeado no `OpenAIProvider`, mas nenhum componente envia mensagens com ele ainda. |
+| `IKnowledgeRetriever` e contratos Knowledge | Contratos implementados, sem consumidores | Porta assíncrona, `KnowledgeEvidence`, `KnowledgeRetrievalRequest`, `KnowledgeRetrievalResult` e `KnowledgeRetrievalError` em `core/knowledge/` (ADR-028). Não há Retriever concreto, ingestão, chunking, índice, busca nem integração ao AI Engine (ADRs 029–032). |
 | `AIEngine` | Implementado | Executor assíncrono que projeta `Context.memory_entries`, seguido de `Request.message`, nas mensagens do provider e converte a resposta ou falha conhecida em `Result` (ADR-025). |
 | `OpenAIProvider` | Implementado | Adapter em `infrastructure/ai/`, com o SDK oficial assíncrono e a API Chat Completions. A chamada real é uma validação externa pendente (seção 6). |
 | `composition_root.py` | Implementado | Lê a configuração e injeta o Adapter no AI Engine; compõe o subsistema de Tools sobre um único ToolRunner, recusando configurações inválidas; conecta Decision Engine e Orchestrator em `compose_application`; e, quando a memória é fornecida, inclui o `MemoryRetrievalStep` no Pipeline e o `ConversationMemoryRecorder` no Orchestrator, sobre o mesmo provider. `compose_sqlite_memory` lê o caminho do banco e o limite de histórico, ambos obrigatórios. |
@@ -55,7 +55,7 @@ Os estados abaixo refletem os arquivos presentes em `system/src/` e `system/test
 | Logging e exceções do Pipeline | Implementados | O Pipeline registra início, execução, falha e conclusão; expõe `PipelineError` e `PipelineStepError`. |
 | `system/src/main.py` | Sem fluxo executável | Encerra informando que falta um canal de entrada para receber mensagens. |
 
-Não há implementação em `system/src/` de Communication/Adapter Layer, Rule Engine, Tools concretas, RAG, Business Modules, FastAPI ou Interaction Lifecycle. A existência de decisões arquiteturais para essas capacidades não significa que tenham sido implementadas.
+Não há implementação em `system/src/` de Communication/Adapter Layer, Rule Engine, Tools concretas, Business Modules, FastAPI ou Interaction Lifecycle. De RAG, existem somente os contratos Knowledge e o papel SYSTEM, sem funcionalidade utilizável. A existência de decisões arquiteturais para essas capacidades não significa que tenham sido implementadas.
 
 ## 4. Testes e validação
 
@@ -148,7 +148,7 @@ A chamada real à OpenAI (S5-03) depende de credenciais e créditos e é separad
 | Média | Definir a política geral de seleção entre estratégias. | O Decision Engine usa um único Executor de fallback; a ordem de prioridades da ADR-009 não possui critérios de seleção definidos. |
 | Baixa | Definir se etapas de ToolFlow aceitam valores de configuração. | A ADR-010 cita configurações como origem de parâmetros; os contratos aprovados da Sprint 4 preveem somente `FromInput` e `FromStep`. |
 | Média | Definir obrigatoriedade e valor padrão de `Result.data`. | [Core Execution Contracts](architecture/09-core-execution-contracts.md#9-pontos-pendentes-de-definição); o campo não foi declarado no código. |
-| Média | Implementar as capacidades previstas em Sprints futuras conforme planejamento e decisões aplicáveis. | Tools concretas, RAG, providers de dados e adapters de canais não estão em `system/src/`. |
+| Média | Implementar as capacidades previstas em Sprints futuras conforme planejamento e decisões aplicáveis. | Tools concretas, providers de dados e adapters de canais não estão em `system/src/`; de RAG, há somente os contratos da Parte 1 da Sprint 6. |
 | Média | Planejar a implementação do Interaction Lifecycle. | ADR-014 está aceita, mas Lifecycle, armazenamento e contratos conceituais não estão implementados. |
 | Baixa | Decidir se `Message` e `Response` precisam de cobertura automatizada específica. | Não há testes dedicados em `system/tests/`. |
 

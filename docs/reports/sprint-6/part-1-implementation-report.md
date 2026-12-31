@@ -2,7 +2,7 @@
 
 **Escopo:** contratos Knowledge e evolução do contrato AI Provider  
 **Data:** 2026-12-31  
-**Branch:** `feature/rag`; implementação inicial no commit `e79b329`, sobre `c23f381`; ajustes da revisão não commitados  
+**Branch:** `feature/rag`; implementação inicial no commit `e79b329`, sobre `c23f381`; ajustes da revisão no commit `798ff57`  
 **Situação:** implementada e ajustada após a primeira revisão independente; aguarda aprovação arquitetural final
 
 As seções 1 a 9 registram a implementação inicial. A [seção 10](#10-ajustes-após-a-revisão-independente) registra os ajustes posteriores e prevalece onde houver diferença.
@@ -217,9 +217,14 @@ O teste ignorado continua sendo o opcional com chamada real à OpenAI. Nenhum te
 
 ### 10.5. Estado do Git
 
-- Branch `feature/rag`, com commit base `e79b329`, igual a `origin/feature/rag` na referência local.
-- O commit `e79b329`, com a implementação inicial, foi feito depois da entrega original e não por esta execução. Por isso a afirmação da seção 9 sobre ausência de commit vale somente para aquele momento.
-- Os ajustes desta seção estão no working tree, sem commit, push ou Pull Request.
+Estado verificado em 2026-12-31, antes da atualização documental que registrou esta seção:
+
+- A implementação inicial foi publicada no commit `e79b329`, depois da entrega original. Por isso a afirmação da seção 9 sobre ausência de commit vale somente para aquele momento.
+- Os ajustes da revisão independente, descritos nesta seção 10, foram publicados no commit `798ff57`.
+- `798ff57` era o commit atual da branch `feature/rag`, no repositório local e no GitHub.
+- O working tree estava limpo, sem alterações pendentes desta entrega, como também confirmado pelo responsável pelo repositório.
+
+Os commits foram feitos pelo responsável pelo repositório.
 
 ### 10.6. Pendências
 

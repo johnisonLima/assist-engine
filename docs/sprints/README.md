@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 5 estão concluídas. A Sprint 6 — RAG possui consolidação arquitetural e planejamento aprovados, mas a implementação ainda não foi iniciada; as Sprints 7 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 5 estão concluídas. A Sprint 6 — RAG está em andamento: a Parte 1, com os contratos Knowledge e o papel SYSTEM, está implementada e ajustada, e aguarda aprovação arquitetural final; as demais partes ainda não foram iniciadas, e o RAG ainda não é uma funcionalidade entregue. As Sprints 7 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -77,7 +77,7 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 6 — RAG
 
-- **Estado:** Em andamento; Parte 1 (contratos) implementada, aguardando aprovação arquitetural final
+- **Estado:** Em andamento; Parte 1 (contratos Knowledge e papel SYSTEM) implementada e ajustada, aguardando aprovação arquitetural final; demais partes não iniciadas
 - **Pergunta:** O Assist Engine consegue responder utilizando conhecimento externo?
 - **Missões:** Contratos Knowledge; evolução do contrato AI Provider com SYSTEM; ingestão TXT/MD; chunking e índice textual determinístico; Retriever assíncrono; integração sequencial no AIEngine; política de ausência de evidências; segurança, fontes, composição e testes.
 - **Entrega esperada:** Primeira resposta utilizando evidências de documentos externos, com origem rastreável e comportamento explícito quando não houver correspondência.
