@@ -77,7 +77,7 @@ O Decision Engine nunca deve conhecer diretamente:
 | Response Builder    | A construção da resposta ocorre após a execução. |
 | AI Providers        | Implementações pertencem à infraestrutura.       |
 | Tools               | Capacidades concretas pertencem ao Tool Engine.  |
-| Memory Provider e RAG | A recuperação de memória pertence ao Pipeline, conforme a ADR-019, e RAG permanece capacidade futura sem dependência aprovada com o Decision Engine; o Decision Engine não os consulta diretamente. |
+| Memory Provider e RAG | A recuperação de memória pertence ao Pipeline, conforme a ADR-019, e a recuperação documental (RAG) será consumida pelo AI Engine, conforme a ADR-029, sem dependência do Decision Engine; o Decision Engine não os consulta diretamente. |
 | Composition Catalog | A retomada resolve o Executor original na Application Layer, sem nova decisão. |
 | Estado de continuidade e pré-validação | Pertencem à Application Layer e não participam da seleção de estratégia. |
 | Serviços externos e APIs | O Decision Engine recebe os dados necessários por `Request` e `Context` e não obtém informações por conta própria. |

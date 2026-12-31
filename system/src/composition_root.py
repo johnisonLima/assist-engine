@@ -2,13 +2,16 @@
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 
 from core.ai.ai_engine import AIEngine
+from core.ai.knowledge_policy import KnowledgeMode, KnowledgePolicy
 from core.application.ambiguous_intent_executor import AmbiguousIntentExecutor
 from core.application.capability_recognizer import CapabilityRecognizer
 from core.application.decision_engine import DecisionEngine, IDecisionEngine
 from core.application.executor import Executor
 from core.application.orchestrator import Orchestrator
+from core.knowledge.knowledge_retriever import IKnowledgeRetriever
 from core.memory.conversation_memory_recorder import ConversationMemoryRecorder
 from core.memory.memory_provider import IMemoryProvider
 from core.memory.memory_recorder import IMemoryRecorder
@@ -30,6 +33,12 @@ from core.tools.registry import InMemoryToolRegistry, ToolRegistry
 from core.tools.runner import ToolRunner
 from core.tools.tool_engine import ToolEngine
 from infrastructure.ai.openai_provider import OpenAIProvider, OpenAIProviderConfig
+from infrastructure.knowledge.in_memory_retriever import InMemoryKnowledgeRetriever
+from infrastructure.knowledge.ingestion import (
+    KnowledgeIngestionConfig,
+    ingest_documents,
+)
+from infrastructure.knowledge.knowledge_index import KnowledgeIndex
 from infrastructure.memory.sqlite_provider import SQLiteMemoryProvider
 
 
@@ -50,6 +59,14 @@ class ConversationMemory:
 
 
 @dataclass(frozen=True)
+class KnowledgeSubsystem:
+    """Retriever sobre a base já indexada e a política do seu uso."""
+
+    retriever: IKnowledgeRetriever
+    policy: KnowledgePolicy
+
+
+@dataclass(frozen=True)
 class Application:
     """Fluxo principal e a porta de Tools destinada aos Business Modules."""
 
@@ -64,9 +81,59 @@ def load_openai_config(environ: Mapping[str, str]) -> OpenAIProviderConfig:
     )
 
 
-def compose_ai_engine(config: OpenAIProviderConfig) -> AIEngine:
-    """Compõe o AI Engine a ser disponibilizado ao mecanismo de seleção."""
-    return AIEngine(provider=OpenAIProvider(config))
+def compose_ai_engine(
+    config: OpenAIProviderConfig, knowledge: KnowledgeSubsystem | None = None
+) -> AIEngine:
+    """Compõe o AI Engine a ser disponibilizado ao mecanismo de seleção.
+
+    Sem `knowledge`, a recuperação documental fica desabilitada.
+    """
+    provider = OpenAIProvider(config)
+
+    if knowledge is None:
+        return AIEngine(provider=provider)
+
+    return AIEngine(
+        provider=provider,
+        knowledge_retriever=knowledge.retriever,
+        knowledge_policy=knowledge.policy,
+    )
+
+
+def compose_knowledge(environ: Mapping[str, str]) -> KnowledgeSubsystem:
+    """Lê, divide e indexa a base documental configurada (ADRs 029 e 030).
+
+    Toda a configuração é validada antes do acesso aos documentos. Configuração ou
+    documento inválido interrompe a composição.
+    """
+    ingestion = KnowledgeIngestionConfig(
+        root=Path(_require(environ, "KNOWLEDGE_ROOT")),
+        chunk_size=_require_integer(environ, "KNOWLEDGE_CHUNK_SIZE", minimum=1),
+        overlap=_require_integer(environ, "KNOWLEDGE_CHUNK_OVERLAP", minimum=0),
+    )
+    policy = KnowledgePolicy(
+        mode=_require_knowledge_mode(environ),
+        limit=_require_integer(environ, "KNOWLEDGE_RETRIEVAL_LIMIT", minimum=1),
+        max_content_length=_require_integer(
+            environ, "KNOWLEDGE_MAX_CONTENT_LENGTH", minimum=1
+        ),
+        max_sources_length=_require_integer(
+            environ, "KNOWLEDGE_MAX_SOURCES_LENGTH", minimum=1
+        ),
+    )
+
+    # Um trecho maior que o orçamento nunca poderia ser recuperado.
+    if ingestion.chunk_size > policy.max_content_length:
+        raise ValueError(
+            "Environment variable KNOWLEDGE_CHUNK_SIZE cannot exceed "
+            "KNOWLEDGE_MAX_CONTENT_LENGTH."
+        )
+
+    index = KnowledgeIndex(ingest_documents(ingestion))
+
+    return KnowledgeSubsystem(
+        retriever=InMemoryKnowledgeRetriever(index), policy=policy
+    )
 
 
 def compose_sqlite_memory(environ: Mapping[str, str]) -> ConversationMemory:
@@ -192,3 +259,27 @@ def _require(environ: Mapping[str, str], name: str) -> str:
         raise ValueError(f"Environment variable {name} is required.")
 
     return value
+
+
+def _require_integer(environ: Mapping[str, str], name: str, minimum: int) -> int:
+    value = _require(environ, name)
+
+    # `isdecimal` também recusa sinais.
+    if not value.isdecimal() or int(value) < minimum:
+        raise ValueError(
+            f"Environment variable {name} must be an integer of at least {minimum}."
+        )
+
+    return int(value)
+
+
+def _require_knowledge_mode(environ: Mapping[str, str]) -> KnowledgeMode:
+    mode = KnowledgeMode.__members__.get(_require(environ, "KNOWLEDGE_MODE"))
+
+    if mode is None:
+        raise ValueError(
+            "Environment variable KNOWLEDGE_MODE must be one of: "
+            f"{', '.join(KnowledgeMode.__members__)}."
+        )
+
+    return mode

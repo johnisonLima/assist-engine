@@ -31,5 +31,11 @@ Este índice lista as decisões arquiteturais registradas. Os ADRs descrevem dec
 | [ADR-025](ADR-025-ai-engine-response-interpretation-and-provider-failures.md) | Interpretação de respostas e falhas do AI Provider | Aceita | 2026-12-25 |
 | [ADR-026](ADR-026-executor-selection-contract.md) | Contrato de seleção de Executor | Aceita; evolução registrada em 2026-12-26 | 2026-12-25 |
 | [ADR-027](ADR-027-conversational-memory.md) | Memória Conversacional | Aceita | 2026-12-27 |
+| [ADR-028](ADR-028-knowledge-retrieval-contracts.md) | Contrato e Fronteira da Capacidade Knowledge | Aceita | 2026-12-30 |
+| [ADR-029](ADR-029-knowledge-integration-in-ai-engine.md) | Integração de Knowledge no AIEngine | Aceita | 2026-12-30 |
+| [ADR-030](ADR-030-knowledge-index-lifecycle.md) | Ingestão e Ciclo de Vida do Índice Knowledge | Aceita | 2026-12-30 |
+| [ADR-031](ADR-031-rag-evidence-policy.md) | Política de Evidências e Ausência de Resultados | Aceita | 2026-12-30 |
+| [ADR-032](ADR-032-rag-security-and-traceability.md) | Segurança e Rastreabilidade de Evidências RAG | Aceita | 2026-12-30 |
+| [ADR-033](ADR-033-textual-retrieval-strategy.md) | Estratégia de Recuperação Textual | Aceita | 2026-12-31 |
 
 As datas indicadas como não registradas não foram recuperadas dos documentos existentes e não foram inferidas.

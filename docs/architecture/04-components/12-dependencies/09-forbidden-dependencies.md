@@ -275,7 +275,22 @@ A Application Layer não é adicionada como dependência interna do Core. Ela co
 
 ---
 
-# 9.11 Considerações Finais
+# 9.11 Fronteira Knowledge e Memory
+
+São proibidas as seguintes relações:
+
+- AIEngine → implementação concreta de Knowledge, índice, filesystem ou biblioteca de busca;
+- Core/Knowledge → infrastructure/knowledge;
+- Knowledge → IMemoryProvider, MemoryRetrievalStep, ConversationMemoryRecorder ou armazenamento de Memory;
+- Memory → KnowledgeEvidence, índice documental ou implementação do Retriever;
+- Orchestrator, Pipeline e Decision Engine → implementação concreta de Knowledge;
+- evidências documentais externas em mensagem SYSTEM.
+
+No Core, somente o AIEngine pode depender de `IKnowledgeRetriever` e dos demais contratos Knowledge, conforme a [ADR-029](../../../adr/ADR-029-knowledge-integration-in-ai-engine.md). A infraestrutura implementa o contrato, e a Composition Root injeta a implementação. A recuperação documental não transforma Knowledge em Executor nem em etapa de Memory.
+
+---
+
+# 9.12 Considerações Finais
 
 As dependências proibidas representam limites arquiteturais fundamentais do Assist Engine.
 

@@ -14,7 +14,7 @@
 | Tipo          | Executor                  |
 | Estado        | Estável                   |
 | Introduzido   | Architecture v1.0         |
-| Depende de    | `IAIProvider`             |
+| Depende de    | `IAIProvider`; `IKnowledgeRetriever` e `KnowledgePolicy` (opcionais, fornecidos juntos) |
 | Utilizado por | Orchestrator              |
 
 ---
@@ -26,6 +26,15 @@ O AI Engine é o executor responsável por realizar tarefas que exigem capacidad
 Seu objetivo é fornecer ao Assist Engine uma interface arquitetural única para utilização de modelos de IA, mantendo o Core completamente independente de provedores, modelos e tecnologias específicas.
 
 O AI Engine representa a capacidade de processamento de linguagem natural da arquitetura, e não um provedor específico de Inteligência Artificial.
+
+## Estado da integração com Knowledge
+
+| Aspecto | Situação |
+|---|---|
+| Arquitetura aprovada | O AI Engine recebe `IKnowledgeRetriever` e `KnowledgePolicy`, sempre juntos, ou nenhum dos dois. `KnowledgePolicy` contém `KnowledgeMode` e os limites de recuperação e de fontes. Quando habilitado, faz a recuperação antes da geração, de forma sequencial. O comportamento está definido pela [ADR-029](../../adr/ADR-029-knowledge-integration-in-ai-engine.md). |
+| Implementação atual | Integração implementada na Parte 4 da Sprint 6. `KnowledgePolicy` e `KnowledgeMode` estão em `core/ai/knowledge_policy.py`; os textos fixos, o bloco de evidências e a seção de fontes, em `core/ai/knowledge_grounding.py`. O Composition Root injeta as duas dependências; sem elas, Knowledge fica desabilitado. |
+
+"Com Knowledge" indica que as duas dependências foram fornecidas; "sem Knowledge", que nenhuma delas foi.
 
 ---
 
@@ -59,11 +68,14 @@ Quando selecionado, o AI Engine constrói `AIProviderRequest`, aguarda a chamada
 
 Compete exclusivamente ao AI Engine:
 
+* validar que o conteúdo é textual antes de qualquer outra operação;
 * construir `AIProviderRequest` a partir do histórico conversacional disponível em `Context.memory_entries`, seguido de `Request.message`, e utilizar assincronamente o contrato `IAIProvider`;
 * interpretar `AIProviderResponse` normalizada e convertê-la em uma variante de `Result`;
 * converter as exceções conhecidas do provider em `ControlledFailureResult` conforme códigos estáveis;
 * deixar propagar exceções inesperadas, sem captura genérica;
 * devolver `Result` ao Orchestrator.
+
+Com Knowledge habilitado, também compete ao AI Engine consultar `IKnowledgeRetriever`, aplicar a `KnowledgePolicy` (que contém `KnowledgeMode` e os limites configurados) e coordenar recuperação e geração sequencialmente.
 
 O Adapter que implementa `IAIProvider` encapsula as diferenças entre modelos, fornecedores, SDKs e APIs. A seleção e a injeção dessa implementação pertencem ao Composition Root.
 
@@ -95,13 +107,15 @@ O AI Engine recebe do Orchestrator:
 * `Request`;
 * `Context` preparado pelo Pipeline, que pode conter `memory_entries` recuperadas pelo MemoryRetrievalStep.
 
-O AI Engine projeta as entradas de `Context.memory_entries` como mensagens anteriores, preservando papéis, textos e ordem cronológica, e acrescenta `Request.message` por último, como mensagem do usuário. `MemoryEntry.sequence` não é usado na projeção. Nenhum outro campo de Context é incorporado.
+O AI Engine projeta as entradas de `Context.memory_entries` como mensagens anteriores, preservando papéis, textos e ordem cronológica. Em seguida, acrescenta `Request.message` por último, como mensagem do usuário. `MemoryEntry.sequence` não é usado na projeção. Nenhum outro campo de Context é incorporado.
+
+Com Knowledge habilitado, o AI Engine valida primeiro que o conteúdo é textual e codificável em UTF-8 estrito, consulta o Retriever com a mensagem atual e prepara instruções SYSTEM confiáveis e evidências USER não confiáveis, mantendo a pergunta original separada. A ordem é: SYSTEM, histórico integral, evidências, quando existirem, e pergunta. Sem Knowledge, a projeção contém somente o histórico e a pergunta.
 
 O AI Engine não consulta o Memory Provider: a recuperação ocorre no Pipeline, antes da seleção do Executor, e chega como dado do `Context`. Assim, o AI Engine não conhece o armazenamento nem o limite de histórico, e uma falha de recuperação não impede a geração. Sem identidade de conversa, sem turnos anteriores ou após uma falha de recuperação, `memory_entries` está vazio e somente a mensagem atual é enviada.
 
 O AI Engine envia todo o histórico recebido, sem verificar se ele cabe na capacidade do modelo. O gerenciamento dessa janela depende de decisão arquitetural futura, registrada como [S5-01](../../sprints/sprint-05-memory-provider.md#s5-01).
 
-A mensagem atual não é duplicada porque o turno é persistido somente depois da construção da Response. Não cria mensagem `system`. A estrutura do request ao provider está definida em [AI Provider Contracts](../11-ai-provider-contracts.md).
+A mensagem atual não é duplicada porque o turno é persistido somente depois da construção da Response. Sem Knowledge, não cria mensagem SYSTEM nem fontes. Com Knowledge habilitado, aplica as regras de SYSTEM e de evidências definidas em [AI Provider Contracts](../11-ai-provider-contracts.md) e nas ADRs 029, 031 e 032. A política de ausência de evidências está na ADR-031.
 
 ---
 
@@ -113,13 +127,15 @@ Conforme a [ADR-025](../../adr/ADR-025-ai-engine-response-interpretation-and-pro
 
 O AI Engine não depende de `Interpretation`, `InterpretationPolicy` ou `AIGenerationData`. Não atribui dados de geração a `Result.data`.
 
+Com Knowledge habilitado, a ausência de evidências segue a política configurada na composição: `STRICT_GROUNDED` responde com texto fixo, sem chamar o provider; `CONVERSATIONAL_WITH_NOTICE` gera a resposta e acrescenta um aviso. Falha operacional conhecida do Retriever produz `ControlledFailureResult(code="knowledge.retrieval_failed")`; exceções inesperadas são propagadas. Fontes são anexadas somente a respostas funcionais válidas com evidências. Os textos fixos e o formato das fontes estão na [ADR-031](../../adr/ADR-031-rag-evidence-policy.md).
+
 O restante da arquitetura permanece completamente independente do formato utilizado pelo provedor.
 
 ---
 
 # 7. AI Providers
 
-O AI Engine depende exclusivamente do contrato `IAIProvider` para acessar a capacidade de IA.
+O AI Engine depende do contrato `IAIProvider` para geração. `IKnowledgeRetriever` e `KnowledgePolicy` são dependências opcionais, fornecidas juntas, para recuperação documental e aplicação de `KnowledgeMode` e dos limites. O AI Engine não conhece implementações concretas.
 
 ```mermaid
 flowchart LR
@@ -131,7 +147,7 @@ IAIProvider -. implementado por .-> ProviderAdapter
 ProviderAdapter -->|SDK/API específicos| ExternalProvider["OpenAI, Claude, Gemini, Ollama ou outro provedor"]
 ```
 
-O Adapter implementa `IAIProvider` e traduz o contrato para o provedor externo. O AI Engine conhece apenas `IAIProvider`; o Composition Root seleciona, instancia e injeta o Adapter.
+O Adapter de IA implementa `IAIProvider` e traduz o contrato para o provedor externo. O Composition Root seleciona, instancia e injeta a implementação; quando Knowledge está habilitado, faz o mesmo com a de `IKnowledgeRetriever`.
 
 Isso permite substituir modelos sem modificar qualquer outro componente do Assist Engine.
 
@@ -141,7 +157,7 @@ Isso permite substituir modelos sem modificar qualquer outro componente do Assis
 
 O Assist Engine não possui dependência arquitetural de qualquer fornecedor específico de Inteligência Artificial.
 
-O AI Engine depende exclusivamente de `IAIProvider`. O Adapter implementa esse contrato e encapsula o SDK e os detalhes específicos do provedor externo; o Composition Root seleciona e injeta a implementação configurada.
+O AI Engine depende de `IAIProvider` para geração. O Adapter de IA implementa o contrato `IAIProvider` e encapsula o SDK e os detalhes específicos do provedor externo; o Composition Root seleciona e injeta a implementação configurada.
 
 Essa abordagem permite:
 
@@ -162,7 +178,8 @@ O AI Engine pode conhecer:
 * modelos internos da requisição;
 * modelos internos do resultado;
 * `AIProviderRequest` e `AIProviderResponse`, definidos para a fronteira `IAIProvider`;
-* exceções conhecidas da fronteira `IAIProvider`.
+* exceções conhecidas da fronteira `IAIProvider`;
+* `KnowledgePolicy` e `KnowledgeMode`, `IKnowledgeRetriever`, seus modelos e `KnowledgeRetrievalError`, conforme a ADR-029.
 
 Nenhuma implementação concreta deve ser conhecida pelo restante do Core.
 
@@ -177,6 +194,7 @@ O AI Engine nunca deve conhecer diretamente:
 * Decision Engine;
 * Response Builder;
 * Memory Provider;
+* implementação concreta de Knowledge, índice ou mecanismo de busca;
 * Tool Engine;
 * Rule Engine;
 * módulos de negócio.
@@ -227,7 +245,7 @@ Após devolver o resultado ao Orchestrator, sua participação é encerrada. A e
 
 O AI Engine deve obedecer às seguintes regras:
 
-* depender exclusivamente do contrato `IAIProvider`;
+* depender somente de contratos do Core: `IAIProvider` para geração e, conforme a ADR-029, `IKnowledgeRetriever` e `KnowledgePolicy` como dependências opcionais fornecidas juntas para recuperação;
 * nunca conhecer implementações concretas do Core;
 * nunca conhecer Adapters, provedores externos ou SDKs;
 * nunca decidir quando utilizar IA;
@@ -241,7 +259,7 @@ Essas regras garantem a substituição transparente dos provedores de IA.
 
 # 13. Relação com os AI Providers
 
-O AI Engine representa a camada arquitetural responsável pelo processamento de linguagem natural e depende exclusivamente do contrato `IAIProvider`.
+O AI Engine representa a camada arquitetural responsável pelo processamento de linguagem natural. Para a geração, depende exclusivamente do contrato `IAIProvider`.
 
 O Adapter implementa `IAIProvider` e encapsula a integração com o provedor externo e seu SDK. O Composition Root seleciona, instancia e injeta a implementação configurada; o AI Engine não conhece provedores concretos.
 
@@ -286,3 +304,12 @@ O AI Engine representa a capacidade arquitetural de processamento de linguagem n
 Ao abstrair completamente os provedores de Inteligência Artificial, preserva a independência tecnológica do Core e garante que novos modelos possam ser incorporados sem alterações na arquitetura.
 
 Essa abordagem reforça um dos princípios fundamentais do projeto: a Inteligência Artificial é uma capacidade especializada do sistema, e não o seu elemento central. O Assist Engine permanece responsável pela coordenação, pelas decisões arquiteturais e pela lógica da aplicação, utilizando IA apenas quando essa for a estratégia mais adequada para atender uma requisição.
+
+---
+
+## Referências Knowledge
+
+- [ADR-028 — Contrato e Fronteira da Capacidade Knowledge](../../adr/ADR-028-knowledge-retrieval-contracts.md)
+- [ADR-029 — Integração de Knowledge no AIEngine](../../adr/ADR-029-knowledge-integration-in-ai-engine.md)
+- [ADR-031 — Política de Evidências e Ausência de Resultados](../../adr/ADR-031-rag-evidence-policy.md)
+- [ADR-032 — Segurança e Rastreabilidade de Evidências RAG](../../adr/ADR-032-rag-security-and-traceability.md)

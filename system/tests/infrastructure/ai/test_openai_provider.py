@@ -39,14 +39,18 @@ REQUEST = AIProviderRequest(
 Handler = Callable[[httpx2.Request], httpx2.Response]
 
 
-def generate(handler: Handler) -> AIProviderResponse:
+def generate(
+    handler: Handler, provider_request: AIProviderRequest = REQUEST
+) -> AIProviderResponse:
     async def run() -> AIProviderResponse:
         async with openai.AsyncOpenAI(
             api_key=CONFIG.api_key,
             max_retries=0,
             http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(handler)),
         ) as client:
-            return await OpenAIProvider(CONFIG, client=client).generate(REQUEST)
+            return await OpenAIProvider(CONFIG, client=client).generate(
+                provider_request
+            )
 
     return asyncio.run(run())
 
@@ -87,6 +91,58 @@ def test_request_is_translated_without_extra_parameters():
             {"role": "assistant", "content": "Oi"},
         ],
     }
+
+
+# A igualdade com o enum obriga um papel novo a declarar seu mapeamento aqui.
+OPENAI_ROLES = {
+    AIProviderMessageRole.SYSTEM: "system",
+    AIProviderMessageRole.USER: "user",
+    AIProviderMessageRole.ASSISTANT: "assistant",
+}
+
+
+def test_every_contract_role_is_mapped_explicitly():
+    sent: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(request)
+        return httpx2.Response(200, json=completion())
+
+    assert set(OPENAI_ROLES) == set(AIProviderMessageRole)
+
+    generate(
+        handler,
+        AIProviderRequest(
+            messages=tuple(
+                AIProviderMessage(role=role, content=f"texto {role.name}")
+                for role in OPENAI_ROLES
+            )
+        ),
+    )
+
+    [request] = sent
+    assert json.loads(request.content)["messages"] == [
+        {"role": expected, "content": f"texto {role.name}"}
+        for role, expected in OPENAI_ROLES.items()
+    ]
+
+
+def test_unknown_role_fails_before_the_external_call():
+    sent: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(request)
+        return httpx2.Response(200, json=completion())
+
+    message = AIProviderMessage(role=AIProviderMessageRole.USER, content="Olá")
+    request = AIProviderRequest(messages=(message,))
+    # O contrato recusa papéis inválidos: simula um papel futuro sem mapeamento.
+    object.__setattr__(message, "role", "tool")
+
+    with pytest.raises(ValueError, match="Unsupported AI Provider message role"):
+        generate(handler, request)
+
+    assert sent == []
 
 
 @pytest.mark.parametrize(

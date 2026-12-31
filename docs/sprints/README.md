@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 5 estão concluídas; as Sprints 6 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 6 estão concluídas. As Sprints 7 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -77,10 +77,13 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 6 — RAG
 
-- **Estado:** Planejada
+- **Estado:** Concluída
 - **Pergunta:** O Assist Engine consegue responder utilizando conhecimento externo?
-- **Missões:** Definir a arquitetura, as responsabilidades e os contratos necessários para a capacidade de RAG; implementar a recuperação de conhecimento externo e disponibilizar o contexto recuperado para uso na resposta, conforme as decisões tomadas no planejamento da Sprint.
-- **Entrega esperada:** Primeira resposta utilizando documentos externos.
+- **Missões:** Contratos Knowledge; evolução do contrato AI Provider com SYSTEM; ingestão TXT/MD; chunking e índice textual determinístico; Retriever assíncrono; integração sequencial no AIEngine; política de ausência de evidências; segurança, fontes, composição e testes.
+- **Entrega esperada:** Primeira resposta utilizando evidências de documentos externos, com origem rastreável e comportamento explícito quando não houver correspondência.
+- **Consolidação:** [Consolidação Arquitetural — Sprint 6](../reports/sprint-6/architectural-consolidation.md).
+- **Registro:** [Sprint 6 — RAG](sprint-06-rag.md), com as quatro partes, a validação, o checklist e as pendências.
+- **ADRs:** [ADR-021](../adr/ADR-021-ai-provider-contract-ownership.md) (evolução SYSTEM), [ADR-028](../adr/ADR-028-knowledge-retrieval-contracts.md), [ADR-029](../adr/ADR-029-knowledge-integration-in-ai-engine.md), [ADR-030](../adr/ADR-030-knowledge-index-lifecycle.md), [ADR-031](../adr/ADR-031-rag-evidence-policy.md), [ADR-032](../adr/ADR-032-rag-security-and-traceability.md) e [ADR-033](../adr/ADR-033-textual-retrieval-strategy.md).
 
 ## Fase 5 — Providers
 

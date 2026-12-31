@@ -4,6 +4,8 @@ from enum import Enum
 
 
 class AIProviderMessageRole(Enum):
+    # Reservado a instruções confiáveis; nunca contém evidências externas (ADR-021).
+    SYSTEM = "system"
     USER = "user"
     ASSISTANT = "assistant"
 
@@ -44,6 +46,21 @@ class AIProviderRequest:
 
         if not all(isinstance(item, AIProviderMessage) for item in self.messages):
             raise TypeError("AIProviderRequest messages must be AIProviderMessage.")
+
+        system_positions = [
+            position
+            for position, message in enumerate(self.messages)
+            if message.role is AIProviderMessageRole.SYSTEM
+        ]
+
+        if len(system_positions) > 1:
+            raise ValueError("AIProviderRequest accepts at most one SYSTEM message.")
+
+        if system_positions and system_positions[0] != 0:
+            raise ValueError("AIProviderRequest SYSTEM message must be the first.")
+
+        if len(system_positions) == len(self.messages):
+            raise ValueError("AIProviderRequest requires a non-SYSTEM message.")
 
 
 @dataclass(frozen=True)

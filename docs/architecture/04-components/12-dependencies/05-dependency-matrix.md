@@ -40,6 +40,8 @@ As linhas representam o componente consumidor; as colunas representam os compone
 
 `Adapter Layer → Response (modelo) = 🔒`: o Adapter consome o contrato/modelo `Response`; não depende do componente ou da implementação de `Response Builder`.
 
+`AI Engine → IKnowledgeRetriever (contrato) = 🔒` é uma dependência opcional aprovada pela ADR-029, sem coluna própria na matriz. No Core, somente o AI Engine pode consumir essa porta. A implementação do Retriever e o índice pertencem a `infrastructure/knowledge/` e são construídos e injetados pela Composition Root; o AI Engine não conhece filesystem, algoritmo de indexação ou mecanismo de busca. Knowledge não depende de Memory, não constitui Executor nem estratégia selecionável e não altera a seleção do Decision Engine. Os contratos estão implementados em `core/knowledge/`; o Retriever concreto, em `infrastructure/knowledge/`.
+
 Na Sprint 5, o Orchestrator passa a depender também do contrato `IMemoryRecorder` para coordenar a gravação do turno após o Response Builder. Essa relação é de contrato e não deve ser confundida com dependência direta de IMemoryProvider: somente `ConversationMemoryRecorder` consome a porta IMemoryProvider. O PipelineStep de recuperação de memória também consome IMemoryProvider por contrato, conforme ADR-019 e ADR-027. Essas portas e implementações concretas são resolvidas na Composition Root; o Orchestrator não conhece Provider, infraestrutura ou política por variante de Result.
 
 O `Executor (contrato)` é utilizado pelo Orchestrator e pelo Decision Engine, e implementado pelas estratégias Rule, Tool, AI, Human Handoff e Business Modules. `HumanHandoff` implementa diretamente esse contrato e produz `Result`. O Decision Engine seleciona Human Handoff por meio do contrato geral `Executor`; o Orchestrator coordena sua execução pelo mesmo contrato. A seleção e a coordenação em tempo de execução não criam dependências diretas do Decision Engine ou do Orchestrator com Human Handoff. Business Modules também implementam diretamente esse contrato e produzem seu próprio `Result`; não há adaptador intermediário nem contrato alternativo presumido.
@@ -178,3 +180,5 @@ Uma relação não prevista nesta matriz não deve ser considerada permitida at�
 * [ADR-015 — Business Modules como estratégias de execução](../../../adr/ADR-015-business-modules-as-executors.md)
 * [ADR-017 — Human Handoff](../../../adr/ADR-017-human-handoff.md)
 * [ADR-020 — Retomada de esclarecimentos e pré-validação semântica](../../../adr/ADR-020-clarification-resumption-and-semantic-prevalidation.md)
+* [ADR-028 — Contrato e Fronteira da Capacidade Knowledge](../../../adr/ADR-028-knowledge-retrieval-contracts.md)
+* [ADR-029 — Integração de Knowledge no AIEngine](../../../adr/ADR-029-knowledge-integration-in-ai-engine.md)

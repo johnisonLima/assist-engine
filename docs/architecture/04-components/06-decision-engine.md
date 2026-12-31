@@ -204,7 +204,8 @@ Essa dependência existe exclusivamente para permitir a tomada de decisão na ex
 O Decision Engine nunca deve conhecer diretamente:
 
 * implementações concretas dos executores, incluindo AI Engine, Tool Engine e Rule Engine;
-* Memory Provider, RAG ou outros mecanismos de recuperação de memória;
+* Memory Provider ou outros mecanismos de recuperação de memória;
+* mecanismos de recuperação documental (Knowledge/RAG);
 * SDKs e ferramentas concretas;
 * provedores e modelos de IA acessados diretamente;
 * APIs e serviços externos;

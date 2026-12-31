@@ -189,6 +189,24 @@ O resultado é fornecido a `compose_application` pelo argumento `memory`. Sem el
 
 Cada turno ocupa duas entradas: prefira um limite par, para que o histórico não comece por uma resposta sem a pergunta. O limite não considera o tamanho das mensagens: se o histórico exceder a capacidade do modelo, a conversa passa a receber falhas até que o limite seja reduzido. As mensagens são armazenadas em texto aberto, sem limpeza automática, e o arquivo é criado com as permissões padrão do sistema: use um diretório de acesso restrito, fora do repositório. As limitações conhecidas estão no [registro da Sprint 5](docs/sprints/sprint-05-memory-provider.md#pendências-técnicas-e-limitações-identificadas).
 
+### Base documental (RAG)
+
+`compose_knowledge`, em `src/composition_root.py`, lê documentos TXT e Markdown em UTF-8 e constrói o índice em memória, sem valores padrão:
+
+| Variável | Descrição |
+|---|---|
+| `KNOWLEDGE_ROOT` | Pasta raiz dos documentos. |
+| `KNOWLEDGE_CHUNK_SIZE` | Tamanho máximo de cada trecho, em caracteres; não pode exceder `KNOWLEDGE_MAX_CONTENT_LENGTH`. |
+| `KNOWLEDGE_CHUNK_OVERLAP` | Sobreposição entre trechos, de 0 à metade de `KNOWLEDGE_CHUNK_SIZE`. |
+| `KNOWLEDGE_RETRIEVAL_LIMIT` | Quantidade máxima de trechos por consulta. |
+| `KNOWLEDGE_MAX_CONTENT_LENGTH` | Máximo de caracteres somados dos trechos por consulta. |
+| `KNOWLEDGE_MAX_SOURCES_LENGTH` | Máximo de caracteres dos itens da lista de fontes. |
+| `KNOWLEDGE_MODE` | `STRICT_GROUNDED` ou `CONVERSATIONAL_WITH_NOTICE`. |
+
+O resultado é fornecido a `compose_ai_engine` pelo argumento `knowledge`. Sem ele, a recuperação documental fica desabilitada. Quando nenhum trecho é encontrado, `STRICT_GROUNDED` responde com um texto fixo, sem chamar o modelo, e `CONVERSATIONAL_WITH_NOTICE` gera a resposta e avisa que ela não foi fundamentada na base.
+
+A leitura é suportada somente em Linux e ocorre uma única vez, na composição: alterações nos documentos exigem reiniciar a aplicação, e um documento inválido interrompe a inicialização. Os trechos recuperados são enviados ao provider de IA, e o título e a origem dos documentos aparecem nas respostas: não inclua na base conteúdo que os usuários não possam ver.
+
 ### Composição com Tools
 
 `compose_application`, em `src/composition_root.py`, monta o fluxo principal a partir das Tools, dos `CapabilityBinding`, dos reconhecedores de capacidade e do Executor de fallback fornecidos. Uma configuração inválida, como um destino que referencia uma Tool não registrada, é recusada durante a composição. Há exemplos completos em `tests/integration/test_tool_flow.py`.

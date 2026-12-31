@@ -17,12 +17,30 @@ from core.ai.exceptions import (
     AIProviderTimeoutError,
     AIProviderUnavailableError,
 )
+from core.ai.knowledge_grounding import (
+    INSTRUCTIONS_WITH_EVIDENCE,
+    INSTRUCTIONS_WITHOUT_EVIDENCE,
+    NO_EVIDENCE_ANSWER,
+    RETRIEVAL_FAILURE,
+    UNGROUNDED_NOTICE,
+    append_block,
+    format_evidences,
+    format_sources,
+    is_utf8_encodable,
+    require_encodable,
+)
+from core.ai.knowledge_policy import KnowledgeMode, KnowledgePolicy
 from core.ai.logging import logger
 from core.application.executor import Executor
 from core.domain.context import Context
 from core.domain.memory_entry import MemoryEntry
 from core.domain.request import Request
 from core.domain.result import ControlledFailureResult, Result, SuccessResult
+from core.knowledge.exceptions import KnowledgeRetrievalError
+from core.knowledge.knowledge_retriever import (
+    IKnowledgeRetriever,
+    KnowledgeRetrievalRequest,
+)
 
 
 # Mensagens seguras: não expõem detalhes internos do provider (ADR-025).
@@ -34,6 +52,11 @@ _UNSUPPORTED_CONTENT = ControlledFailureResult(
 _EMPTY_RESPONSE = ControlledFailureResult(
     content="Não foi possível gerar uma resposta.",
     code="ai_empty_response",
+)
+
+_RETRIEVAL_FAILED = ControlledFailureResult(
+    content=RETRIEVAL_FAILURE,
+    code="knowledge.retrieval_failed",
 )
 
 _FINISH_REASON_FAILURES: dict[AIProviderFinishReason, ControlledFailureResult] = {
@@ -93,9 +116,44 @@ def _to_provider_message(entry: MemoryEntry) -> AIProviderMessage:
     )
 
 
+def _user_message(content: str) -> AIProviderMessage:
+    return AIProviderMessage(role=AIProviderMessageRole.USER, content=content)
+
+
+def _system_message(content: str) -> AIProviderMessage:
+    return AIProviderMessage(role=AIProviderMessageRole.SYSTEM, content=content)
+
+
+def _append_to_success(result: Result, block: str) -> Result:
+    # Falhas controladas nunca recebem aviso nem fontes (ADR-031).
+    if not isinstance(result, SuccessResult):
+        return result
+
+    return SuccessResult(content=append_block(result.content, block))
+
+
 class AIEngine(Executor):
-    def __init__(self, provider: IAIProvider) -> None:
+    """Gera respostas pelo provider, com recuperação documental opcional (ADR-029).
+
+    `knowledge_retriever` e `knowledge_policy` são informados juntos; sem eles,
+    Knowledge fica desabilitado.
+    """
+
+    def __init__(
+        self,
+        provider: IAIProvider,
+        knowledge_retriever: IKnowledgeRetriever | None = None,
+        knowledge_policy: KnowledgePolicy | None = None,
+    ) -> None:
+        if (knowledge_retriever is None) != (knowledge_policy is None):
+            raise ValueError(
+                "AIEngine knowledge_retriever and knowledge_policy must be "
+                "provided together."
+            )
+
         self._provider = provider
+        self._knowledge_retriever = knowledge_retriever
+        self._knowledge_policy = knowledge_policy
 
     async def execute(self, request: Request, context: Context) -> Result:
         message = request.message
@@ -105,24 +163,86 @@ class AIEngine(Executor):
 
         # O histórico contém somente turnos anteriores (ADR-027): a mensagem atual é
         # acrescentada por último, sempre como mensagem do usuário.
-        provider_request = AIProviderRequest(
-            messages=(
-                *(_to_provider_message(entry) for entry in context.memory_entries),
-                AIProviderMessage(
-                    role=AIProviderMessageRole.USER, content=message.content
-                ),
-            )
+        history = tuple(_to_provider_message(entry) for entry in context.memory_entries)
+        question = _user_message(message.content)
+
+        if self._knowledge_retriever is None or self._knowledge_policy is None:
+            return await self._generate((*history, question), request.interaction_id)
+
+        return await self._execute_with_knowledge(
+            self._knowledge_retriever,
+            self._knowledge_policy,
+            history,
+            question,
+            request.interaction_id,
+        )
+
+    async def _execute_with_knowledge(
+        self,
+        retriever: IKnowledgeRetriever,
+        policy: KnowledgePolicy,
+        history: tuple[AIProviderMessage, ...],
+        question: AIProviderMessage,
+        interaction_id: str | None,
+    ) -> Result:
+        # Verificação própria, e não um `except` sobre a consulta: um ValueError do
+        # Retriever é inesperado e se propaga.
+        if not is_utf8_encodable(question.content):
+            return _UNSUPPORTED_CONTENT
+
+        retrieval_request = KnowledgeRetrievalRequest(
+            query=question.content,
+            limit=policy.limit,
+            max_content_length=policy.max_content_length,
         )
 
         try:
-            response = await self._provider.generate(provider_request)
+            retrieval = await retriever.retrieve(retrieval_request)
+        except KnowledgeRetrievalError as exc:
+            self._log_failure(
+                "Knowledge retrieval", _RETRIEVAL_FAILED.code, exc, interaction_id
+            )
+            return _RETRIEVAL_FAILED
+
+        evidences = retrieval.evidences
+
+        if not evidences:
+            if policy.mode is KnowledgeMode.STRICT_GROUNDED:
+                return SuccessResult(content=NO_EVIDENCE_ANSWER)
+
+            result = await self._generate(
+                (_system_message(INSTRUCTIONS_WITHOUT_EVIDENCE), *history, question),
+                interaction_id,
+            )
+            return _append_to_success(result, UNGROUNDED_NOTICE)
+
+        require_encodable(evidences)
+
+        result = await self._generate(
+            (
+                _system_message(INSTRUCTIONS_WITH_EVIDENCE),
+                *history,
+                _user_message(format_evidences(evidences)),
+                question,
+            ),
+            interaction_id,
+        )
+        return _append_to_success(
+            result, format_sources(evidences, policy.max_sources_length)
+        )
+
+    async def _generate(
+        self, messages: tuple[AIProviderMessage, ...], interaction_id: str | None
+    ) -> Result:
+        try:
+            response = await self._provider.generate(AIProviderRequest(messages))
         except tuple(_PROVIDER_FAILURES) as exc:
             failure = next(
                 result
                 for error_type, result in _PROVIDER_FAILURES.items()
                 if isinstance(exc, error_type)
             )
-            self._log_failure(failure.code, exc, request.interaction_id)
+            self._log_failure("AI Provider", failure.code, exc, interaction_id)
             return failure
 
         return self._to_result(response)
@@ -139,13 +259,17 @@ class AIEngine(Executor):
 
     @staticmethod
     def _log_failure(
-        code: str, exc: AIProviderError, interaction_id: str | None
+        origin: str,
+        code: str,
+        exc: AIProviderError | KnowledgeRetrievalError,
+        interaction_id: str | None,
     ) -> None:
-        # Somente os tipos: textos de erro do provider podem conter trechos da
-        # mensagem ou da credencial. Falha de logging não altera o resultado.
+        # Somente os tipos: textos de erro podem conter trechos da mensagem, de
+        # documentos ou da credencial. Falha de logging não altera o resultado.
         with suppress(Exception):
             logger.error(
-                "AI Provider failure: code=%s error=%s cause=%s interaction_id=%s",
+                "%s failure: code=%s error=%s cause=%s interaction_id=%s",
+                origin,
                 code,
                 type(exc).__name__,
                 type(exc.__cause__).__name__ if exc.__cause__ else None,
