@@ -1,10 +1,10 @@
-# Project Structure
+# Estrutura do Projeto
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
 A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-31, com a Sprint 5 concluída e as Partes 1 e 2 da Sprint 6 implementadas; componentes planejados não aparecem como se já estivessem implementados.
 
-## Current Structure
+## Estrutura Atual
 
 ```text
 .
@@ -147,109 +147,109 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
                 └── test_tool_engine.py
 ```
 
-## Implemented Components
+## Componentes Implementados
 
-The source code and tests are contained in `system/`.
+O código-fonte e os testes estão contidos em `system/`.
 
 ### `system/src/core/domain/`
 
-Contains the implemented domain models `Message`, `Request`, `Context`, `Response`, `Result`, `ConversationId` and `MemoryEntry`. `Context` is an immutable execution context with an optional `CapabilityIntent`, defined with `CapabilityKey` in `capability.py`, and optional conversation identity and memory entries, filled by `ContextBuilder` and `MemoryRetrievalStep`. `Result` is abstract and has four variants; it does not declare `data`, whose definition is still pending.
+Contém os modelos de domínio implementados: `Message`, `Request`, `Context`, `Response`, `Result`, `ConversationId` e `MemoryEntry`. `Context` é um contexto de execução imutável, com `CapabilityIntent` opcional, definido junto a `CapabilityKey` em `capability.py), além de identidade de conversa e entradas de memória opcionais, preenchidas por `ContextBuilder` e `MemoryRetrievalStep`. `Result` é abstrato e possui quatro variantes; não declara `data`, cuja definição continua pendente.
 
 ### `system/src/core/application/`
 
-Contains the `Executor`, `CapabilityRecognizer` and `IDecisionEngine` contracts, `ExecutorSelection`, `DecisionEngine`, `AmbiguousIntentExecutor` and `Orchestrator`, whose asynchronous `process` coordinates the initial execution according to [ADR-024](../adr/ADR-024-async-core-execution.md) and [ADR-026](../adr/ADR-026-executor-selection-contract.md). `CapabilityRecognizer` lives here so that the Decision Engine does not load the Tools subsystem.
+Contém os contratos `Executor`, `CapabilityRecognizer` e `IDecisionEngine`, além de `ExecutorSelection`, `DecisionEngine`, `AmbiguousIntentExecutor` e `Orchestrator`. O método assíncrono `process` do Orchestrator coordena a execução inicial conforme as [ADR-024](../adr/ADR-024-async-core-execution.md) e [ADR-026](../adr/ADR-026-executor-selection-contract.md). `CapabilityRecognizer` fica nesta camada para que o Decision Engine não precise carregar o subsistema Tools.
 
 ### `system/src/core/tools/`
 
-Contains the Tools subsystem:
+Contém o subsistema Tools:
 
-* `contracts.py` defines `Tool`, `ToolResult`, `ParameterSpec`, `RetryPolicy` and `ToolInvocationPort`.
-* `metadata.py` validates the metadata declared by a Tool and defines `ToolContractError`. It is shared by the Registry and the Runner without an import cycle.
-* `registry.py` and `runner.py` locate Tools and provide the single mechanism for validation, execution and retry.
-* `invocation.py` implements `ToolInvocationPort` by delegating to the Runner.
-* `flows.py` defines the linear ToolFlow and `ToolFlowRunner`.
-* `capabilities.py` defines execution targets, `ParameterAdapter`, `ToolResultConverter`, `CapabilityBinding` and its catalog.
-* `tool_engine.py` implements `ToolEngine`, the asynchronous Executor that runs the capability identified by the intent.
+* `contracts.py` define `Tool`, `ToolResult`, `ParameterSpec`, `RetryPolicy` e `ToolInvocationPort`.
+* `metadata.py` valida os metadados declarados por uma Tool e define `ToolContractError`. É compartilhado pelo Registry e pelo Runner sem criar ciclo de importação.
+* `registry.py` e `runner.py` localizam Tools e fornecem o mecanismo único de validação, execução e nova tentativa.
+* `invocation.py` implementa `ToolInvocationPort` delegando a execução ao Runner.
+* `flows.py` define o fluxo linear `ToolFlow` e o `ToolFlowRunner`.
+* `capabilities.py` define alvos de execução, `ParameterAdapter`, `ToolResultConverter`, `CapabilityBinding` e seu catálogo.
+* `tool_engine.py` implementa `ToolEngine`, o Executor assíncrono que executa a capacidade identificada pela intenção.
 
-There are no concrete Tools in `system/src/`; the test suite supplies its own.
+Não há Tools concretas em `system/src/`; a suíte de testes fornece suas próprias implementações.
 
 ### `system/src/core/ai/`
 
-Contains the `IAIProvider` port with its request, response, enums and exceptions, and `AIEngine`, the asynchronous Executor that depends only on that port and sends the history carried by `Context`, followed by the current message.
+Contém a porta `IAIProvider`, com sua requisição, resposta, enums e exceções, e o `AIEngine`, Executor assíncrono que depende somente dessa porta e envia o histórico transportado por `Context`, seguido da mensagem atual.
 
 ### `system/src/core/knowledge/`
 
-Contains the read-only asynchronous `IKnowledgeRetriever` port, its immutable models `KnowledgeEvidence`, `KnowledgeRetrievalRequest` and `KnowledgeRetrievalResult`, and `KnowledgeRetrievalError`, according to [ADR-028](../adr/ADR-028-knowledge-retrieval-contracts.md). The package does not import any other Core layer. There is no concrete Retriever, and no component consumes the port yet.
+Contém a porta assíncrona e somente de leitura `IKnowledgeRetriever`, seus modelos imutáveis `KnowledgeEvidence`, `KnowledgeRetrievalRequest` e `KnowledgeRetrievalResult`, e `KnowledgeRetrievalError`, conforme a [ADR-028](../adr/ADR-028-knowledge-retrieval-contracts.md). O pacote não importa nenhuma outra camada do Core. Ainda não há Retriever concreto nem componente que consuma essa porta.
 
 ### `system/src/core/memory/`
 
-Contains the asynchronous `IMemoryProvider` and `IMemoryRecorder` ports, `MemoryProviderError`, `MemoryRetrievalStep`, the PipelineStep that adds the recent history to `Context`, and `ConversationMemoryRecorder`, which stores each turn through the provider, according to [ADR-027](../adr/ADR-027-conversational-memory.md).
+Contém as portas assíncronas `IMemoryProvider` e `IMemoryRecorder`, `MemoryProviderError`, `MemoryRetrievalStep` — o PipelineStep que adiciona o histórico recente a `Context` — e `ConversationMemoryRecorder`, que armazena cada interação por meio do provider, conforme a [ADR-027](../adr/ADR-027-conversational-memory.md).
 
 ### `system/src/infrastructure/ai/`
 
-Contains `OpenAIProvider`, the Adapter that implements `IAIProvider` with the official asynchronous OpenAI SDK, and its configuration. The Core does not import this package.
+Contém `OpenAIProvider`, o Adapter que implementa `IAIProvider` com o SDK assíncrono oficial da OpenAI, e sua configuração. O Core não importa esse pacote.
 
 ### `system/src/infrastructure/knowledge/`
 
-Contains the ingestion of local TXT and Markdown documents, according to [ADR-030](../adr/ADR-030-knowledge-index-lifecycle.md). It depends only on the standard library and on `core/knowledge/`, and nothing consumes it yet:
+Contém a ingestão de documentos locais TXT e Markdown, conforme a [ADR-030](../adr/ADR-030-knowledge-index-lifecycle.md). Depende apenas da biblioteca padrão e de `core/knowledge/`; ainda não há componente que consuma seus resultados:
 
-* `document_loader.py` reads and normalizes every document below the configured root without following symbolic links. It is supported only on Linux and refuses other systems.
-* `chunking.py` splits text deterministically, with limited size and overlap.
-* `ingestion.py` defines `KnowledgeIngestionConfig` and `ingest_documents`, which returns `KnowledgeEvidence` items.
-* `exceptions.py` defines `KnowledgeIngestionError`.
+* `document_loader.py` lê e normaliza todos os documentos abaixo da raiz configurada, sem seguir links simbólicos. É compatível somente com Linux e recusa a execução em outros sistemas.
+* `chunking.py` divide o texto de forma determinística, com tamanho e sobreposição limitados.
+* `ingestion.py` define `KnowledgeIngestionConfig` e `ingest_documents`, que retorna itens `KnowledgeEvidence`.
+* `exceptions.py` define `KnowledgeIngestionError`.
 
 ### `system/src/infrastructure/memory/`
 
-Contains `InMemoryMemoryProvider` and `SQLiteMemoryProvider`, the Adapters that implement `IMemoryProvider`, and their shared argument validation. The SQLite Adapter uses `aiosqlite` and opens one connection per operation. Its known limitations, including write contention and unencrypted storage, are listed in the [Sprint 5 record](../sprints/sprint-05-memory-provider.md#pendências-técnicas-e-limitações-identificadas).
+Contém `InMemoryMemoryProvider` e `SQLiteMemoryProvider`, os Adapters que implementam `IMemoryProvider`, além da validação compartilhada de argumentos. O Adapter SQLite usa `aiosqlite` e abre uma conexão por operação. Suas limitações conhecidas, incluindo contenção de escrita e armazenamento sem criptografia, estão listadas no [registro da Sprint 5](../sprints/sprint-05-memory-provider.md#pendências-técnicas-e-limitações-identificadas).
 
 ### `system/src/composition_root.py`
 
-Reads the provider configuration and injects the Adapter into `AIEngine`. `compose_tools` composes the Tools subsystem over a single `ToolRunner` and rejects duplicated Tools or capabilities and targets that reference unregistered Tools. `compose_application` connects that subsystem, the recognizers and a fallback Executor to the Decision Engine and the `Orchestrator`. `compose_sqlite_memory` reads the database path and the history limit; when memory is supplied, the Pipeline includes `MemoryRetrievalStep` and the `Orchestrator` receives `ConversationMemoryRecorder`, both over the same provider; otherwise the Pipeline has no steps and nothing is recorded.
+Lê a configuração do provider e injeta o Adapter no `AIEngine`. `compose_tools` compõe o subsistema Tools sobre um único `ToolRunner` e rejeita Tools ou capacidades duplicadas, bem como alvos que façam referência a Tools não registradas. `compose_application` conecta esse subsistema, os reconhecedores e um Executor alternativo ao Decision Engine e ao `Orchestrator`. `compose_sqlite_memory` lê o caminho do banco de dados e o limite do histórico; quando a memória é fornecida, o Pipeline inclui `MemoryRetrievalStep` e o `Orchestrator` recebe `ConversationMemoryRecorder`, ambos usando o mesmo provider. Caso contrário, o Pipeline não possui etapas e nada é registrado.
 
 ### `system/src/core/pipeline/`
 
-Contains the initial Pipeline implementation and its support components:
+Contém a implementação inicial do Pipeline e seus componentes de suporte:
 
-* `Pipeline` executes an ordered sequence of `PipelineStep`, propagates the returned `Context`, and wraps step failures in `PipelineStepError`.
-* `PipelineStep` is an implemented abstract contract. The only concrete implementation in `system/src/` is `MemoryRetrievalStep`; the test suite supplies test steps.
-* `ContextBuilder` creates the initial `Context` with the optional `ConversationId` it receives.
-* `ResponseBuilder` builds a `Response` from `Result.content`.
-* `exceptions.py` and `logging.py` provide Pipeline errors and logging.
+* `Pipeline` executa uma sequência ordenada de `PipelineStep`, propaga o `Context` retornado e encapsula falhas das etapas em `PipelineStepError`.
+* `PipelineStep` é um contrato abstrato implementado. A única implementação concreta em `system/src/` é `MemoryRetrievalStep`; a suíte de testes fornece etapas de teste.
+* `ContextBuilder` cria o `Context` inicial com o `ConversationId` opcional recebido.
+* `ResponseBuilder` constrói uma `Response` a partir de `Result.content`.
+* `exceptions.py` e `logging.py` fornecem as exceções e o registro de eventos do Pipeline.
 
-The Orchestrator coordinates these components, as recorded in [ADR-022](../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md). The Pipeline does not depend on the Orchestrator.
+O Orchestrator coordena esses componentes, conforme registrado na [ADR-022](../adr/ADR-022-orchestrator-contextbuilder-pipeline-coordination.md). O Pipeline não depende do Orchestrator.
 
 ### `system/tests/`
 
-Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the document ingestion and chunking, the Memory Providers under a shared behavior suite, the integrated AI flow with a stand-in Executor selector, the integrated memory retrieval and recording flow, the complete conversation flow with `AIEngine` over a simulated AI Provider, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
+Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um transporte HTTP simulado, a ingestão e a divisão de documentos em trechos, os Memory Providers sob uma suíte compartilhada de comportamento, o fluxo integrado de IA com um seletor de Executor substituto, o fluxo integrado de recuperação e gravação de memória, o fluxo completo de conversa com `AIEngine` sobre um AI Provider simulado e o fluxo integrado de Tools com o Decision Engine real. Um teste opcional chama a API real da OpenAI.
 
-### `system/pyproject.toml` and `system/src/main.py`
+### `system/pyproject.toml` e `system/src/main.py`
 
-`pyproject.toml` configures the Python package, the OpenAI SDK and `aiosqlite` dependencies and the optional development dependencies used by the tests. `main.py` currently exits with a message, because no input channel is implemented.
+`pyproject.toml` configura o pacote Python, as dependências do SDK OpenAI e de `aiosqlite`, além das dependências opcionais de desenvolvimento usadas pelos testes. Atualmente, `main.py` encerra a execução exibindo uma mensagem, pois nenhum canal de entrada foi implementado.
 
-## Architecture Documentation
+## Documentação da Arquitetura
 
-The `docs/` tree contains architectural specifications, ADRs, project status, and Sprint records. These documents describe approved architecture and planned capabilities as well as the current implementation. Their presence does not indicate that every described component has source code in `system/src/`.
+A árvore `docs/` contém especificações arquiteturais, ADRs, o estado do projeto e os registros das Sprints. Esses documentos descrevem tanto a arquitetura aprovada e as capacidades planejadas quanto a implementação atual. Sua existência não significa que todos os componentes descritos já possuam código-fonte em `system/src/`.
 
-In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, Business Modules, and the Interaction Lifecycle. For RAG, only the Knowledge contracts, the provider SYSTEM role and the document ingestion are implemented; index, search and the `AIEngine` integration are approved in ADRs 029 to 033 but not implemented.
+Em particular, os documentos de arquitetura abrangem componentes e contratos ainda não implementados, incluindo Rule Engine, Tools concretas, adaptadores de canal, Business Modules e o ciclo de vida da interação. No caso de RAG, somente os contratos de Knowledge, o papel SYSTEM do provider e a ingestão documental estão implementados; o índice, a busca e a integração com `AIEngine` foram aprovados nas ADRs 029 a 033, mas ainda não foram implementados.
 
-## Current Flows
+## Fluxos Atuais
 
-The current Core path is:
+O fluxo atual do Core é:
 
 ```text
 Request → Orchestrator → Response
-              ├── ContextBuilder → initial Context
-              ├── Pipeline → ordered PipelineSteps → final Context
+              ├── ContextBuilder → Context inicial
+              ├── Pipeline → PipelineSteps ordenados → Context final
               ├── IDecisionEngine.select_executor(Request, Context) → ExecutorSelection (Executor + Context)
               ├── await ExecutorSelection.executor.execute(Request, ExecutorSelection.context) → Result
               ├── ResponseBuilder → Response
-              └── await IMemoryRecorder.record(ConversationId, Request, Result), when memory and identity are present
+              └── await IMemoryRecorder.record(ConversationId, Request, Result), quando há memória e identidade
 ```
 
-When the selected Executor is `AIEngine`, it awaits `IAIProvider`, implemented by `OpenAIProvider`. When it is `ToolEngine`, it runs a Tool or a ToolFlow through the shared `ToolRunner`. Because no input channel exists, these paths currently run only in tests.
+Quando o Executor selecionado é `AIEngine`, ele aguarda `IAIProvider`, implementado por `OpenAIProvider`. Quando é `ToolEngine`, executa uma Tool ou um ToolFlow por meio do `ToolRunner` compartilhado. Como não existe canal de entrada, esses fluxos atualmente são executados somente nos testes.
 
-## Planned Work
+## Trabalho Planejado
 
-Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 5 are recorded as completed; Sprint 6 is in progress, with Parts 1 and 2 completed, the architectural decisions of Part 3 recorded and its implementation not started; Sprints 7 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
+O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 5 estão registradas como concluídas; a Sprint 6 está em andamento, com as Partes 1 e 2 concluídas, as decisões arquiteturais da Parte 3 registradas e sua implementação ainda não iniciada. As Sprints 7 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
 
-This document should be updated when the repository structure changes, while keeping the current implementation distinct from architectural specifications and future plans.
+Este documento deve ser atualizado quando a estrutura do repositório mudar, mantendo a distinção entre a implementação atual, as especificações arquiteturais e os planos futuros.
