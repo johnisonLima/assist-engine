@@ -158,18 +158,6 @@ def test_missing_directory_is_a_failure(tmp_path, read_only):
     assert list(tmp_path.iterdir()) == []
 
 
-@pytest.mark.parametrize(
-    "sql", ["CREATE TABLE other (value TEXT)", INSERT, "DROP TABLE items"]
-)
-def test_read_only_connection_changes_neither_schema_nor_content(path, sql):
-    before = path.read_bytes()
-
-    with pytest.raises(sqlite3.OperationalError):
-        asyncio.run(execute(path, True, sql))
-
-    assert path.read_bytes() == before
-
-
 @both_modes
 @pytest.mark.parametrize(
     "name",
@@ -217,27 +205,258 @@ def test_file_without_permission_is_a_failure(path, read_only):
         asyncio.run(execute(path, read_only))
 
 
-def test_read_only_connection_recovers_an_interrupted_write(path):
-    # Simula um processo encerrado no meio de uma gravação já levada ao arquivo.
+# Proteção de escrita
+
+
+WRITES = [
+    INSERT,
+    "INSERT INTO items VALUES ('novo') RETURNING value",
+    "WITH new AS (SELECT 'novo') INSERT INTO items SELECT * FROM new",
+    "REPLACE INTO items VALUES ('novo')",
+    "UPDATE items SET value = 'outro'",
+    "DELETE FROM items",
+    "CREATE TABLE other (value TEXT)",
+    "CREATE TEMP TABLE other (value TEXT)",
+    "CREATE INDEX other ON items (value)",
+    "CREATE VIEW other AS SELECT * FROM items",
+    "CREATE TRIGGER other DELETE ON items BEGIN SELECT 1; END",
+    "ALTER TABLE items RENAME TO other",
+    "ALTER TABLE items ADD COLUMN other TEXT",
+    "DROP TABLE items",
+    "PRAGMA journal_mode = WAL",
+    "PRAGMA user_version = 7",
+    "PRAGMA writable_schema = ON",
+    "VACUUM",
+    "VACUUM INTO 'other.db'",
+    "ATTACH 'other.db' AS other",
+    "REINDEX",
+    "ANALYZE",
+]
+DISABLE_PROTECTION = [
+    "PRAGMA query_only = OFF",
+    "PRAGMA query_only = 0",
+    "PRAGMA query_only(FALSE)",
+    "pragma main.query_only=off",
+    "/* */ PRAGMA query_only = OFF;",
+]
+
+
+def content(path: Path) -> tuple[list, list]:
+    with closing(direct_connect(path)) as connection:
+        return (
+            connection.execute("SELECT * FROM items ORDER BY rowid").fetchall(),
+            connection.execute("SELECT type, name, sql FROM sqlite_master").fetchall(),
+        )
+
+
+@pytest.fixture
+def unchanged(path, monkeypatch):
+    """O banco e o diretório precisam terminar exatamente como começaram."""
+    monkeypatch.chdir(path.parent)
+
+    with closing(direct_connect(path)) as connection, connection:
+        connection.execute("INSERT INTO items VALUES ('segundo')")
+        # Sem um índice, REINDEX não teria o que fazer e não seria recusado.
+        connection.execute("CREATE INDEX by_value ON items (value)")
+
+    expected = content(path)
+    before = path.read_bytes()
+
+    yield
+
+    assert expected[0] == [("valor",), ("segundo",)]
+    assert content(path) == expected
+    assert path.read_bytes() == before
+    assert list(path.parent.iterdir()) == [path]
+
+
+async def refuse(connection: SQLiteConnection, sql: str) -> None:
+    with pytest.raises(sqlite3.DatabaseError):
+        await connection.execute_fetchall(sql)
+
+
+@pytest.mark.parametrize("sql", WRITES)
+def test_read_only_connection_refuses_every_write(path, unchanged, sql):
+    async def run() -> None:
+        async with SQLiteConnection(str(path), read_only=True) as connection:
+            await refuse(connection, sql)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("disable", DISABLE_PROTECTION)
+def test_protection_cannot_be_disabled_by_sql(path, unchanged, disable):
+    async def run() -> None:
+        async with SQLiteConnection(str(path), read_only=True) as connection:
+            await refuse(connection, disable)
+
+            for sql in WRITES:
+                await refuse(connection, sql)
+
+    asyncio.run(run())
+
+
+def test_protection_holds_inside_a_transaction_and_a_script(path, unchanged):
+    async def run() -> None:
+        async with SQLiteConnection(str(path), read_only=True) as connection:
+            await connection.execute("BEGIN")
+            await refuse(connection, "PRAGMA query_only = OFF")
+            await refuse(connection, INSERT)
+            await connection.commit()
+
+            with pytest.raises(sqlite3.DatabaseError):
+                await connection.executescript(f"PRAGMA query_only = OFF; {INSERT};")
+            with pytest.raises(sqlite3.DatabaseError):
+                await connection.executemany(
+                    "INSERT INTO items VALUES (?)", [("a",), ("b",)]
+                )
+            with pytest.raises(sqlite3.DatabaseError):
+                await connection.execute_insert(INSERT)
+
+    asyncio.run(run())
+
+
+def test_protection_cannot_be_replaced_by_another_authorizer(path, unchanged):
+    async def run() -> None:
+        async with SQLiteConnection(str(path), read_only=True) as connection:
+            for authorizer in (None, lambda *_: sqlite3.SQLITE_OK):
+                with pytest.raises(sqlite3.ProgrammingError):
+                    await connection.set_authorizer(authorizer)
+                await refuse(connection, "PRAGMA query_only = OFF")
+                await refuse(connection, INSERT)
+
+    asyncio.run(run())
+
+
+def test_read_only_connection_never_reserves_the_database(path, unchanged):
+    async def run() -> None:
+        async with SQLiteConnection(str(path), read_only=True) as connection:
+            await refuse(connection, "BEGIN IMMEDIATE")
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "sql, expected",
+    [
+        ("SELECT value FROM items ORDER BY rowid", [("valor",), ("segundo",)]),
+        ("SELECT upper(value) FROM items WHERE value = 'valor'", [("VALOR",)]),
+        ("SELECT COUNT(*), MAX(value) FROM items", [(2, "valor")]),
+        (
+            "SELECT a.value FROM items a JOIN items b ON a.value < b.value",
+            [("segundo",)],
+        ),
+        ("SELECT name FROM sqlite_master WHERE type = 'table'", [("items",)]),
+        (
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n "
+            "WHERE i < 3) SELECT SUM(i) FROM n",
+            [(6,)],
+        ),
+    ],
+)
+def test_queries_work_before_and_after_a_refused_write(path, unchanged, sql, expected):
+    async def run() -> None:
+        async with SQLiteConnection(str(path), read_only=True) as connection:
+            assert await connection.execute_fetchall(sql) == expected
+            await refuse(connection, INSERT)
+            assert await connection.execute_fetchall(sql) == expected
+
+    asyncio.run(run())
+
+
+def test_writable_connection_is_not_restricted(path):
+    async def run() -> None:
+        async with SQLiteConnection(str(path), read_only=False) as connection:
+            await connection.execute("CREATE TABLE other (value TEXT)")
+            await connection.execute("PRAGMA user_version = 7")
+            await connection.execute(INSERT)
+            await connection.set_authorizer(lambda *_: sqlite3.SQLITE_DENY)
+            await refuse(connection, INSERT)
+            await connection.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
+            await connection.execute(INSERT)
+
+    asyncio.run(run())
+
+    assert count(path) == 3
+
+
+# Recuperação de uma gravação interrompida
+
+
+def interrupt_write(path: Path, *statements: str) -> None:
+    """Encerra um processo sem fechar a conexão nem concluir a transação."""
     subprocess.run(
         [
             sys.executable,
             "-c",
             "import os, sqlite3, sys\n"
             "c = sqlite3.connect(sys.argv[1], isolation_level=None)\n"
+            "for sql in sys.argv[2:]: c.execute(sql)\n"
             "c.execute('PRAGMA cache_size = 2')\n"
             "c.execute('BEGIN IMMEDIATE')\n"
             "for _ in range(2000):\n"
             "    c.execute('INSERT INTO items VALUES (?)', ('x' * 500,))\n"
             "os._exit(0)",
             str(path),
+            *statements,
         ],
         check=True,
         timeout=30,
     )
-    assert Path(f"{path}-journal").exists()
 
-    assert asyncio.run(execute(path, True)) == [(1,)]
+
+def test_read_only_connection_recovers_an_interrupted_write(path):
+    original = path.read_bytes()
+    interrupt_write(path)
+    journal = Path(f"{path}-journal")
+    assert journal.exists()
+    # As páginas não confirmadas já estão no arquivo: sem recuperação, há dano.
+    assert path.stat().st_size > len(original)
+
+    async def run() -> None:
+        async with SQLiteConnection(str(path), read_only=True) as connection:
+            # A recuperação ocorre na primeira leitura, já com a proteção ativa.
+            assert journal.exists()
+            rows = await connection.execute_fetchall("SELECT value FROM items")
+            assert rows == [("valor",)]
+            assert not journal.exists()
+
+            await refuse(connection, "PRAGMA query_only = OFF")
+            await refuse(connection, INSERT)
+
+    asyncio.run(run())
+
+    # O arquivo volta exatamente ao último estado confirmado.
+    assert path.read_bytes() == original
+
+
+def test_refused_write_does_not_prevent_the_recovery(path):
+    original = path.read_bytes()
+    interrupt_write(path)
+
+    async def run() -> None:
+        async with SQLiteConnection(str(path), read_only=True) as connection:
+            await refuse(connection, INSERT)
+            assert await connection.execute_fetchall(COUNT) == [(1,)]
+
+    asyncio.run(run())
+
+    assert path.read_bytes() == original
+
+
+def test_read_only_connection_recovers_confirmed_data_from_the_wal(path):
+    interrupt_write(path, "PRAGMA journal_mode = WAL", INSERT)
+    assert Path(f"{path}-wal").stat().st_size > 0
+
+    async def run() -> None:
+        async with SQLiteConnection(str(path), read_only=True) as connection:
+            rows = await connection.execute_fetchall("SELECT value FROM items")
+            assert rows == [("valor",), ("novo",)]
+            await refuse(connection, INSERT)
+
+    asyncio.run(run())
+
+    assert count(path) == 2
 
 
 # Ciclo de vida

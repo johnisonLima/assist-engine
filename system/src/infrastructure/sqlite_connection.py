@@ -6,6 +6,7 @@ erros pertencem a cada adapter.
 
 import asyncio
 import sqlite3
+from collections.abc import Callable
 from pathlib import Path
 from types import TracebackType
 
@@ -14,6 +15,18 @@ import aiosqlite
 
 # Espera máxima por um bloqueio mantido por outra conexão.
 _BUSY_TIMEOUT_SECONDS = 5.0
+
+# Tudo o que uma conexão somente leitura pode executar. A lista é de permissões:
+# qualquer outra ação, inclusive as de versões futuras do SQLite, é recusada.
+_READ_ONLY_ACTIONS = frozenset(
+    {
+        sqlite3.SQLITE_SELECT,
+        sqlite3.SQLITE_READ,
+        sqlite3.SQLITE_FUNCTION,
+        sqlite3.SQLITE_RECURSIVE,
+        sqlite3.SQLITE_TRANSACTION,
+    }
+)
 
 
 class SQLParameters(tuple[object, ...]):
@@ -35,8 +48,23 @@ class SQLiteConnection(aiosqlite.Connection):
     usar um event loop já encerrado.
 
     Com `read_only=False`, o arquivo é criado se não existir. Com `read_only=True`,
-    o banco precisa existir, e a conexão não cria o arquivo nem altera o conteúdo
-    ou o esquema.
+    o banco precisa existir, e nenhum comando SQL altera o conteúdo, o esquema ou a
+    configuração do banco, nem cria outros arquivos:
+
+    - o authorizer só aceita consultas e transações de leitura. Todo PRAGMA é
+      recusado, inclusive os de consulta e o que desligaria `query_only`;
+    - `query_only` permanece como segunda barreira e impede reservar o banco para
+      gravação.
+
+    A recuperação de uma gravação interrompida continua possível: o próprio SQLite
+    a executa na primeira leitura, sem passar por essas barreiras. Por isso, o
+    arquivo ainda pode mudar por recuperação ou por checkpoint do WAL, sem mudar os
+    dados confirmados.
+
+    Limites: a proteção vale para os comandos SQL executados por esta classe. Não é
+    uma barreira contra código que acesse a conexão `sqlite3` interna ou carregue
+    extensões nativas. Tabelas virtuais que dependem de PRAGMA, como as do FTS5,
+    não podem ser consultadas neste modo.
 
     Os erros são os do `sqlite3`: convertê-los cabe a quem usa a conexão.
     """
@@ -63,9 +91,22 @@ class SQLiteConnection(aiosqlite.Connection):
         )
 
         if self._read_only:
+            # Nesta ordem: o authorizer também recusaria este PRAGMA.
             self._opened.execute("PRAGMA query_only = ON")
+            self._opened.set_authorizer(_authorize_read_only)
 
         return self._opened
+
+    async def set_authorizer(
+        self, authorizer_callback: Callable[..., int] | None
+    ) -> None:
+        # Só há um authorizer por conexão: outro removeria a proteção.
+        if self._read_only:
+            raise sqlite3.ProgrammingError(
+                "The authorizer of a read-only connection cannot be replaced."
+            )
+
+        await super().set_authorizer(authorizer_callback)
 
     def _close_opened(self) -> None:
         if self._opened is not None:
@@ -112,6 +153,11 @@ class SQLiteConnection(aiosqlite.Connection):
 
         if cancellation is not None:
             raise cancellation
+
+
+def _authorize_read_only(action: int, *_: str | None) -> int:
+    """Consultado pelo SQLite ao preparar cada comando, antes de executá-lo."""
+    return sqlite3.SQLITE_OK if action in _READ_ONLY_ACTIONS else sqlite3.SQLITE_DENY
 
 
 def _existing_database_uri(database_path: str) -> str:
