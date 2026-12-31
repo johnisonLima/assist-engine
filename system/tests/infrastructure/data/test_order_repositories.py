@@ -2,6 +2,7 @@
 
 import asyncio
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing
 
 import pytest
@@ -24,23 +25,42 @@ ORDERS = (
 )
 
 
+Records = list[tuple[object, object]]
+Provide = Callable[[Records], IOrderRepository]
+
+
 @pytest.fixture(params=["in_memory", "sqlite"])
-def repository(request, tmp_path) -> IOrderRepository:
+def provide(request, tmp_path) -> Provide:
+    """Constrói cada Provider a partir dos mesmos registros."""
     if request.param == "in_memory":
-        return InMemoryOrderRepository(ORDERS)
-
-    path = tmp_path / "orders.db"
-    with closing(sqlite3.connect(path)) as connection, connection:
-        connection.execute(
-            "CREATE TABLE orders "
-            "(order_id TEXT NOT NULL PRIMARY KEY, status TEXT NOT NULL)"
-        )
-        connection.executemany(
-            "INSERT INTO orders VALUES (?, ?)",
-            [(order.order_id, order.status) for order in ORDERS],
+        return lambda records: InMemoryOrderRepository(
+            Order(order_id=order_id, status=status) for order_id, status in records
         )
 
-    return SQLiteOrderRepository(path)
+    def provide_sqlite(records: Records) -> IOrderRepository:
+        path = tmp_path / "orders.db"
+        with closing(sqlite3.connect(path)) as connection, connection:
+            # Sem restrições, para aceitar também os registros inválidos.
+            connection.execute("CREATE TABLE orders (order_id TEXT, status TEXT)")
+            for record in records:
+                # O sqlite3 recusa surrogates; os bytes equivalentes são gravados.
+                connection.execute(
+                    "INSERT INTO orders VALUES (CAST(? AS TEXT), CAST(? AS TEXT))",
+                    [
+                        value.encode("utf-8", "surrogatepass")
+                        if isinstance(value, str)
+                        else value
+                        for value in record
+                    ],
+                )
+        return SQLiteOrderRepository(path)
+
+    return provide_sqlite
+
+
+@pytest.fixture
+def repository(provide) -> IOrderRepository:
+    return provide([(order.order_id, order.status) for order in ORDERS])
 
 
 def find(repository: IOrderRepository, order_id: object) -> Order | None:
@@ -91,6 +111,99 @@ def test_identifier_without_utf8_representation_is_a_failure(repository):
     assert error.value.__cause__ is None
     assert error.value.__context__ is None
     assert "sigiloso" not in str(error.value)
+
+
+def assert_failure_exposes_nothing(error: BaseException) -> None:
+    current: BaseException | None = error
+    while current is not None:
+        assert "sigiloso" not in str(current)
+        current = current.__cause__ or current.__context__
+
+
+@pytest.mark.parametrize(
+    "records",
+    [
+        [("A-10", "sigiloso\ud800")],
+        [("A-10", "\udfffsigiloso")],
+        # Par de surrogates separados: não é o caractere que representariam juntos.
+        [("A-10", "sigiloso\ud83d\ude00")],
+        [("A-10", "sigiloso"), ("A-10", "sigiloso")],
+        [("A-10", "sigiloso"), ("A-10", "outro-sigiloso")],
+    ],
+    ids=["surrogate_alto", "surrogate_baixo", "par", "copia", "conflito"],
+)
+def test_order_that_cannot_be_provided_is_the_same_failure(provide, records):
+    # A construção fica fora: a recusa ocorre na consulta, nos dois Providers.
+    repository = provide(records)
+
+    with pytest.raises(OrderRepositoryError) as error:
+        find(repository, "A-10")
+
+    assert type(error.value) is OrderRepositoryError
+    assert_failure_exposes_nothing(error.value)
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        [("B", "sigiloso\ud800")],
+        [("B", "sigiloso"), ("B", "sigiloso")],
+        [("B", "sigiloso"), ("B", "outro\ud800")],
+    ],
+    ids=["utf8", "repetido", "repetido_e_utf8"],
+)
+@pytest.mark.parametrize("position", ["antes", "depois"])
+def test_invalid_order_does_not_affect_the_others(provide, invalid, position):
+    valid = [("A", "enviado")]
+    repository = provide(invalid + valid if position == "antes" else valid + invalid)
+    order = Order(order_id="A", status="enviado")
+
+    assert find(repository, "A") == order
+    assert find(repository, "ausente") is None
+
+    with pytest.raises(OrderRepositoryError) as error:
+        find(repository, "B")
+    assert_failure_exposes_nothing(error.value)
+
+    # A falha não altera as consultas seguintes.
+    assert find(repository, "A") == order
+
+
+def test_repeated_and_invalid_order_is_the_same_failure(provide):
+    repository = provide([("A", "x\ud800"), ("A", "x\ud800")])
+
+    # A repetição é verificada antes do conteúdo.
+    with pytest.raises(OrderRepositoryError, match="not unique"):
+        find(repository, "A")
+
+
+@pytest.mark.parametrize("status", ["", "   ", "\n\t", None])
+def test_order_refused_by_the_model_is_never_provided(provide, status):
+    # No InMemory, o próprio `Order` não pode ser construído. No SQLite, a mesma
+    # recusa do modelo é a causa da falha do acesso.
+    with pytest.raises((OrderRepositoryError, TypeError, ValueError)) as error:
+        find(provide([("A-10", status)]), "A-10")
+
+    refusal = error.value.__cause__ or error.value
+    assert type(refusal) is (TypeError if status is None else ValueError)
+    assert str(refusal).startswith("Order status")
+
+
+@pytest.mark.parametrize(
+    "status", ["ação", "e\u0301", "☃", "\U0001f600", "\ufffd", "\uffff", "a\0b"]
+)
+def test_valid_unicode_status_is_preserved(provide, status):
+    found = find(provide([("A-10", status)]), "A-10")
+
+    assert found == Order(order_id="A-10", status=status)
+
+
+def test_identifiers_that_differ_only_by_case_are_different_orders(provide):
+    repository = provide([("abc", "enviado"), ("ABC", "pago")])
+
+    assert find(repository, "abc") == Order(order_id="abc", status="enviado")
+    assert find(repository, "ABC") == Order(order_id="ABC", status="pago")
+    assert find(repository, "Abc") is None
 
 
 def test_repeated_and_concurrent_lookups_are_independent(repository):

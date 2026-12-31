@@ -192,14 +192,26 @@ def test_query_uses_the_primary_key_index(path):
     assert "SCAN" not in details
 
 
-def test_comparison_is_exact_whatever_the_column_collation(tmp_path):
+@pytest.mark.parametrize("constraint", ["", "PRIMARY KEY"], ids=["sem_chave", "chave"])
+@pytest.mark.parametrize("collation, other", [("NOCASE", "ABC"), ("RTRIM", "abc ")])
+def test_comparison_is_exact_whatever_the_column_collation(
+    tmp_path, collation, other, constraint
+):
     path = create(
         tmp_path / "orders.db",
         ("abc", "enviado"),
-        schema="CREATE TABLE orders (order_id TEXT COLLATE NOCASE, status TEXT)",
+        schema=(
+            f"CREATE TABLE orders (order_id TEXT COLLATE {collation} {constraint}, "
+            "status TEXT)"
+        ),
     )
+    with closing(sqlite3.connect(path)) as connection:
+        # A própria coluna consideraria os dois iguais.
+        assert connection.execute(
+            "SELECT COUNT(*) FROM orders WHERE order_id = ?", (other,)
+        ).fetchone() == (1,)
 
-    assert find(path, "ABC") is None
+    assert find(path, other) is None
     assert find(path, "abc") == Order(order_id="abc", status="enviado")
 
 

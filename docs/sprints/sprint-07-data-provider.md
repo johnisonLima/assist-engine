@@ -23,7 +23,7 @@ A Parte 3 criou `Order`, `IOrderRepository` e `OrderRepositoryError`, sem implem
 
 A Parte 4 extraiu do `SQLiteMemoryProvider` a conexão compartilhada `SQLiteConnection` e acrescentou o modo `read_only=True`, usado pelos Providers de dados.
 
-A Parte 5 implementou a porta em `infrastructure/data/`, com `SQLiteOrderRepository` e `InMemoryOrderRepository`, verificados pela mesma suíte de contrato. Nenhum componente os consome ainda; a Tool e a composição pertencem à Parte 6.
+A Parte 5 implementou a porta em `infrastructure/data/`, com `SQLiteOrderRepository` e `InMemoryOrderRepository`, verificados pela mesma suíte de contrato, inclusive com dados inválidos. Ambos validam o registro durante `find_by_id`, e um registro inválido ou repetido não afeta a consulta aos demais. Nenhum componente os consome ainda; a Tool e a composição pertencem à Parte 6.
 
 ## Testes
 
@@ -32,13 +32,14 @@ A Parte 5 implementou a porta em `infrastructure/data/`, com `SQLiteOrderReposit
 | Antes da Sprint | 1249 | 0 | 1 |
 | Parte 3 | 1276 | 0 | 1 |
 | Parte 4 | 1392 | 0 | 1 |
-| Parte 5 | 1492 | 0 | 1 |
+| Parte 5, primeira versão | 1492 | 0 | 1 |
+| Parte 5, após os ajustes de equivalência | 1553 | 0 | 1 |
 
 Os resultados são iguais em Python 3.10.12 e em 3.12.3. O teste ignorado é a chamada real à OpenAI ([S5-03](sprint-05-memory-provider.md#s5-03)).
 
 ## Limitações e riscos
 
-S7-06 se refere ao Provider InMemory de pedidos; as demais, à `SQLiteConnection`.
+Todas se referem à `SQLiteConnection`.
 
 | ID | Limitação | Classificação | Consequência ou ação |
 |---|---|---|---|
@@ -49,4 +50,9 @@ S7-06 se refere ao Provider InMemory de pedidos; as demais, à `SQLiteConnection
 | S7-03 | Uma extensão nativa carregada fora da API da conexão não é barrada. | Limitação conhecida | Exige acesso ao objeto interno (S7-02). |
 | S7-04 | O `backup` iniciado por uma conexão que não seja `SQLiteConnection`, ou que receba o objeto interno como destino, pode sobrescrever o banco protegido. | Limitação conhecida | Reproduzida na auditoria com `cursor.connection`. Nenhum código do projeto usa `backup`. |
 | S7-05 | No modo protegido, todo PRAGMA é recusado, inclusive os de consulta. `iterdump` e tabelas virtuais que usam PRAGMA, como as do FTS5, não funcionam. | Restrição intencional de segurança | Se um consumidor precisar de um PRAGMA de consulta, avaliar sua inclusão na lista de permissões. |
-| S7-06 | `InMemoryOrderRepository` aceita um pedido cujo status não tem representação em UTF-8, que o SQLite não poderia fornecer. | Limitação conhecida | Restrita a testes, que devem usar dados representáveis. |
+
+### Resolvidas
+
+| ID | Limitação | Resolução |
+|---|---|---|
+| S7-06 | `InMemoryOrderRepository` aceitava pedido com texto sem representação em UTF-8, que o SQLite não poderia fornecer. | Resolvida na Parte 5: os dois Providers aplicam a mesma validação, no mesmo momento, durante a consulta ([detalhes](../reports/sprint-7/part-5-implementation-report.md#5-correção-da-divergência-s7-06)). |

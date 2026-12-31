@@ -2,7 +2,7 @@ import sqlite3
 from collections.abc import Sequence
 from pathlib import Path
 
-from infrastructure.data.validation import is_utf8_encodable, validate_order_id
+from infrastructure.data.validation import validate_order_id, validate_stored_order
 from infrastructure.sqlite_connection import SQLiteConnection, SQLParameters
 from modules.orders.exceptions import OrderRepositoryError
 from modules.orders.order import Order
@@ -64,7 +64,7 @@ class SQLiteOrderRepository(IOrderRepository):
 
 
 def _decode(text: bytes) -> str:
-    """Preserva bytes inválidos, recusados depois por `_to_order`.
+    """Preserva bytes inválidos, recusados depois por `validate_stored_order`.
 
     O erro do `sqlite3` conteria o texto armazenado, que chegaria à causa da falha
     e aos logs do aiosqlite.
@@ -86,7 +86,6 @@ def _to_order(rows: Sequence[tuple[object, object]]) -> Order | None:
     except (TypeError, ValueError) as exc:
         raise OrderRepositoryError("Stored order is invalid.") from exc
 
-    if not is_utf8_encodable(order.status):
-        raise OrderRepositoryError("Stored order is invalid.")
+    validate_stored_order(order)
 
     return order

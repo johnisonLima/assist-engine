@@ -118,7 +118,8 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         │   │   ├── test_data_isolation.py
         │   │   ├── test_in_memory_order_repository.py
         │   │   ├── test_order_repositories.py
-        │   │   └── test_sqlite_order_repository.py
+        │   │   ├── test_sqlite_order_repository.py
+        │   │   └── test_validation.py
         │   ├── knowledge/
         │   │   ├── test_chunking.py
         │   │   ├── test_document_loader.py
@@ -227,7 +228,7 @@ Contém `OpenAIProvider`, o Adapter que implementa `IAIProvider` com o SDK assí
 
 ### `system/src/infrastructure/data/`
 
-Contém `SQLiteOrderRepository` e `InMemoryOrderRepository`, os Providers que implementam `IOrderRepository`, e a validação comum do identificador, conforme a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md). O Provider SQLite lê um banco preexistente em modo somente leitura e não cria estrutura; o esquema esperado está no [relatório da Parte 5 da Sprint 7](../reports/sprint-7/part-5-implementation-report.md#2-esquema-esperado). Nenhum componente os consome ainda.
+Contém `SQLiteOrderRepository` e `InMemoryOrderRepository`, os Providers que implementam `IOrderRepository`, e a validação comum do identificador e dos registros, aplicada durante `find_by_id`, conforme a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md). O Provider SQLite lê um banco preexistente em modo somente leitura e não cria estrutura; o esquema esperado está no [relatório da Parte 5 da Sprint 7](../reports/sprint-7/part-5-implementation-report.md#2-esquema-esperado). Nenhum componente os consome ainda.
 
 ### `system/src/infrastructure/knowledge/`
 
