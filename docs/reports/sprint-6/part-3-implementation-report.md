@@ -171,8 +171,11 @@ O teste ignorado é o opcional com chamada real à OpenAI, que não foi executad
 
 ### 12.5. Estado do Git
 
-Verificado em 2026-12-31, ao final da correção:
+Verificado em 2026-12-31, após a publicação da correção:
 
-- **Working tree:** `knowledge_index.py`, `test_knowledge_index.py`, este relatório e `project-status.md`, sem commit.
-- **Commits locais:** `feature/rag` está em `187297bc081fd940ec5174ffc11836b5eb233d2f`, que contém a implementação inicial. Nenhum commit foi criado nesta correção.
-- **Branch remota:** `origin/feature/rag`, consultada diretamente no GitHub, aponta para o mesmo commit. Nenhum push foi feito.
+- **Working tree no momento do push:** continha as quatro alterações descritas nesta seção: `knowledge_index.py`, `test_knowledge_index.py`, este relatório e `project-status.md`.
+- **Commit da correção:** `737244a7f17409a62ed5d9f2b8d03421181c2c19`, com a mensagem `feat: enforce canonical chunk_id validation in KnowledgeIndex and update related tests`.
+- **Branch remota:** `origin/feature/rag` aponta para `737244a7f17409a62ed5d9f2b8d03421181c2c19`, confirmado diretamente no GitHub. A correção foi publicada por push.
+- **Relação com a implementação inicial:** o commit `187297bc081fd940ec5174ffc11836b5eb233d2f` permanece como ancestral e contém a implementação inicial da Parte 3.
+
+A Parte 4 não foi iniciada.
