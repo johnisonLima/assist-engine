@@ -112,7 +112,7 @@ Falhas anteriores à existência de um `ToolResult` não são artificialmente co
 | Código | Produtor | Tipo | Retry |
 |---|---|---|---|
 | `invocation.tool_not_found` | ToolRunner | `ToolFailureResult` | Não |
-| `invocation.invalid_parameters` | ToolRunner ou ParameterAdapter | `ToolFailureResult` | Não |
+| `invocation.invalid_parameters` | ToolRunner, ParameterAdapter ou a própria Tool, antes de qualquer I/O | `ToolFailureResult` | Não |
 | `tool_flow.parameter_resolution_failed` | ToolFlowRunner | `ToolFailureResult` | Não |
 | `orders.lookup_failed` | `OrderLookupTool` | `ToolFailureResult` | Não |
 | `capability.intent_missing` | Tool Engine | `ControlledFailureResult` | Não aplicável |

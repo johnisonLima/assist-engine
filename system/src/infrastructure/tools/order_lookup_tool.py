@@ -1,6 +1,5 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import cast
 
 from core.tools.contracts import (
     ParameterSpec,
@@ -40,8 +39,16 @@ class OrderLookupTool:
     async def execute(
         self, parameters: Mapping[str, object]
     ) -> ToolResult[OrderLookupData]:
-        # O tipo já foi validado pelo ToolRunner, conforme `parameters_spec`.
-        order_id = cast(str, parameters["order_id"])
+        order_id = parameters.get("order_id")
+
+        # O ToolRunner valida somente o tipo, e a ToolInvocationPort não passa pelo
+        # `ParameterAdapter`: a Tool recusa o texto vazio nos dois caminhos.
+        if not isinstance(order_id, str) or not order_id.strip():
+            return ToolFailureResult(
+                code="invocation.invalid_parameters",
+                message="Order identifier must be non-empty text.",
+                retryable=False,
+            )
 
         try:
             order = await self._repository.find_by_id(order_id)

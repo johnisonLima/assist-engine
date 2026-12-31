@@ -150,6 +150,7 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         │   ├── test_knowledge_flow.py
         │   ├── test_memory_flow.py
         │   ├── test_order_lookup_flow.py
+        │   ├── test_order_lookup_invocation.py
         │   └── test_tool_flow.py
         └── core/
             ├── test_core_isolation.py

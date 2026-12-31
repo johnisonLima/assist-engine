@@ -67,7 +67,7 @@ Não há implementação em `system/src/` de Communication/Adapter Layer, Rule E
 
 Os testes automatizados estão em `system/tests/` e cobrem o `ContextBuilder`, a execução assíncrona e sequencial do Pipeline, propagação de contexto, interrupção, registro e encapsulamento de falhas, `Result`, `ResponseBuilder`, a imutabilidade do `Context`, `ConversationId`, `MemoryEntry`, o contrato `IMemoryProvider`, os providers InMemory e SQLite, o `MemoryRetrievalStep`, o `ConversationMemoryRecorder` e o fluxo integrado de recuperação e gravação, a conversa completa com o AI Engine e um AI Provider simulado, `Request`, os contratos do AI Provider, os contratos Knowledge, a ingestão documental e o chunking, o índice e o Retriever textual, o AI Engine, o Adapter OpenAI (SDK real sobre transporte HTTP simulado), a coordenação completa pelo Orchestrator, o Decision Engine, os contratos e componentes do subsistema de Tools, o Composition Root, o AI Engine com Knowledge, a composição e a conversa completa sobre documentos reais, o fluxo integrado do AI Engine com seletor de Executor simulado, o fluxo integrado de Tools com o Decision Engine real e a ausência de importações indevidas no Core, o contrato de pedidos e seu isolamento, a conexão SQLite compartilhada, os Providers de pedidos sob uma suíte comum, a Tool de consulta de pedido e o fluxo integrado dessa consulta com os dois Providers. Não há testes específicos para `Message` e `Response`.
 
-Em 2026-12-31, na Parte 6 da Sprint 7, a suíte completa foi executada em Linux com Python 3.10.12 e com Python 3.12.3, com o mesmo resultado: 1637 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI. Os resultados por grupo estão no [relatório da Parte 6](reports/sprint-7/part-6-implementation-report.md#7-validação).
+Em 2026-12-31, após a correção S7-07 da Parte 6 da Sprint 7, a suíte completa foi executada em Linux com Python 3.10.12 e com Python 3.12.3, com o mesmo resultado: 1668 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI. Os resultados por grupo estão no [relatório da Parte 6](reports/sprint-7/part-6-implementation-report.md#8-validação).
 
 Em 2026-12-31, após a correção de equivalência da Parte 5 da Sprint 7, a suíte completa foi executada em Linux com Python 3.10.12 e com Python 3.12.3, com o mesmo resultado: 1553 testes aprovados, nenhum reprovado e 1 ignorado — o teste opcional com chamada real à OpenAI. Os resultados por grupo estão no [relatório da Parte 5](reports/sprint-7/part-5-implementation-report.md#6-validação).
 
@@ -134,7 +134,7 @@ Esta seção lista somente o que está aberto. A prioridade alta indica o que pr
 
 ### Identificadas na Sprint 7
 
-Nenhuma exige correção imediata. As limitações da conexão SQLite, S7-01 a S7-05, e as da consulta de pedido, S7-07 a S7-10, estão classificadas no [registro da Sprint 7](sprints/sprint-07-data-provider.md#limitações-e-riscos). S5-06 e S5-13 continuam abertas e passam a valer para todo adapter que use a conexão compartilhada.
+Nenhuma exige correção imediata. As limitações da conexão SQLite, S7-01 a S7-05, e as da consulta de pedido, S7-08 a S7-10, estão classificadas no [registro da Sprint 7](sprints/sprint-07-data-provider.md#limitações-e-riscos). S5-06 e S5-13 continuam abertas e passam a valer para todo adapter que use a conexão compartilhada.
 
 ### Identificadas na Sprint 6
 

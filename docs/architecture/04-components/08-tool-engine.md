@@ -180,7 +180,7 @@ Depois de construir o ToolRegistry e os bindings, a Composition Root valida que 
 | `capability.intent_missing` | Tool Engine | `ControlledFailureResult` |
 | `capability.invalid_intent` | Tool Engine | `ControlledFailureResult` |
 | `capability.binding_not_found` | Tool Engine | `ControlledFailureResult` |
-| `invocation.invalid_parameters` | ParameterAdapter ou ToolRunner | `ToolFailureResult`, não retryable |
+| `invocation.invalid_parameters` | ParameterAdapter, ToolRunner ou a própria Tool, antes de qualquer I/O | `ToolFailureResult`, não retryable |
 | `invocation.tool_not_found` | ToolRunner | `ToolFailureResult`, não retryable |
 | `tool_flow.parameter_resolution_failed` | ToolFlowRunner | `ToolFailureResult`, não retryable |
 | `decision.ambiguous_intent` | AmbiguousIntentExecutor | `ControlledFailureResult` |

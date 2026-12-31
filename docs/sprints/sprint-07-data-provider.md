@@ -36,13 +36,14 @@ A Parte 6 criou `OrderLookupTool`, seus adapters e `compose_order_lookup`. A con
 | Parte 4 | 1392 | 0 | 1 |
 | Parte 5, primeira versão | 1492 | 0 | 1 |
 | Parte 5, após os ajustes de equivalência | 1553 | 0 | 1 |
-| Parte 6 | 1637 | 0 | 1 |
+| Parte 6, primeira versão | 1637 | 0 | 1 |
+| Parte 6, após a correção S7-07 | 1668 | 0 | 1 |
 
 Os resultados são iguais em Python 3.10.12 e em 3.12.3. O teste ignorado é a chamada real à OpenAI ([S5-03](sprint-05-memory-provider.md#s5-03)).
 
 ## Limitações e riscos
 
-S5-06, S5-13 e S7-01 a S7-05 se referem à `SQLiteConnection`; S7-07 a S7-10, à consulta de pedido.
+S5-06, S5-13 e S7-01 a S7-05 se referem à `SQLiteConnection`; S7-08 a S7-10, à consulta de pedido.
 
 | ID | Limitação | Classificação | Consequência ou ação |
 |---|---|---|---|
@@ -53,7 +54,6 @@ S5-06, S5-13 e S7-01 a S7-05 se referem à `SQLiteConnection`; S7-07 a S7-10, à
 | S7-03 | Uma extensão nativa carregada fora da API da conexão não é barrada. | Limitação conhecida | Exige acesso ao objeto interno (S7-02). |
 | S7-04 | O `backup` iniciado por uma conexão que não seja `SQLiteConnection`, ou que receba o objeto interno como destino, pode sobrescrever o banco protegido. | Limitação conhecida | Reproduzida na auditoria com `cursor.connection`. Nenhum código do projeto usa `backup`. |
 | S7-05 | No modo protegido, todo PRAGMA é recusado, inclusive os de consulta. `iterdump` e tabelas virtuais que usam PRAGMA, como as do FTS5, não funcionam. | Restrição intencional de segurança | Se um consumidor precisar de um PRAGMA de consulta, avaliar sua inclusão na lista de permissões. |
-| S7-07 | Pela `ToolInvocationPort`, um `order_id` vazio ou só com espaços levanta o `ValueError` do Repository, em vez de `invocation.invalid_parameters`. `ParameterSpec` declara somente nome, tipo e obrigatoriedade. | Limitação conhecida | No fluxo principal, o `ParameterAdapter` recusa o valor antes. A porta não tem consumidores; decidir antes do primeiro Business Module que a use. |
 | S7-08 | A causa de `orders.lookup_failed` não é registrada em log, e o código não aparece na resposta. | Limitação conhecida | O subsistema de Tools não registra falhas controladas. Avaliar junto com a observabilidade. |
 | S7-09 | A falha da consulta nunca é repetida, mesmo a transitória, porque `OrderRepositoryError` não distingue as causas. | Decisão de implementação | Permitir retry exigiria essa distinção no contrato da porta. |
 | S7-10 | Os dados da Tool são um objeto tipado, e não um `Mapping`; por isso, uma etapa seguinte de ToolFlow não pode lê-los por `FromStep`. | Limitação conhecida | Nenhum ToolFlow usa a Tool. |
@@ -63,3 +63,4 @@ S5-06, S5-13 e S7-01 a S7-05 se referem à `SQLiteConnection`; S7-07 a S7-10, à
 | ID | Limitação | Resolução |
 |---|---|---|
 | S7-06 | `InMemoryOrderRepository` aceitava pedido com texto sem representação em UTF-8, que o SQLite não poderia fornecer. | Resolvida na Parte 5: os dois Providers aplicam a mesma validação, no mesmo momento, durante a consulta ([detalhes](../reports/sprint-7/part-5-implementation-report.md#5-correção-da-divergência-s7-06)). |
+| S7-07 | Pela `ToolInvocationPort`, um `order_id` vazio ou só com espaços chegava ao Repository e levantava `ValueError`, em vez de retornar `invocation.invalid_parameters`, contrariando a ADR-013. Registrada como limitação na primeira versão da Parte 6, no commit `e3dd254`. | Resolvida na Parte 6, após revisão independente: `OrderLookupTool` recusa o identificador antes de consultar o Repository ([relatório da correção](../reports/sprint-7/part-6-s7-07-correction-report.md)). |

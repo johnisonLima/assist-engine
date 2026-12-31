@@ -29,8 +29,7 @@ class OrderLookupParameterAdapter:
         if not isinstance(payload, OrderLookupPayload):
             return _invalid_parameters("Payload must be an OrderLookupPayload.")
 
-        # O ToolRunner valida somente o tipo; a porta recusa o texto vazio com
-        # `ValueError`, que não seria uma falha controlada.
+        # A Tool repete esta validação: a ToolInvocationPort não passa por aqui.
         if not isinstance(payload.order_id, str) or not payload.order_id.strip():
             return _invalid_parameters("Order identifier must be non-empty text.")
 

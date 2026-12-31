@@ -20,6 +20,11 @@ from modules.orders.order_repository import IOrderRepository
 
 ORDER = Order(order_id="pedido-sigiloso", status="status-sigiloso")
 RETRY = RetryPolicy(enabled=True, max_attempts=3)
+INVALID_PARAMETERS = ToolFailureResult(
+    code="invocation.invalid_parameters",
+    message="Order identifier must be non-empty text.",
+    retryable=False,
+)
 
 
 class FakeRepository(IOrderRepository):
@@ -64,6 +69,28 @@ def test_identifier_reaches_the_repository_unchanged(order_id):
     execute(repository, order_id)
 
     assert repository.received == [order_id]
+
+
+@pytest.mark.parametrize("order_id", ["", "   ", "\n\t"], ids=repr)
+def test_blank_identifier_is_refused_before_the_repository(order_id):
+    repository = FakeRepository(ORDER)
+
+    assert execute(repository, order_id) == INVALID_PARAMETERS
+    assert repository.received == []
+
+
+@pytest.mark.parametrize(
+    "parameters",
+    [{}, {"order_id": None}, {"order_id": 7}, {"order_id": b"sigiloso"}],
+    ids=repr,
+)
+def test_tool_refuses_non_text_even_without_the_runner(parameters):
+    repository = FakeRepository(ORDER)
+
+    result = asyncio.run(OrderLookupTool(repository).execute(parameters))
+
+    assert result == INVALID_PARAMETERS
+    assert repository.received == []
 
 
 def test_known_failure_is_controlled_and_carries_no_details():
