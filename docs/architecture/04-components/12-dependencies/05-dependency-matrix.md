@@ -185,3 +185,8 @@ Uma relação não prevista nesta matriz não deve ser considerada permitida at�
 ## Relação Knowledge
 
 A dependência AIEngine → IKnowledgeRetriever é uma dependência por contrato, não uma dependência da infraestrutura concreta. A implementação de recuperação pertence a infrastructure/knowledge e é construída pelo Composition Root. Knowledge não é componente Executor, não depende de Memory e não altera o fluxo de seleção do Decision Engine.
+
+
+## Relação Knowledge
+
+AI Engine consome o contrato `IKnowledgeRetriever` quando Knowledge está habilitado. Trata-se de dependência por contrato, não de dependência da infraestrutura concreta. A implementação do Retriever e o índice pertencem a `infrastructure/knowledge/` e são construídos e injetados pelo Composition Root. O AI Engine não conhece filesystem, algoritmo de indexação ou mecanismo de busca. Knowledge não depende de Memory e não constitui Executor nem estratégia selecionável pelo Decision Engine.
