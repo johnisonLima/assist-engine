@@ -35,15 +35,15 @@ O modo e os limites chegam ao AIEngine em `KnowledgePolicy`, objeto imutável de
 | `max_content_length` | Orçamento de conteúdo das evidências, em caracteres (ADR-030) |
 | `max_sources_length` | Orçamento dos itens da seção de fontes, em caracteres (ADR-031) |
 
-A construção rejeita modo que não seja `KnowledgeMode` e limite que não seja inteiro positivo, inclusive bool. Nenhuma propriedade tem valor padrão.
+A construção valida todas as propriedades: `mode` deve ser instância de `KnowledgeMode`; `limit`, `max_content_length` e `max_sources_length` devem ser inteiros positivos, rejeitando `bool`. Tipo inválido (inclusive `bool`) gera `TypeError`; valor inteiro menor que 1 gera `ValueError`. Nenhuma propriedade tem valor padrão.
 
-Retriever e política são fornecidos juntos ou permanecem ambos ausentes; a construção do AIEngine rejeita a combinação incompleta. `limit` e `max_content_length` são repassados em `KnowledgeRetrievalRequest`.
+Retriever e política são fornecidos juntos ou permanecem ambos ausentes; a construção do AIEngine rejeita a combinação incompleta com `ValueError`. `limit` e `max_content_length` são repassados em `KnowledgeRetrievalRequest`. A validação de `limit` e `max_content_length` também permanece em `KnowledgeRetrievalRequest`, pois protege o contrato de invocação independentemente da validação prévia da política.
 
 ### Mensagem sem representação em UTF-8
 
 Com Knowledge habilitado, o AIEngine verifica a mensagem atual antes de criar a consulta. Se ela não puder ser codificada em UTF-8 estrito, retorna `ControlledFailureResult(code="ai_unsupported_content")`, sem chamar o Retriever nem o provider. O código e o conteúdo são os já usados para mensagem não textual (ADR-025).
 
-A verificação é explícita e não captura `ValueError`. Um `ValueError` levantado pelo Retriever é inesperado e propaga-se.
+A verificação é explícita e não captura `ValueError`. Uma evidência que não possa ser representada em UTF-8 estrito viola a fronteira do Retriever: o AIEngine levanta `ValueError`, sem dados externos na mensagem nem na causa, e o erro propaga-se. Um `ValueError` levantado pelo Retriever também é inesperado e propaga-se.
 
 Sem Knowledge, essa verificação não existe, e o comportamento atual é preservado.
 
@@ -103,3 +103,4 @@ A decisão é pragmática para o MVP. Knowledge é uma capacidade de recuperaç�
 - ADR-030 — Ingestão e ciclo de vida do índice Knowledge.
 - ADR-031 — Política de evidências e ausência de resultados.
 - ADR-032 — Segurança e rastreabilidade de evidências RAG.
+- ADR-033 — Estratégia de recuperação textual.
