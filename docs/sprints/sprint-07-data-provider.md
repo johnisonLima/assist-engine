@@ -1,7 +1,7 @@
 # Sprint 7 — Data Provider
 
 - **Fase:** 5 — Providers
-- **Estado:** Em andamento; Partes 1 a 4 concluídas; Parte 5 implementada, aguardando aprovação; Partes 6 e 7 não iniciadas
+- **Estado:** Em andamento; Partes 1 a 5 concluídas; Partes 6 e 7 não iniciadas
 - **Pergunta orientadora:** O domínio consegue acessar dados sem depender da tecnologia?
 - **Decisão:** [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md), que define escopo, papéis, localização e itens fora do escopo.
 
@@ -15,7 +15,7 @@ O objetivo e as missões estão no [planejamento](README.md#sprint-7--data-provi
 | 2 | Formalização das decisões | Concluída e aprovada | ADR-034; commit `7030005` |
 | 3 | Contrato: modelo, Repository e exceção da fronteira | Concluída e aprovada | `system/src/modules/orders/`; commit `d84074e` |
 | 4 | Extração da conexão SQLite, sem mudança de comportamento da memória | Concluída e aprovada | [Relatório da Parte 4](../reports/sprint-7/part-4-implementation-report.md) |
-| 5 | Providers SQLite e InMemory | Implementada, aguardando aprovação | [Relatório da Parte 5](../reports/sprint-7/part-5-implementation-report.md) |
+| 5 | Providers SQLite e InMemory | Concluída e aprovada | [Relatório da Parte 5](../reports/sprint-7/part-5-implementation-report.md) |
 | 6 | Tool concreta, composição e fluxo integrado | Não iniciada; depende de autorização | — |
 | 7 | Validação final e documentação | Não iniciada | — |
 

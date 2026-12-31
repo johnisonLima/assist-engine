@@ -14,7 +14,7 @@ O projeto está em estágio inicial de implementação. As Sprints 1 a 6 estão 
 | Situação | Sprints | Evidência |
 |---|---|---|
 | Concluídas | Sprint 1 — Core; Sprint 2 — Pipeline; Sprint 3 — AI Provider; Sprint 4 — Tool Engine; Sprint 5 — Memory Provider; Sprint 6 — RAG | Registros em [Sprint 1](sprints/sprint-01-core.md), [Sprint 2](sprints/sprint-02-pipeline.md), [Sprint 3](sprints/sprint-03-ai-provider.md), [Sprint 4](sprints/sprint-04-tool-engine.md), [Sprint 5](sprints/sprint-05-memory-provider.md) e [Sprint 6](sprints/sprint-06-rag.md). |
-| Em andamento | Sprint 7 — Data Provider | [ADR-034](adr/ADR-034-data-access-boundary-and-provider-architecture.md) e [registro da Sprint 7](sprints/sprint-07-data-provider.md); Partes 1 a 4 concluídas, Parte 5 implementada, aguardando aprovação, Partes 6 e 7 não iniciadas. |
+| Em andamento | Sprint 7 — Data Provider | [ADR-034](adr/ADR-034-data-access-boundary-and-provider-architecture.md) e [registro da Sprint 7](sprints/sprint-07-data-provider.md); Partes 1 a 5 concluídas, Partes 6 e 7 não iniciadas. |
 | Planejadas | Sprints 8 a 15 | [Planejamento geral](sprints/README.md); não há datas ou estimativas. |
 
 O estado planejado não indica implementação concluída. A Sprint 4 foi concluída e aprovada após a implementação das seis fases e a validação final; a Sprint 5, em 2026-12-29, após as seis etapas e a validação final; a Sprint 6, em 2026-12-31, após as quatro partes e o [checklist de encerramento](sprints/sprint-06-rag.md#checklist-de-encerramento). Entre as capacidades previstas e ainda não entregues estão a consulta de dados por Tool, adapters/API, CLI, Web, integrações de canais, observabilidade e plugins.

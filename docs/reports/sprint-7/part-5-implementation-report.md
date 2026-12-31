@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-31
 **Branch:** `feature/data-provider`
-**Estado:** Implementada, aguardando aprovação
+**Estado:** Concluída; aprovada pelo responsável pelo projeto em 2026-12-31
 **Decisão:** [ADR-034](../../adr/ADR-034-data-access-boundary-and-provider-architecture.md)
 
 ## 1. Escopo
