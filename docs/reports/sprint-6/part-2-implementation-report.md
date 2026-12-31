@@ -2,14 +2,16 @@
 
 **Escopo:** ingestão documental e chunking  
 **Data:** 2026-12-31  
-**Branch:** `feature/rag`, sobre o commit `14895bc`; alterações ainda sem commit  
-**Situação:** implementada; aguarda revisão arquitetural
+**Branch:** `feature/rag`; implementação no commit `84e08b5`, sobre `14895bc`  
+**Situação:** implementada e publicada; revisão técnica independente favorável; aguarda encerramento formal
 
 ## 1. Resumo
 
 `ingest_documents` lê os arquivos TXT e Markdown de uma pasta local, normaliza e divide os textos e retorna uma tupla de `KnowledgeEvidence`. Qualquer documento inválido aborta a operação inteira.
 
 As onze decisões aprovadas foram registradas na [ADR-030](../../adr/ADR-030-knowledge-index-lifecycle.md) antes do código. Nenhum componente consome ainda a ingestão: índice, busca, Retriever e composição pertencem à Parte 3.
+
+A implementação foi publicada na branch `feature/rag`, no commit `84e08b5`, que contém as alterações da Parte 2. A revisão técnica independente foi favorável, mas a Parte 2 continua aguardando encerramento formal.
 
 ## 2. Arquivos
 
@@ -60,9 +62,9 @@ PYTHONPATH=src python -m pytest -q -p no:cacheprovider
 | Execução | Python 3.10.12 | Python 3.12.3 |
 |---|---|---|
 | Suíte completa | 974 aprovados, 0 reprovados, 1 ignorado | 974 aprovados, 0 reprovados, 1 ignorado |
-| `tests/infrastructure/knowledge` | 100 aprovados | 100 aprovados |
+| Testes novos de Knowledge (`tests/infrastructure/knowledge`) | 100 aprovados | 100 aprovados |
 
-O teste ignorado é o opcional com chamada real à OpenAI. Os 100 testes são novos; nenhum teste existente foi alterado ou removido.
+Há um teste ignorado na suíte completa, nas duas versões: o opcional que realiza chamada real à OpenAI. Ele não foi executado. Os 100 testes são novos; nenhum teste existente foi alterado ou removido.
 
 - **Chunking:** todos os textos de 1 a 8 caracteres formados por letra, espaço e quebra de linha, com todas as configurações válidas até dois caracteres além do texto; 300 textos pseudoaleatórios com semente fixa; e textos de caracteres únicos. Verificam cobertura, ausência de lacunas, limites e término.
 - **Trocas concorrentes:** arquivo e pasta trocados por link, e arquivo trocado por FIFO, entre a inspeção e a abertura. A troca é provocada de forma determinística.
@@ -112,4 +114,13 @@ Detalhes não previstos na proposta:
 - Não foram implementados índice, busca nem Retriever.
 - Core, AI Engine, Orchestrator, Decision Engine, Pipeline, Memory e Composition Root não foram alterados.
 - Nenhuma dependência foi adicionada.
-- Não houve commit, push, Pull Request nem mudança de branch. A Parte 3 não foi iniciada.
+- A Parte 3 não foi iniciada.
+
+### Estado do Git
+
+Verificado em 2026-12-31, antes da correção documental que registrou esta subseção:
+
+- Houve commit e push para `feature/rag`, feitos pelo responsável pelo repositório depois da entrega original.
+- O commit é `84e08b5199eb336ba75639be651374caf2b35c1f`, com a mensagem "feat: Implement document ingestion and chunking functionality".
+- A comparação remota confirmou que a branch está um commit à frente de `14895bc`.
+- Este registro não atesta o estado do working tree local.
