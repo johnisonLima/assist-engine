@@ -14,7 +14,7 @@
 | Tipo          | Executor                  |
 | Estado        | Estável                   |
 | Introduzido   | Architecture v1.0         |
-| Depende de    | `IAIProvider`             |
+| Depende de    | `IAIProvider`, `IKnowledgeRetriever` (opcional) |
 | Utilizado por | Orchestrator              |
 
 ---
@@ -59,6 +59,8 @@ Quando selecionado, o AI Engine constrói `AIProviderRequest`, aguarda a chamada
 
 Compete exclusivamente ao AI Engine:
 
+* validar conteúdo textual antes de iniciar recuperação;
+* consultar `IKnowledgeRetriever` quando habilitado e coordenar retrieval e generation sequencialmente;
 * construir `AIProviderRequest` a partir do histórico conversacional disponível em `Context.memory_entries`, seguido de `Request.message`, e utilizar assincronamente o contrato `IAIProvider`;
 * interpretar `AIProviderResponse` normalizada e convertê-la em uma variante de `Result`;
 * converter as exceções conhecidas do provider em `ControlledFailureResult` conforme códigos estáveis;
@@ -95,13 +97,13 @@ O AI Engine recebe do Orchestrator:
 * `Request`;
 * `Context` preparado pelo Pipeline, que pode conter `memory_entries` recuperadas pelo MemoryRetrievalStep.
 
-O AI Engine projeta as entradas de `Context.memory_entries` como mensagens anteriores, preservando papéis, textos e ordem cronológica, e acrescenta `Request.message` por último, como mensagem do usuário. `MemoryEntry.sequence` não é usado na projeção. Nenhum outro campo de Context é incorporado.
+O AI Engine projeta as entradas de `Context.memory_entries` como mensagens anteriores, preservando papéis, textos e ordem cronológica. Quando Knowledge está desabilitado, acrescenta `Request.message` por último, como mensagem do usuário, preservando exatamente a projeção anterior. Quando habilitado, valida primeiro o conteúdo textual, consulta o Retriever com a mensagem atual e prepara instruções SYSTEM confiáveis e evidências USER não confiáveis, mantendo a pergunta original separada. `MemoryEntry.sequence` não é usado na projeção. Nenhum outro campo de Context é incorporado.
 
 O AI Engine não consulta o Memory Provider: a recuperação ocorre no Pipeline, antes da seleção do Executor, e chega como dado do `Context`. Assim, o AI Engine não conhece o armazenamento nem o limite de histórico, e uma falha de recuperação não impede a geração. Sem identidade de conversa, sem turnos anteriores ou após uma falha de recuperação, `memory_entries` está vazio e somente a mensagem atual é enviada.
 
 O AI Engine envia todo o histórico recebido, sem verificar se ele cabe na capacidade do modelo. O gerenciamento dessa janela depende de decisão arquitetural futura, registrada como [S5-01](../../sprints/sprint-05-memory-provider.md#s5-01).
 
-A mensagem atual não é duplicada porque o turno é persistido somente depois da construção da Response. Não cria mensagem `system`. A estrutura do request ao provider está definida em [AI Provider Contracts](../11-ai-provider-contracts.md).
+A mensagem atual não é duplicada porque o turno é persistido somente depois da construção da Response. Quando Knowledge está desabilitado, não cria mensagem SYSTEM nem fontes. Quando habilitado, aplica as regras de SYSTEM e de evidências definidas em [AI Provider Contracts](../11-ai-provider-contracts.md) e nas ADRs 029, 031 e 032. A política de ausência de evidências está na ADR-031.
 
 ---
 
@@ -119,7 +121,7 @@ O restante da arquitetura permanece completamente independente do formato utiliz
 
 # 7. AI Providers
 
-O AI Engine depende exclusivamente do contrato `IAIProvider` para acessar a capacidade de IA.
+O AI Engine depende do contrato `IAIProvider` para geração e, quando Knowledge está habilitado, de `IKnowledgeRetriever` para recuperação documental. Não conhece implementações concretas.
 
 ```mermaid
 flowchart LR
@@ -286,3 +288,11 @@ O AI Engine representa a capacidade arquitetural de processamento de linguagem n
 Ao abstrair completamente os provedores de Inteligência Artificial, preserva a independência tecnológica do Core e garante que novos modelos possam ser incorporados sem alterações na arquitetura.
 
 Essa abordagem reforça um dos princípios fundamentais do projeto: a Inteligência Artificial é uma capacidade especializada do sistema, e não o seu elemento central. O Assist Engine permanece responsável pela coordenação, pelas decisões arquiteturais e pela lógica da aplicação, utilizando IA apenas quando essa for a estratégia mais adequada para atender uma requisição.
+
+
+## Referências Knowledge
+
+- [ADR-028 — Contrato e Fronteira da Capacidade Knowledge](../../adr/ADR-028-knowledge-retrieval-contracts.md)
+- [ADR-029 — Integração de Knowledge no AIEngine](../../adr/ADR-029-knowledge-integration-in-ai-engine.md)
+- [ADR-031 — Política de Evidências e Ausência de Resultados](../../adr/ADR-031-rag-evidence-policy.md)
+- [ADR-032 — Segurança e Rastreabilidade de Evidências RAG](../../adr/ADR-032-rag-security-and-traceability.md)
