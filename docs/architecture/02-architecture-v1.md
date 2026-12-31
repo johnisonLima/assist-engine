@@ -75,7 +75,7 @@ A arquitetura foi projetada para responder às seguintes necessidades:
 * Facilitar a criação de novos módulos de negócio.
 * Permitir integração com bancos de dados, APIs e sistemas externos.
 * Suportar memória conversacional.
-* Manter a possibilidade futura de integrar mecanismos de Retrieval-Augmented Generation (RAG), cuja integração e responsabilidades serão definidas quando essa capacidade entrar no escopo de implementação.
+* Suportar recuperação de conhecimento externo por RAG, separada da memória conversacional e integrada ao AIEngine por contratos do Core, conforme ADRs 028–032.
 * Permitir testes isolados de cada componente.
 * Favorecer manutenção e evolução contínua.
 
