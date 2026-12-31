@@ -84,7 +84,7 @@ Falha operacional conhecida de recuperação gera `ControlledFailureResult(code=
 
 ### Seção de fontes
 
-A seção determinística **“Fontes consultadas (trechos recuperados):”** é adicionada somente quando há evidências e o resultado da geração é funcional. Fontes são deduplicadas por document_id, limitadas em tamanho e não afirmam que os documentos confirmam a resposta. Nunca anexar fontes a ControlledFailureResult.
+A seção determinística **“Fontes consultadas (trechos recuperados):”** é adicionada somente quando há evidências e a geração produz `SuccessResult`. Fontes são deduplicadas por document_id, limitadas em tamanho e não afirmam que os documentos confirmam a resposta. Nunca anexar fontes a ControlledFailureResult.
 
 ```text
 Fontes consultadas (trechos recuperados):
@@ -96,7 +96,7 @@ Regras:
 - um item por `document_id`, na ordem em que o documento aparece pela primeira vez nas evidências, que é a de relevância;
 - título e origem são neutralizados conforme a ADR-032;
 - o orçamento `max_sources_length` é medido com `len()` e aplica-se somente aos itens; o cabeçalho e a linha de omissão não entram na conta;
-- cada item é contabilizado integralmente como a linha renderizada `- título (origem)`, incluindo o prefixo `- ` e os espaços e parênteses separadores, mas sem incluir o caractere de quebra de linha;
+- cada item é contabilizado integralmente como a linha renderizada `- título (origem)`, incluindo o prefixo `- ` e os espaços e parênteses separadores, mas sem incluir o caractere de quebra de linha `\n`; `\n` é o separador entre linhas da seção;
 - só são incluídos itens inteiros; nomes não são truncados;
 - quando um item não cabe no orçamento restante, os seguintes continuam sendo examinados;
 - a linha `- Outros documentos não listados: N` aparece somente quando há documentos omitidos, e N é sua quantidade;
