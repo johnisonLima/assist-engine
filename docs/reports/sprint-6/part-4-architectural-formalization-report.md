@@ -108,13 +108,15 @@ A revisão também identificou alinhamentos documentais menores, agora registrad
 
 ## 9. Estado do Git
 
-### 9.1. Antes e ao final da formalização original
+### 9.1. Estado da cópia de trabalho antes da publicação da formalização
 
-Registro feito em 2026-12-31 e restaurado da primeira versão deste relatório:
+Registro feito em 2026-12-31 e restaurado da primeira versão deste relatório. Ele descreve o estado local durante a etapa de redação, antes da publicação da formalização:
 
-- **Working tree:** somente os documentos das seções 4 e 5, exceto a consolidação, e este relatório, sem commit.
-- **Commits locais:** `feature/rag` estava em `193f97850b8f1b4f81041d683646b68030fb4532`. Nenhum commit foi criado naquela etapa.
+- **Working tree:** somente os documentos das seções 4 e 5, exceto a consolidação, e este relatório, ainda sem commit.
+- **HEAD local:** `feature/rag` estava em `193f97850b8f1b4f81041d683646b68030fb4532`. Nenhum commit foi criado pelo agente durante aquela etapa de redação.
 - **Branch remota:** `origin/feature/rag`, consultada diretamente no GitHub, apontava para o mesmo commit.
+
+Posteriormente, a formalização original foi publicada no commit `bba5ec5027d2a4beac6e24029fe907f4c314e7a0`, cujo pai é `193f97850b8f1b4f81041d683646b68030fb4532`. Portanto, a ausência de commit descrita acima se refere ao estado local da etapa de redação; o commit `bba5ec5` registra a publicação posterior das alterações, não contradiz aquele registro.
 
 ### 9.2. Commits da Parte 4
 
@@ -143,7 +145,12 @@ As correções descritas na seção 8 são alterações exclusivamente documenta
 ### 9.4. Revisão final e ajustes da seção 10
 
 - **Estado revisado:** commit `1484b802c9510ad71b7eeb8713608842bab50367`, na branch local e na remota, com working tree limpo antes dos ajustes.
-- **Working tree após os ajustes:** os sete arquivos da seção 10, sem commit. Nenhum push foi feito.
+- **Estado logo após a aplicação dos ajustes pelo agente:** os sete arquivos da seção 10 estavam modificados localmente, sem commit. Naquele momento, nenhum push havia sido feito. Esse registro é histórico e não descreve o estado posterior à publicação feita pelo responsável pelo repositório.
+
+### 9.5. Esclarecimento da cronologia da formalização original
+
+A conferência do commit `bba5ec5` confirma que ele foi criado posteriormente sobre `193f978` e publicou a formalização original. O registro da seção 9.1 descreve a cópia de trabalho antes dessa publicação; a tabela da seção 9.2 registra os commits efetivamente presentes no histórico da branch. As duas seções, portanto, documentam momentos distintos.
+
 
 ## 10. Revisão final e ajustes
 
