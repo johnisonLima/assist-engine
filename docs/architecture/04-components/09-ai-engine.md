@@ -75,7 +75,7 @@ Compete exclusivamente ao AI Engine:
 * deixar propagar exceções inesperadas, sem captura genérica;
 * devolver `Result` ao Orchestrator.
 
-Com a integração de Knowledge, ainda pendente, também competirá ao AI Engine consultar `IKnowledgeRetriever`, quando habilitado, e coordenar recuperação e geração sequencialmente.
+Com a integração de Knowledge, ainda pendente, também competirá ao AI Engine consultar `IKnowledgeRetriever`, aplicar a `KnowledgePolicy` (que contém `KnowledgeMode` e os limites configurados) quando habilitado, e coordenar recuperação e geração sequencialmente.
 
 O Adapter que implementa `IAIProvider` encapsula as diferenças entre modelos, fornecedores, SDKs e APIs. A seleção e a injeção dessa implementação pertencem ao Composition Root.
 
@@ -135,7 +135,7 @@ O restante da arquitetura permanece completamente independente do formato utiliz
 
 # 7. AI Providers
 
-O AI Engine depende do contrato `IAIProvider` para geração. A arquitetura aprovada acrescenta a dependência opcional de `IKnowledgeRetriever` para recuperação documental. O AI Engine não conhece implementações concretas.
+O AI Engine depende do contrato `IAIProvider` para geração. A arquitetura aprovada acrescenta as dependências opcionais `IKnowledgeRetriever` e `KnowledgePolicy`, fornecidas juntas, para recuperação documental e aplicação de `KnowledgeMode` e dos limites. O AI Engine não conhece implementações concretas.
 
 ```mermaid
 flowchart LR
@@ -245,7 +245,7 @@ Após devolver o resultado ao Orchestrator, sua participação é encerrada. A e
 
 O AI Engine deve obedecer às seguintes regras:
 
-* depender somente de contratos do Core: `IAIProvider` para geração e, conforme a ADR-029, `IKnowledgeRetriever` como dependência opcional para recuperação;
+* depender somente de contratos do Core: `IAIProvider` para geração e, conforme a ADR-029, `IKnowledgeRetriever` e `KnowledgePolicy` como dependências opcionais fornecidas juntas para recuperação;
 * nunca conhecer implementações concretas do Core;
 * nunca conhecer Adapters, provedores externos ou SDKs;
 * nunca decidir quando utilizar IA;
