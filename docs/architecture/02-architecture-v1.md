@@ -195,7 +195,7 @@ Entre suas possíveis decisões estão:
 * Acionar um modelo de IA.
 * Encaminhar para atendimento humano.
 
-A recuperação de memória ocorre por meio de um PipelineStep especializado, conforme a [ADR-019 — Memory Retrieval as Pipeline Step](../adr/ADR-019-memory-retrieval-as-pipeline-step.md); não constitui uma decisão ou estratégia de execução do Decision Engine. RAG é uma capacidade futura: ainda não há contrato aprovado para sua integração, nem está definida como estratégia selecionável pelo Decision Engine. Sua integração e suas responsabilidades serão discutidas quando essa capacidade entrar no escopo de implementação.
+A recuperação de memória ocorre por meio de um PipelineStep especializado, conforme a [ADR-019 — Memory Retrieval as Pipeline Step](../adr/ADR-019-memory-retrieval-as-pipeline-step.md); não constitui uma decisão ou estratégia de execução do Decision Engine. RAG é uma capacidade de recuperação documental consumida pelo AIEngine no MVP, conforme ADRs [028–032](../adr/ADR-028-knowledge-retrieval-contracts.md). Não constitui Executor nem estratégia selecionável pelo Decision Engine. A busca documental permanece separada da memória conversacional e é realizada por contrato próprio.
 
 Esse componente é responsável por minimizar chamadas desnecessárias aos modelos de linguagem.
 
@@ -213,11 +213,11 @@ Sempre que possível, respostas simples devem ser produzidas sem utilização de
 
 ## 7.7 AI Engine
 
-Responsável exclusivamente pela comunicação com provedores de Inteligência Artificial.
+Responsável pela coordenação da preparação de contexto de geração, recuperação de evidências Knowledge quando habilitada e comunicação com provedores de Inteligência Artificial.
 
-Nenhum outro componente deverá acessar diretamente um modelo de IA.
+O AIEngine consome somente os contratos do Core: `IKnowledgeRetriever` para recuperar evidências e `IAIProvider` para geração. A recuperação e a geração são sequenciais. Quando Knowledge não está habilitado, o comportamento anterior é preservado. Nenhum outro componente acessa diretamente um modelo de IA ou a implementação concreta do Retriever.
 
-Toda integração ocorrerá através de contratos definidos pelo Core.
+A capacidade Knowledge é independente da memória conversacional: Memory recupera turnos da conversa; Knowledge recupera documentos externos.
 
 ---
 
