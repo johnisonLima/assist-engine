@@ -3,7 +3,9 @@
 **Escopo:** registro documental das decisões sobre índice e Knowledge Retriever  
 **Data:** 2026-12-31  
 **Branch:** `feature/rag`, sobre o commit `89c5c3a`  
-**Situação:** formalização concluída; aguarda revisão. Implementação não iniciada
+**Situação:** formalização concluída, após revisão independente favorável; implementação não iniciada
+
+As seções 1 a 10 registram a formalização inicial. A [seção 11](#11-revisão-independente-e-correções) registra a revisão independente e as correções posteriores e prevalece onde houver diferença.
 
 ## 1. Objetivo
 
@@ -114,3 +116,38 @@ Verificado em 2026-12-31, ao final da etapa:
 - **Working tree:** contém somente as alterações listadas na seção 3, sem commit.
 - **Commits locais:** a branch `feature/rag` está em `89c5c3a4d829308bfdda7d54c87fda2a12052e95`. Nenhum commit foi criado nesta etapa.
 - **Branch remota:** `origin/feature/rag`, consultada diretamente no GitHub, aponta para o mesmo commit. Nenhum push foi feito.
+
+## 11. Revisão independente e correções
+
+A verificação da seção 6 foi feita pelo agente que redigiu os documentos. Depois dela, uma revisão independente foi concluída com parecer favorável, conforme informado pelo responsável pelo projeto, e pediu a solução de três pendências documentais antes da implementação.
+
+### 11.1. Pendências e correções
+
+| Pendência | Correção | Situação |
+|---|---|---|
+| A seção 4.4 da consolidação usava o significado antigo do resultado vazio | Texto alinhado à ADR-028, com as duas situações possíveis. Os modos `STRICT_GROUNDED` e `CONVERSATIONAL_WITH_NOTICE`, definidos na seção 7, não foram alterados | Resolvida |
+| `docs/architecture/02-architecture-v1.md` citava somente as ADRs 028–032 | ADR-033 incluída nas duas referências | Resolvida |
+| `06-by-component/08-ai-engine.md`, em `docs/architecture/04-components/12-dependencies/`, citava somente as ADRs 028–032 | ADR-033 incluída, com link | Resolvida |
+
+Com a conclusão da formalização, o estado da Parte 3 também foi atualizado em `project-status.md`, `docs/sprints/README.md`, `sprint-06-rag.md` e `07-project-structure.md`.
+
+### 11.2. Nova verificação
+
+- **Resultado vazio:** nenhum documento normativo conflita com a ADR-028. Restam as duas docstrings da seção 8, item 2, que ficam em código.
+- **Links internos:** 645 verificados em `README.md` e `docs/`, nenhum quebrado.
+- **Decisões:** nenhuma ADR foi alterada nesta correção, e as doze decisões permanecem como aprovadas.
+- **Escopo:** nenhum código, teste ou dependência foi alterado.
+
+### 11.3. Situação final
+
+A formalização arquitetural da Parte 3 está concluída. A implementação não foi iniciada e depende de autorização. A Parte 4 não foi iniciada, e a Sprint 6 continua em andamento.
+
+Dos itens da seção 8, o 1 e o 3 estão resolvidos; os demais permanecem abertos.
+
+### 11.4. Estado do Git
+
+Verificado em 2026-12-31, durante esta correção:
+
+- **Working tree:** contém somente as alterações desta seção, sem commit.
+- **Commits locais:** a formalização inicial está no commit `494f8dfdf4be61bc7f4513ce6e605cc4601dc3e1`, feito depois da entrega registrada na seção 10. Nenhum commit foi criado nesta correção.
+- **Branch remota:** `origin/feature/rag`, consultada diretamente no GitHub, aponta para o mesmo commit.

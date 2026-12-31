@@ -75,7 +75,7 @@ A arquitetura foi projetada para responder às seguintes necessidades:
 * Facilitar a criação de novos módulos de negócio.
 * Permitir integração com bancos de dados, APIs e sistemas externos.
 * Suportar memória conversacional.
-* Suportar recuperação de conhecimento externo por RAG, separada da memória conversacional e integrada ao AIEngine por contratos do Core, conforme ADRs 028–032.
+* Suportar recuperação de conhecimento externo por RAG, separada da memória conversacional e integrada ao AIEngine por contratos do Core, conforme ADRs 028–033.
 * Permitir testes isolados de cada componente.
 * Favorecer manutenção e evolução contínua.
 
@@ -195,7 +195,7 @@ Entre suas possíveis decisões estão:
 * Acionar um modelo de IA.
 * Encaminhar para atendimento humano.
 
-A recuperação de memória ocorre por meio de um PipelineStep especializado, conforme a [ADR-019 — Memory Retrieval as Pipeline Step](../adr/ADR-019-memory-retrieval-as-pipeline-step.md); não constitui uma decisão ou estratégia de execução do Decision Engine. RAG é uma capacidade de recuperação documental consumida pelo AIEngine no MVP, conforme ADRs [028–032](../adr/ADR-028-knowledge-retrieval-contracts.md). Não constitui Executor nem estratégia selecionável pelo Decision Engine. A busca documental permanece separada da memória conversacional e é realizada por contrato próprio.
+A recuperação de memória ocorre por meio de um PipelineStep especializado, conforme a [ADR-019 — Memory Retrieval as Pipeline Step](../adr/ADR-019-memory-retrieval-as-pipeline-step.md); não constitui uma decisão ou estratégia de execução do Decision Engine. RAG é uma capacidade de recuperação documental consumida pelo AIEngine no MVP, conforme ADRs [028–032](../adr/ADR-028-knowledge-retrieval-contracts.md) e [ADR-033 — Estratégia de Recuperação Textual](../adr/ADR-033-textual-retrieval-strategy.md). Não constitui Executor nem estratégia selecionável pelo Decision Engine. A busca documental permanece separada da memória conversacional e é realizada por contrato próprio.
 
 Esse componente é responsável por minimizar chamadas desnecessárias aos modelos de linguagem.
 

@@ -77,7 +77,7 @@ As etapas, resultados reais, testes, revisões, pendências e checklist de encer
 |---|---|---|---|
 | 1 — Contratos Knowledge e papel SYSTEM | 1 e 2 | Encerrada e aprovada | [Relatório da Parte 1](../reports/sprint-6/part-1-implementation-report.md) |
 | 2 — Ingestão documental e chunking | 3, exceto a construção do índice | Encerrada e aprovada | [Relatório da Parte 2](../reports/sprint-6/part-2-implementation-report.md) |
-| 3 — Índice e Knowledge Retriever | 3, construção do índice, e 4 | Em formalização arquitetural; implementação não iniciada | [Relatório da formalização](../reports/sprint-6/part-3-architectural-formalization-report.md) |
+| 3 — Índice e Knowledge Retriever | 3, construção do índice, e 4 | Formalização arquitetural concluída; implementação não iniciada | [Relatório da formalização](../reports/sprint-6/part-3-architectural-formalization-report.md) |
 | 4 — Integração ao AIEngine | A definir na preparação da parte | Não iniciada | — |
 
 A construção do índice, da missão 3, e as missões 4 a 9 não foram iniciadas. A Sprint continua aberta, e seus critérios de aceitação permanecem desmarcados.

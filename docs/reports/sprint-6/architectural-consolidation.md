@@ -86,7 +86,13 @@ Modelo imutável com consulta textual, limite de resultados e limite total de ca
 
 ### 4.4 KnowledgeRetrievalResult
 
-Contém `evidences: tuple[KnowledgeEvidence, ...]`. Deve normalizar a coleção para tuple e validar cada elemento. Tupla vazia representa ausência de correspondência, não falha operacional.
+Contém `evidences: tuple[KnowledgeEvidence, ...]`. Deve normalizar a coleção para tuple e validar cada elemento.
+
+Resultado vazio significa nenhuma evidência selecionável dentro dos limites da requisição, não falha operacional. Pode ocorrer em duas situações:
+- nenhuma correspondência encontrada;
+- correspondências encontradas, mas nenhuma evidência cabe no orçamento.
+
+A referência normativa é a [ADR-028](../../adr/ADR-028-knowledge-retrieval-contracts.md), atualizada em 2026-12-31. As políticas da seção 7 não mudam e valem para as duas situações.
 
 ## 5. Estratégia de recuperação
 

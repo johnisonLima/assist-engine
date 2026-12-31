@@ -250,6 +250,6 @@ When the selected Executor is `AIEngine`, it awaits `IAIProvider`, implemented b
 
 ## Planned Work
 
-Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 5 are recorded as completed; Sprint 6 is in progress, with Parts 1 and 2 completed and the implementation of Part 3 not started; Sprints 7 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
+Future work is tracked in [the Sprint plan](../sprints/README.md). Sprints 1 through 5 are recorded as completed; Sprint 6 is in progress, with Parts 1 and 2 completed, the architectural decisions of Part 3 recorded and its implementation not started; Sprints 7 through 15 are planned. Planned components and capabilities are not included in the current source tree until they are implemented.
 
 This document should be updated when the repository structure changes, while keeping the current implementation distinct from architectural specifications and future plans.
