@@ -3,7 +3,7 @@
 **Escopo:** índice textual em memória e Knowledge Retriever  
 **Data:** 2026-12-31  
 **Branch:** `feature/rag`, sobre o commit `fd6c7e3`; alterações sem commit  
-**Situação:** implementada e corrigida após a revisão independente; aguarda aprovação formal
+**Situação:** implementada e corrigida após a revisão independente; aprovada tecnicamente, conforme informado pelo responsável pelo projeto
 
 As seções 1 a 11 registram a implementação inicial, publicada depois no commit `187297b`. A [seção 12](#12-correção-após-a-revisão-independente) registra a correção posterior e prevalece onde houver diferença.
 

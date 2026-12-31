@@ -31,7 +31,7 @@ O AI Engine representa a capacidade de processamento de linguagem natural da arq
 
 | Aspecto | Situação |
 |---|---|
-| Arquitetura aprovada | O AI Engine poderá receber `IKnowledgeRetriever \| None`. Quando habilitado, fará a recuperação antes da geração, de forma sequencial. O comportamento está definido pela [ADR-029](../../adr/ADR-029-knowledge-integration-in-ai-engine.md). |
+| Arquitetura aprovada | O AI Engine poderá receber `IKnowledgeRetriever` e `KnowledgePolicy`, sempre juntos, ou nenhum dos dois. Quando habilitado, fará a recuperação antes da geração, de forma sequencial. O comportamento está definido pela [ADR-029](../../adr/ADR-029-knowledge-integration-in-ai-engine.md). |
 | Implementação atual | O AI Engine depende somente de `IAIProvider` e não consome Knowledge. Os contratos existem em `core/knowledge/`, e o Retriever concreto, em `infrastructure/knowledge/`, mas não há ligação entre eles e o AI Engine. A integração será implementada em etapa posterior da Sprint 6. |
 
 Neste documento, as descrições de comportamento com Knowledge referem-se à arquitetura aprovada. O comportamento "sem Knowledge" corresponde ao da implementação atual.
@@ -109,7 +109,7 @@ O AI Engine recebe do Orchestrator:
 
 O AI Engine projeta as entradas de `Context.memory_entries` como mensagens anteriores, preservando papéis, textos e ordem cronológica. Em seguida, acrescenta `Request.message` por último, como mensagem do usuário. `MemoryEntry.sequence` não é usado na projeção. Nenhum outro campo de Context é incorporado.
 
-Na arquitetura aprovada, com Knowledge habilitado, o AI Engine validará primeiro o conteúdo textual, consultará o Retriever com a mensagem atual e preparará instruções SYSTEM confiáveis e evidências USER não confiáveis, mantendo a pergunta original separada. Sem Knowledge, a projeção permanecerá exatamente a atual.
+Na arquitetura aprovada, com Knowledge habilitado, o AI Engine validará primeiro que o conteúdo é textual e codificável em UTF-8 estrito, consultará o Retriever com a mensagem atual e preparará instruções SYSTEM confiáveis e evidências USER não confiáveis, mantendo a pergunta original separada. A ordem será: SYSTEM, histórico integral, evidências, quando existirem, e pergunta. Sem Knowledge, a projeção permanecerá exatamente a atual.
 
 O AI Engine não consulta o Memory Provider: a recuperação ocorre no Pipeline, antes da seleção do Executor, e chega como dado do `Context`. Assim, o AI Engine não conhece o armazenamento nem o limite de histórico, e uma falha de recuperação não impede a geração. Sem identidade de conversa, sem turnos anteriores ou após uma falha de recuperação, `memory_entries` está vazio e somente a mensagem atual é enviada.
 
@@ -127,7 +127,7 @@ Conforme a [ADR-025](../../adr/ADR-025-ai-engine-response-interpretation-and-pro
 
 O AI Engine não depende de `Interpretation`, `InterpretationPolicy` ou `AIGenerationData`. Não atribui dados de geração a `Result.data`.
 
-Na arquitetura aprovada, com Knowledge habilitado, a ausência de evidências seguirá a política configurada na composição (`STRICT_GROUNDED` ou `CONVERSATIONAL_WITH_NOTICE`). Falha operacional conhecida do Retriever produzirá `ControlledFailureResult(code="knowledge.retrieval_failed")`; exceções inesperadas serão propagadas. Fontes serão anexadas somente a respostas funcionais válidas com evidências.
+Na arquitetura aprovada, com Knowledge habilitado, a ausência de evidências seguirá a política configurada na composição (`STRICT_GROUNDED` ou `CONVERSATIONAL_WITH_NOTICE`). Falha operacional conhecida do Retriever produzirá `ControlledFailureResult(code="knowledge.retrieval_failed")`; exceções inesperadas serão propagadas. Fontes serão anexadas somente a respostas funcionais válidas com evidências. Os textos fixos e o formato das fontes estão na [ADR-031](../../adr/ADR-031-rag-evidence-policy.md).
 
 O restante da arquitetura permanece completamente independente do formato utilizado pelo provedor.
 
@@ -179,7 +179,7 @@ O AI Engine pode conhecer:
 * modelos internos do resultado;
 * `AIProviderRequest` e `AIProviderResponse`, definidos para a fronteira `IAIProvider`;
 * exceções conhecidas da fronteira `IAIProvider`;
-* `IKnowledgeRetriever`, seus modelos e `KnowledgeRetrievalError`, conforme a ADR-029, quando a integração for implementada.
+* `KnowledgePolicy` e `KnowledgeMode`, `IKnowledgeRetriever`, seus modelos e `KnowledgeRetrievalError`, conforme a ADR-029, quando a integração for implementada.
 
 Nenhuma implementação concreta deve ser conhecida pelo restante do Core.
 

@@ -260,6 +260,6 @@ Quando o Executor selecionado é `AIEngine`, ele aguarda `IAIProvider`, implemen
 
 ## Trabalho Planejado
 
-O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 5 estão registradas como concluídas; a Sprint 6 está em andamento, com as Partes 1 e 2 concluídas, a Parte 3 implementada, aguardando revisão, e a Parte 4 não iniciada. As Sprints 7 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
+O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 5 estão registradas como concluídas; a Sprint 6 está em andamento, com as Partes 1 e 2 concluídas, a Parte 3 implementada e aprovada tecnicamente, e a Parte 4 formalizada, com implementação não iniciada. As Sprints 7 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
 
 Este documento deve ser atualizado quando a estrutura do repositório mudar, mantendo a distinção entre a implementação atual, as especificações arquiteturais e os planos futuros.

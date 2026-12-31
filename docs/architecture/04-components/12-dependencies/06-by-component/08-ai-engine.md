@@ -10,8 +10,8 @@ flowchart TD
     Decision -->|Executor selecionado| Orchestrator
     Orchestrator -->|await Executor.execute| AIEngine[AI Engine async]
     AIEngine -. "await retrieve, opcional (pendente)" .-> KnowledgePort[IKnowledgeRetriever async]
-    KnowledgePort -. implementado por .-> KnowledgeAdapter["Knowledge Adapter (pendente)"]
-    KnowledgeAdapter --> KnowledgeIndex["Índice documental imutável (pendente)"]
+    KnowledgePort -. implementado por .-> KnowledgeAdapter["Knowledge Adapter"]
+    KnowledgeAdapter --> KnowledgeIndex["Índice documental imutável"]
     AIEngine -->|constrói| Request[AIProviderRequest]
     Request -->|await generate| Port[IAIProvider async]
     Port -. implementado por .-> Adapter[AI Provider Adapter async]
@@ -36,6 +36,7 @@ O fluxo externo do provider é assíncrono. O Adapter implementa `IAIProvider`, 
 | `Executor` | Contrato assíncrono | Permite ao AI Engine executar a estratégia selecionada. |
 | `IAIProvider` | Porta assíncrona | Acesso à capacidade de geração. |
 | `IKnowledgeRetriever` | Porta assíncrona opcional | Recuperação somente leitura de evidências documentais. Aprovada pela ADR-029; integração pendente. |
+| `KnowledgePolicy`, `KnowledgeMode` | Modelos do Core, em `core/ai/` | Modo e limites de uso de Knowledge, fornecidos junto com o Retriever. Aprovados pela ADR-029; não implementados. |
 | `Request`, `Context`, `MemoryEntry`, `Result` | Modelos do Core | Entrada, histórico transportado pelo `Context` e saída da execução. |
 | `AIProviderRequest`, `AIProviderResponse` e exceções da porta | Contratos do Core | Dados normalizados na fronteira de provider. |
 

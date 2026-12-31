@@ -77,8 +77,8 @@ As etapas, resultados reais, testes, revisões, pendências e checklist de encer
 |---|---|---|---|
 | 1 — Contratos Knowledge e papel SYSTEM | 1 e 2 | Encerrada e aprovada | [Relatório da Parte 1](../reports/sprint-6/part-1-implementation-report.md) |
 | 2 — Ingestão documental e chunking | 3, exceto a construção do índice | Encerrada e aprovada | [Relatório da Parte 2](../reports/sprint-6/part-2-implementation-report.md) |
-| 3 — Índice e Knowledge Retriever | 3, construção do índice, e 4 | Implementada; aguarda revisão independente | [Relatório da formalização](../reports/sprint-6/part-3-architectural-formalization-report.md) e [relatório da implementação](../reports/sprint-6/part-3-implementation-report.md) |
-| 4 — Integração ao AIEngine | A definir na preparação da parte | Não iniciada | — |
+| 3 — Índice e Knowledge Retriever | 3, construção do índice, e 4 | Implementada e aprovada tecnicamente | [Relatório da formalização](../reports/sprint-6/part-3-architectural-formalization-report.md) e [relatório da implementação](../reports/sprint-6/part-3-implementation-report.md) |
+| 4 — Integração ao AIEngine | 5, 6 e 7, e as validações da 8 relativas à integração | Formalização arquitetural concluída, aguardando revisão independente; implementação não iniciada | [Relatório da formalização](../reports/sprint-6/part-4-architectural-formalization-report.md) |
 
 As missões 5 e 6 não foram iniciadas. Das missões 7 e 8, foram entregues somente o logging, o isolamento, a concorrência e a compatibilidade com Python 3.10 das Partes 1 a 3. A Sprint continua aberta, e seus critérios de aceitação permanecem desmarcados.
 
@@ -91,3 +91,5 @@ A Parte 2 foi encerrada em 2026-12-31, após revisão técnica independente favo
 Permanecem abertas as [limitações](../reports/sprint-6/part-2-implementation-report.md#7-limitações) e [pendências](../reports/sprint-6/part-2-implementation-report.md#8-pendências) da Parte 2, inclusive a chamada real à OpenAI com o papel SYSTEM ([S5-03](sprint-05-memory-provider.md#s5-03)).
 
 A preparação da Parte 3 aprovou doze decisões, registradas antes do código na ADR-033, com ajustes nas ADRs 028, 030 e 032. Uma delas trata da divisão do trabalho: a ligação ao Composition Root e a validação de `chunk_size <= max_content_length`, antes previstas para a Parte 3 no relatório da Parte 2, passam para a Parte 4, quando a composição conhecerá os dois valores.
+
+A preparação da Parte 4 aprovou sete decisões, registradas antes do código nas ADRs 029, 031 e 032: mensagem sem representação em UTF-8, `KnowledgePolicy`, configuração, ordem das mensagens e escaping, formato das fontes, fontes na memória e textos fixos. Os pontos que ainda dependem de confirmação estão no [relatório da formalização](../reports/sprint-6/part-4-architectural-formalization-report.md#8-pontos-pendentes).
