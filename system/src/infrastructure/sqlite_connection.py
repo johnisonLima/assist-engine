@@ -9,6 +9,7 @@ import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 from types import TracebackType
+from typing import Any
 
 import aiosqlite
 
@@ -55,6 +56,8 @@ class SQLiteConnection(aiosqlite.Connection):
       recusado, inclusive os de consulta e o que desligaria `query_only`;
     - extensões nativas não podem ser habilitadas nem carregadas, por método ou por
       SQL: seu código não passaria pelo authorizer;
+    - o `backup` de outra `SQLiteConnection` não a aceita como destino: a cópia
+      substituiria todo o banco sem executar SQL;
     - `query_only` permanece como segunda barreira e impede reservar o banco para
       gravação.
 
@@ -65,7 +68,7 @@ class SQLiteConnection(aiosqlite.Connection):
 
     Limites: a proteção vale para os comandos SQL executados por esta classe. Não é
     uma barreira contra código que acesse a conexão `sqlite3` interna, nem contra o
-    `backup` de outra conexão que use esta como destino. Tabelas virtuais que
+    `backup` iniciado por uma conexão de outra classe. Tabelas virtuais que
     dependem de PRAGMA, como as do FTS5, não podem ser consultadas neste modo.
 
     Os erros são os do `sqlite3`: convertê-los cabe a quem usa a conexão.
@@ -127,6 +130,17 @@ class SQLiteConnection(aiosqlite.Connection):
             )
 
         await super().load_extension(path)
+
+    async def backup(
+        self, target: aiosqlite.Connection | sqlite3.Connection, **options: Any
+    ) -> None:
+        # Quem precisa de proteção é o destino; a origem é somente lida.
+        if isinstance(target, SQLiteConnection) and target._read_only:
+            raise sqlite3.ProgrammingError(
+                "A read-only connection cannot be the target of a backup."
+            )
+
+        await super().backup(target, **options)
 
     def _close_opened(self) -> None:
         if self._opened is not None:

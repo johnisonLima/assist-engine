@@ -426,6 +426,49 @@ def test_authorizer_refuses_the_extension_function(path, unchanged, monkeypatch,
     asyncio.run(run())
 
 
+@both_modes
+def test_read_only_connection_is_never_the_target_of_a_backup(
+    path, unchanged, tmp_path_factory, read_only
+):
+    source_path = create(tmp_path_factory.mktemp("origem") / "source.db")
+
+    async def run() -> None:
+        async with (
+            SQLiteConnection(str(source_path), read_only=read_only) as source,
+            SQLiteConnection(str(path), read_only=True) as target,
+        ):
+            with pytest.raises(sqlite3.ProgrammingError):
+                await source.backup(target)
+
+            # As duas conexões continuam utilizáveis, e o destino, protegido.
+            assert await source.execute_fetchall(COUNT) == [(1,)]
+            assert await target.execute_fetchall(COUNT) == [(2,)]
+            await refuse(target, INSERT)
+
+    asyncio.run(run())
+
+
+@both_modes
+def test_backup_to_a_writable_target_is_preserved(path, tmp_path, read_only):
+    target_path = tmp_path / "copia.db"
+    progress = []
+
+    async def run() -> None:
+        async with (
+            SQLiteConnection(str(path), read_only=read_only) as source,
+            SQLiteConnection(str(target_path), read_only=False) as target,
+        ):
+            await source.backup(
+                target, pages=1, progress=lambda *step: progress.append(step)
+            )
+
+    asyncio.run(run())
+
+    assert content(target_path) == content(path)
+    # As opções chegam ao aiosqlite: a cópia foi feita página a página.
+    assert len(progress) > 1
+
+
 def test_read_only_connection_never_reserves_the_database(path, unchanged):
     async def run() -> None:
         async with SQLiteConnection(str(path), read_only=True) as connection:
