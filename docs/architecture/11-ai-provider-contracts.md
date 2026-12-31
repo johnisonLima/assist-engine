@@ -3,7 +3,7 @@
 **Status:** Contratos aprovados para a primeira implementação textual; implementados em `system/src/core/ai/`
 **Escopo:** fronteira agnóstica a providers do `IAIProvider` no Core
 
-Este é o documento normativo para `AIProviderRequest`, `AIProviderResponse` e as exceções da fronteira `IAIProvider`. A propriedade dos contratos foi estabelecida pela [ADR-021](../adr/ADR-021-ai-provider-contract-ownership.md). A interpretação de resposta e conversão para `Result` são responsabilidades do AI Engine, conforme [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md).
+Este é o documento normativo para `AIProviderRequest`, `AIProviderResponse` e as exceções da fronteira `IAIProvider`. A propriedade dos contratos foi estabelecida pela [ADR-021](../adr/ADR-021-ai-provider-contract-ownership.md), cuja evolução para o papel SYSTEM está registrada nesta versão do contrato. A interpretação de resposta e conversão para `Result` são responsabilidades do AI Engine, conforme [ADR-025](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md).
 
 ## 1. Assinatura e fronteira
 
@@ -28,12 +28,12 @@ Cada `AIProviderMessage` contém:
 
 | Campo | Tipo | Regra |
 |---|---|---|
-| `role` | enumeração `user` ou `assistant` | Obrigatório; nenhum outro valor é aceito. |
+| `role` | enumeração `system`, `user` ou `assistant` | Obrigatório; nenhum outro valor é aceito. |
 | `content` | `str` | Obrigatório e não vazio após remoção de espaços em branco. |
 
-O AI Engine projeta `(*Context.memory_entries, Request.message)`, conforme a [ADR-027](../adr/ADR-027-conversational-memory.md): os turnos anteriores, com seus papéis, textos e ordem, e a mensagem atual por último, sempre com o papel `user`. Sem histórico, `messages` contém somente a mensagem atual. `MemoryEntry.sequence` e a identidade da conversa não fazem parte do contrato. Não há mensagem `system` nem outra mensagem acrescentada automaticamente.
+O AI Engine projeta os turnos anteriores de `Context.memory_entries`, preservando papéis, textos e ordem, e acrescenta a mensagem atual como `user`. Quando a capacidade Knowledge estiver habilitada, pode acrescentar no início uma única mensagem `system` com instruções confiáveis e mensagens `user` separadas para evidências externas não confiáveis e pergunta atual, conforme as ADRs [029](../adr/ADR-029-knowledge-integration-in-ai-engine.md), [031](../adr/ADR-031-rag-evidence-policy.md) e [032](../adr/ADR-032-rag-security-and-traceability.md). Sem Knowledge, a projeção permanece exatamente a definida pela ADR-027, sem SYSTEM nem fontes. `MemoryEntry.sequence` e a identidade da conversa não fazem parte do contrato.
 
-`messages` vazio, role inválido ou conteúdo não textual/vazio são requests inválidos. Conteúdo não textual de origem deve ser rejeitado explicitamente pelo AI Engine com `ControlledFailureResult` de código `ai_unsupported_content`; não pode ser descartado nem convertido silenciosamente.
+`messages` vazio, role inválido ou conteúdo não textual/vazio são requests inválidos. Pode haver no máximo uma mensagem SYSTEM e, quando presente, ela deve ocupar a posição zero. Deve existir pelo menos uma mensagem não-SYSTEM. SYSTEM contém somente instruções confiáveis; dados recuperados de documentos não podem ser colocados nesse papel. Conteúdo não textual de origem deve ser rejeitado explicitamente pelo AI Engine com `ControlledFailureResult` de código `ai_unsupported_content`; não pode ser descartado nem convertido silenciosamente.
 
 ## 3. AIProviderResponse
 
@@ -91,6 +91,7 @@ O AI Engine captura apenas as categorias específicas enumeradas, não a base ge
 - Somente geração textual, uma geração por chamada e resposta completa aguardada de forma assíncrona.
 - Sem streaming, múltiplas gerações, ranqueamento ou fallback entre providers.
 - Sem `ContentPart` ou tipos de imagem, áudio, vídeo e arquivo.
+- Cada Adapter deve mapear explicitamente SYSTEM, USER e ASSISTANT; papéis desconhecidos devem produzir falha clara, nunca fallback silencioso para assistant.
 - Sem `temperature`, `top_p`, `max_output_tokens` ou `stop_sequences` no contrato comum.
 - Modelo, credenciais e configurações próprias da OpenAI pertencem à configuração do Adapter; segredos não pertencem ao Core.
 - O Adapter não aceita silenciosamente parâmetros ou conteúdo fora do contrato.
@@ -102,5 +103,8 @@ O AI Engine captura apenas as categorias específicas enumeradas, não a base ge
 - [ADR-021 — Propriedade dos contratos do AI Provider](../adr/ADR-021-ai-provider-contract-ownership.md)
 - [ADR-024 — Modelo de execução assíncrona do Core](../adr/ADR-024-async-core-execution.md)
 - [ADR-025 — Interpretação de respostas e falhas do AI Provider](../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md)
+- [ADR-029 — Integração de Knowledge no AIEngine](../adr/ADR-029-knowledge-integration-in-ai-engine.md)
+- [ADR-031 — Política de Evidências e Ausência de Resultados](../adr/ADR-031-rag-evidence-policy.md)
+- [ADR-032 — Segurança e Rastreabilidade de Evidências RAG](../adr/ADR-032-rag-security-and-traceability.md)
 - [Core Execution Contracts](09-core-execution-contracts.md)
 - [AI Engine](04-components/09-ai-engine.md)
