@@ -129,6 +129,8 @@ Uma Tool que consulta dados de aplicação consome o Repository do domínio, rec
 
 O Tool Engine não participa dessa relação: continua conhecendo somente o contrato da Tool.
 
+O caso de referência é `OrderLookupTool`, em `infrastructure/tools/`, descrito no [relatório da Parte 6 da Sprint 7](../../reports/sprint-7/part-6-implementation-report.md).
+
 ---
 
 # 8. Registro de Tools

@@ -91,7 +91,7 @@ Uma Tool não produz diretamente `Result`. O Tool Engine converte os resultados 
 
 ## 7. Arquitetura-alvo e implementação
 
-`ToolResult`, `ToolSuccessResult[T]`, `ToolFailureResult`, Tool Registry, ToolRunner, `ToolInvocationPort`, ToolFlowRunner e Tool Engine estão implementados em `system/src/core/tools/`. Não há Tools concretas em `system/src/`; os testes fornecem as suas.
+`ToolResult`, `ToolSuccessResult[T]`, `ToolFailureResult`, Tool Registry, ToolRunner, `ToolInvocationPort`, ToolFlowRunner e Tool Engine estão implementados em `system/src/core/tools/`. A única Tool concreta é `OrderLookupTool`, em `system/src/infrastructure/tools/`, caso de referência da [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md). Ela representa o pedido inexistente em `OrderLookupData`, sem usar `data=None`.
 
 ## 8. Pontos pendentes de definição
 
@@ -114,6 +114,7 @@ Falhas anteriores à existência de um `ToolResult` não são artificialmente co
 | `invocation.tool_not_found` | ToolRunner | `ToolFailureResult` | Não |
 | `invocation.invalid_parameters` | ToolRunner ou ParameterAdapter | `ToolFailureResult` | Não |
 | `tool_flow.parameter_resolution_failed` | ToolFlowRunner | `ToolFailureResult` | Não |
+| `orders.lookup_failed` | `OrderLookupTool` | `ToolFailureResult` | Não |
 | `capability.intent_missing` | Tool Engine | `ControlledFailureResult` | Não aplicável |
 | `capability.invalid_intent` | Tool Engine | `ControlledFailureResult` | Não aplicável |
 | `capability.binding_not_found` | Tool Engine | `ControlledFailureResult` | Não aplicável |

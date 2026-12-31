@@ -40,6 +40,13 @@ from infrastructure.knowledge.ingestion import (
 )
 from infrastructure.knowledge.knowledge_index import KnowledgeIndex
 from infrastructure.memory.sqlite_provider import SQLiteMemoryProvider
+from infrastructure.tools.order_lookup_capability import (
+    ORDER_LOOKUP,
+    OrderLookupParameterAdapter,
+    OrderLookupResultConverter,
+)
+from infrastructure.tools.order_lookup_tool import OrderLookupTool
+from modules.orders.order_repository import IOrderRepository
 
 
 @dataclass(frozen=True)
@@ -48,6 +55,14 @@ class ToolSubsystem:
 
     tool_engine: ToolEngine
     invocation_port: ToolInvocationPort
+
+
+@dataclass(frozen=True)
+class OrderLookup:
+    """Tool de consulta de pedido e o Binding que a torna uma capacidade."""
+
+    tool: Tool
+    binding: CapabilityBinding
 
 
 @dataclass(frozen=True)
@@ -173,6 +188,28 @@ def compose_orchestrator(
         decision_engine=decision_engine,
         response_builder=ResponseBuilder(),
         memory_recorder=memory_recorder,
+    )
+
+
+def compose_order_lookup(repository: IOrderRepository) -> OrderLookup:
+    """Compõe a consulta de pedido sobre o Provider recebido (ADR-034).
+
+    A Tool e o Binding são destinados a `compose_application`. O Provider é
+    escolhido por quem compõe e não depende da memória conversacional.
+    """
+    if not isinstance(repository, IOrderRepository):
+        raise TypeError("Order lookup repository must be an IOrderRepository.")
+
+    tool = OrderLookupTool(repository)
+
+    return OrderLookup(
+        tool=tool,
+        binding=CapabilityBinding(
+            capability_key=ORDER_LOOKUP,
+            execution_target=ToolTarget(tool.tool_id),
+            parameter_adapter=OrderLookupParameterAdapter(),
+            result_converter=OrderLookupResultConverter(),
+        ),
     )
 
 

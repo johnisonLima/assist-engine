@@ -1,7 +1,7 @@
 # Sprint 7 — Data Provider
 
 - **Fase:** 5 — Providers
-- **Estado:** Em andamento; Partes 1 a 5 concluídas; Partes 6 e 7 não iniciadas
+- **Estado:** Em andamento; Partes 1 a 5 concluídas; Parte 6 implementada, aguardando aprovação; Parte 7 não iniciada
 - **Pergunta orientadora:** O domínio consegue acessar dados sem depender da tecnologia?
 - **Decisão:** [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md), que define escopo, papéis, localização e itens fora do escopo.
 
@@ -16,14 +16,16 @@ O objetivo e as missões estão no [planejamento](README.md#sprint-7--data-provi
 | 3 | Contrato: modelo, Repository e exceção da fronteira | Concluída e aprovada | `system/src/modules/orders/`; commit `d84074e` |
 | 4 | Extração da conexão SQLite, sem mudança de comportamento da memória | Concluída e aprovada | [Relatório da Parte 4](../reports/sprint-7/part-4-implementation-report.md) |
 | 5 | Providers SQLite e InMemory | Concluída e aprovada | [Relatório da Parte 5](../reports/sprint-7/part-5-implementation-report.md) |
-| 6 | Tool concreta, composição e fluxo integrado | Não iniciada; depende de autorização | — |
+| 6 | Tool concreta, composição e fluxo integrado | Implementada; aguardando aprovação | [Relatório da Parte 6](../reports/sprint-7/part-6-implementation-report.md) |
 | 7 | Validação final e documentação | Não iniciada | — |
 
 A Parte 3 criou `Order`, `IOrderRepository` e `OrderRepositoryError`, sem implementação da porta. O caso de pedidos é somente uma referência para validar a arquitetura.
 
 A Parte 4 extraiu do `SQLiteMemoryProvider` a conexão compartilhada `SQLiteConnection` e acrescentou o modo `read_only=True`, usado pelos Providers de dados.
 
-A Parte 5 implementou a porta em `infrastructure/data/`, com `SQLiteOrderRepository` e `InMemoryOrderRepository`, verificados pela mesma suíte de contrato, inclusive com dados inválidos. Ambos validam o registro durante `find_by_id`, e um registro inválido ou repetido não afeta a consulta aos demais. Nenhum componente os consome ainda; a Tool e a composição pertencem à Parte 6.
+A Parte 5 implementou a porta em `infrastructure/data/`, com `SQLiteOrderRepository` e `InMemoryOrderRepository`, verificados pela mesma suíte de contrato, inclusive com dados inválidos. Ambos validam o registro durante `find_by_id`, e um registro inválido ou repetido não afeta a consulta aos demais.
+
+A Parte 6 criou `OrderLookupTool`, seus adapters e `compose_order_lookup`. A consulta de pedido percorre o fluxo real, da mensagem à resposta, com os mesmos resultados nos dois Providers e sem alteração no Core.
 
 ## Testes
 
@@ -34,12 +36,13 @@ A Parte 5 implementou a porta em `infrastructure/data/`, com `SQLiteOrderReposit
 | Parte 4 | 1392 | 0 | 1 |
 | Parte 5, primeira versão | 1492 | 0 | 1 |
 | Parte 5, após os ajustes de equivalência | 1553 | 0 | 1 |
+| Parte 6 | 1637 | 0 | 1 |
 
 Os resultados são iguais em Python 3.10.12 e em 3.12.3. O teste ignorado é a chamada real à OpenAI ([S5-03](sprint-05-memory-provider.md#s5-03)).
 
 ## Limitações e riscos
 
-Todas se referem à `SQLiteConnection`.
+S5-06, S5-13 e S7-01 a S7-05 se referem à `SQLiteConnection`; S7-07 a S7-10, à consulta de pedido.
 
 | ID | Limitação | Classificação | Consequência ou ação |
 |---|---|---|---|
@@ -50,6 +53,10 @@ Todas se referem à `SQLiteConnection`.
 | S7-03 | Uma extensão nativa carregada fora da API da conexão não é barrada. | Limitação conhecida | Exige acesso ao objeto interno (S7-02). |
 | S7-04 | O `backup` iniciado por uma conexão que não seja `SQLiteConnection`, ou que receba o objeto interno como destino, pode sobrescrever o banco protegido. | Limitação conhecida | Reproduzida na auditoria com `cursor.connection`. Nenhum código do projeto usa `backup`. |
 | S7-05 | No modo protegido, todo PRAGMA é recusado, inclusive os de consulta. `iterdump` e tabelas virtuais que usam PRAGMA, como as do FTS5, não funcionam. | Restrição intencional de segurança | Se um consumidor precisar de um PRAGMA de consulta, avaliar sua inclusão na lista de permissões. |
+| S7-07 | Pela `ToolInvocationPort`, um `order_id` vazio ou só com espaços levanta o `ValueError` do Repository, em vez de `invocation.invalid_parameters`. `ParameterSpec` declara somente nome, tipo e obrigatoriedade. | Limitação conhecida | No fluxo principal, o `ParameterAdapter` recusa o valor antes. A porta não tem consumidores; decidir antes do primeiro Business Module que a use. |
+| S7-08 | A causa de `orders.lookup_failed` não é registrada em log, e o código não aparece na resposta. | Limitação conhecida | O subsistema de Tools não registra falhas controladas. Avaliar junto com a observabilidade. |
+| S7-09 | A falha da consulta nunca é repetida, mesmo a transitória, porque `OrderRepositoryError` não distingue as causas. | Decisão de implementação | Permitir retry exigiria essa distinção no contrato da porta. |
+| S7-10 | Os dados da Tool são um objeto tipado, e não um `Mapping`; por isso, uma etapa seguinte de ToolFlow não pode lê-los por `FromStep`. | Limitação conhecida | Nenhum ToolFlow usa a Tool. |
 
 ### Resolvidas
 

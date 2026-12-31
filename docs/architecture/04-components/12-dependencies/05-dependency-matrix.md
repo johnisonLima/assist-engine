@@ -42,7 +42,7 @@ As linhas representam o componente consumidor; as colunas representam os compone
 
 `AI Engine → IKnowledgeRetriever (contrato) = 🔒` é uma dependência opcional aprovada pela ADR-029, sem coluna própria na matriz. No Core, somente o AI Engine pode consumir essa porta. A implementação do Retriever e o índice pertencem a `infrastructure/knowledge/` e são construídos e injetados pela Composition Root; o AI Engine não conhece filesystem, algoritmo de indexação ou mecanismo de busca. Knowledge não depende de Memory, não constitui Executor nem estratégia selecionável e não altera a seleção do Decision Engine. Os contratos estão implementados em `core/knowledge/`; o Retriever concreto, em `infrastructure/knowledge/`.
 
-`Tool concreta → Repository (contrato) = 🔒` e `Provider concreto → Repository (contrato) = 🔒` são as relações de acesso a dados aprovadas pela ADR-034, sem linha nem coluna próprias na matriz, porque Tools concretas e Providers são implementações externas ao Core. O Repository e seus modelos pertencem a `modules/<domínio>/`. Nenhum componente do Core pode depender deles, e o Tool Engine continua conhecendo somente contratos de Tools. As relações estão detalhadas na seção 5.7 e ainda não foram implementadas.
+`Tool concreta → Repository (contrato) = 🔒` e `Provider concreto → Repository (contrato) = 🔒` são as relações de acesso a dados aprovadas pela ADR-034, sem linha nem coluna próprias na matriz, porque Tools concretas e Providers são implementações externas ao Core. O Repository e seus modelos pertencem a `modules/<domínio>/`. Nenhum componente do Core pode depender deles, e o Tool Engine continua conhecendo somente contratos de Tools. As relações estão detalhadas na seção 5.7 e implementadas no caso de referência.
 
 Na Sprint 5, o Orchestrator passa a depender também do contrato `IMemoryRecorder` para coordenar a gravação do turno após o Response Builder. Essa relação é de contrato e não deve ser confundida com dependência direta de IMemoryProvider: somente `ConversationMemoryRecorder` consome a porta IMemoryProvider. O PipelineStep de recuperação de memória também consome IMemoryProvider por contrato, conforme ADR-019 e ADR-027. Essas portas e implementações concretas são resolvidas na Composition Root; o Orchestrator não conhece Provider, infraestrutura ou política por variante de Result.
 
@@ -155,6 +155,7 @@ A ADR-034 estabelece a direção permitida para o acesso a dados de aplicação:
 
 ```text
 Tool concreta (infrastructure/tools)     → Repository, modelos e exceção do domínio; contratos de Tools
+Adapter e conversor da capacidade        → contratos de Tools; CapabilityKey e Result; dados da Tool
 Provider concreto (infrastructure/data)  → Repository, modelos e exceção do domínio; tecnologia de persistência
 modules/<domínio>                        → biblioteca padrão e contratos do Core necessários
 Adapters SQLite (dados e memória)        → conexão SQLite interna (infrastructure/sqlite_connection.py)

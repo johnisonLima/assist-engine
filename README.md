@@ -213,6 +213,8 @@ A leitura é suportada somente em Linux e ocorre uma única vez, na composição
 
 `compose_application`, em `src/composition_root.py`, monta o fluxo principal a partir das Tools, dos `CapabilityBinding`, dos reconhecedores de capacidade e do Executor de fallback fornecidos. Uma configuração inválida, como um destino que referencia uma Tool não registrada, é recusada durante a composição. Há exemplos completos em `tests/integration/test_tool_flow.py`.
 
+`compose_order_lookup` compõe a consulta de pedido, caso de referência do acesso a dados, sobre o Provider informado: `SQLiteOrderRepository`, que exige um banco existente, ou `InMemoryOrderRepository`. Não há variáveis de ambiente para essa consulta. O uso está no [relatório da Parte 6 da Sprint 7](docs/reports/sprint-7/part-6-implementation-report.md#5-composição), e o esquema do banco, no [relatório da Parte 5](docs/reports/sprint-7/part-5-implementation-report.md#2-esquema-esperado).
+
 ---
 
 ## Documentação do projeto
