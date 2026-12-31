@@ -3,7 +3,7 @@
 **Escopo:** ingestão documental e chunking  
 **Data:** 2026-12-31  
 **Branch:** `feature/rag`; implementação no commit `84e08b5`, sobre `14895bc`  
-**Situação:** implementada e publicada; revisão técnica independente favorável; aguarda encerramento formal
+**Situação:** encerrada e aprovada em 2026-12-31, após revisão técnica independente favorável
 
 ## 1. Resumo
 
@@ -11,7 +11,7 @@
 
 As onze decisões aprovadas foram registradas na [ADR-030](../../adr/ADR-030-knowledge-index-lifecycle.md) antes do código. Nenhum componente consome ainda a ingestão: índice, busca, Retriever e composição pertencem à Parte 3.
 
-A implementação foi publicada na branch `feature/rag`, no commit `84e08b5`, que contém as alterações da Parte 2. A revisão técnica independente foi favorável, mas a Parte 2 continua aguardando encerramento formal.
+A implementação foi publicada na branch `feature/rag`, no commit `84e08b5`, que contém as alterações da Parte 2. A revisão técnica independente foi favorável, sem defeitos bloqueadores identificados, e a Parte 2 foi formalmente encerrada e aprovada em 2026-12-31. As limitações e pendências das seções 7 e 8 permanecem abertas.
 
 ## 2. Arquivos
 
@@ -98,6 +98,7 @@ Detalhes não previstos na proposta:
 ## 7. Limitações
 
 - Hard links e pontos de montagem dentro da raiz não são detectados. Quem pode escrever na raiz controla o que é ingerido.
+- Sistemas diferentes de Linux são recusados. Não foram realizados testes reais em macOS e Windows.
 - Pastas de rede e pastas do Windows acessadas pelo WSL não foram verificadas.
 - Não há limite de tamanho por arquivo nem para a base; todo o conteúdo fica em memória.
 - A mensagem de `KnowledgeIngestionError` contém o caminho relativo do documento. Pela ADR-032, ela não deve ser registrada em logs.
@@ -105,7 +106,7 @@ Detalhes não previstos na proposta:
 
 ## 8. Pendências
 
-- **Parte 3:** índice, busca, Retriever, ligação ao Composition Root e validação de `chunk_size <= max_content_length`.
+- **Parte 3 — Índice e Knowledge Retriever, planejada e não iniciada:** índice, busca, Retriever, ligação ao Composition Root e validação de `chunk_size <= max_content_length`.
 - **Parte 4:** tratamento da consulta sem representação em UTF-8.
 - Chamada real à OpenAI com o papel `system` (S5-03).
 
@@ -118,9 +119,10 @@ Detalhes não previstos na proposta:
 
 ### Estado do Git
 
-Verificado em 2026-12-31, antes da correção documental que registrou esta subseção:
+Verificado em 2026-12-31, antes das alterações documentais do encerramento:
 
 - Houve commit e push para `feature/rag`, feitos pelo responsável pelo repositório depois da entrega original.
-- O commit é `84e08b5199eb336ba75639be651374caf2b35c1f`, com a mensagem "feat: Implement document ingestion and chunking functionality".
-- A comparação remota confirmou que a branch está um commit à frente de `14895bc`.
+- O commit da implementação é `84e08b5199eb336ba75639be651374caf2b35c1f`, com a mensagem "feat: Implement document ingestion and chunking functionality".
+- A correção documental deste relatório está no commit `b23d3de181c9bb9b4f6b1e7f91f54ce94bca4345`, que alterou somente este arquivo.
+- A branch remota apontava para `b23d3de` e estava dois commits à frente de `14895bcd16ec5e3dce441879b1e8a5a11b60410b`.
 - Este registro não atesta o estado do working tree local.

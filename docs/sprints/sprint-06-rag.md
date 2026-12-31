@@ -74,11 +74,16 @@ As etapas, resultados reais, testes, revisões, pendências e checklist de encer
 
 | Parte | Missões | Estado | Registro |
 |---|---|---|---|
-| 1 — Contratos Knowledge e papel SYSTEM | 1 e 2 | Aprovada | [Relatório da Parte 1](../reports/sprint-6/part-1-implementation-report.md) |
-| 2 — Ingestão documental e chunking | 3, exceto a construção do índice | Implementada; aguarda revisão | [Relatório da Parte 2](../reports/sprint-6/part-2-implementation-report.md) |
+| 1 — Contratos Knowledge e papel SYSTEM | 1 e 2 | Encerrada e aprovada | [Relatório da Parte 1](../reports/sprint-6/part-1-implementation-report.md) |
+| 2 — Ingestão documental e chunking | 3, exceto a construção do índice | Encerrada e aprovada | [Relatório da Parte 2](../reports/sprint-6/part-2-implementation-report.md) |
+| 3 — Índice e Knowledge Retriever | 3, construção do índice, e 4 | Planejada; não iniciada | — |
 
-A construção do índice, da missão 3, e as missões 4 a 9 não foram iniciadas. Os critérios de aceitação permanecem desmarcados até a aprovação.
+A construção do índice, da missão 3, e as missões 4 a 9 não foram iniciadas. A Sprint continua aberta, e seus critérios de aceitação permanecem desmarcados.
 
 A revisão da Parte 1 tornou `chunk_id` único em cada `KnowledgeRetrievalResult` (ADR-028) e adiou para a Parte 4, de integração ao AIEngine, a decisão sobre como tratar uma consulta sem representação em UTF-8.
 
 A preparação da Parte 2 consolidou onze decisões de ingestão e chunking, registradas na ADR-030 antes do código. Entre elas, a ingestão é suportada somente em Linux e rejeita qualquer link simbólico visível abaixo da raiz, não apenas os externos.
+
+A Parte 2 foi encerrada em 2026-12-31, após revisão técnica independente favorável, sem defeitos bloqueadores identificados. Em Python 3.10.12 e em 3.12.3, a suíte completa teve 974 testes aprovados, nenhum reprovado e 1 ignorado, o opcional com chamada real à OpenAI, que não foi executado. Os 100 testes novos de Knowledge foram aprovados nas duas versões.
+
+Permanecem abertas as [limitações](../reports/sprint-6/part-2-implementation-report.md#7-limitações) e [pendências](../reports/sprint-6/part-2-implementation-report.md#8-pendências) da Parte 2, inclusive a chamada real à OpenAI com o papel SYSTEM ([S5-03](sprint-05-memory-provider.md#s5-03)).

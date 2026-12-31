@@ -3,7 +3,7 @@
 **Escopo:** contratos Knowledge e evolução do contrato AI Provider  
 **Data:** 2026-12-31  
 **Branch:** `feature/rag`; implementação inicial no commit `e79b329`, sobre `c23f381`; ajustes da revisão no commit `798ff57`  
-**Situação:** implementada e ajustada após a primeira revisão independente; aguarda aprovação arquitetural final
+**Situação:** encerrada e aprovada, após os ajustes da primeira revisão independente
 
 As seções 1 a 9 registram a implementação inicial. A [seção 10](#10-ajustes-após-a-revisão-independente) registra os ajustes posteriores e prevalece onde houver diferença.
 
@@ -228,7 +228,7 @@ Os commits foram feitos pelo responsável pelo repositório.
 
 ### 10.6. Pendências
 
-- Aprovação arquitetural final da Parte 1.
+- Aprovação arquitetural final da Parte 1: concedida depois destes ajustes; a Parte 1 está encerrada.
 - Decisão sobre a consulta sem representação em UTF-8, na Parte 4.
 - Chamada real à OpenAI, inclusive com o papel `system` (S5-03).
 
