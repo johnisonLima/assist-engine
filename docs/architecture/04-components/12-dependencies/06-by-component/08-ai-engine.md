@@ -47,7 +47,7 @@ A dependência de `IKnowledgeRetriever` é opcional e está aprovada pela [ADR-0
 
 Quando a porta for fornecida, o AI Engine a consultará com a mensagem atual antes da geração, de forma sequencial, conforme as ADRs 028–032 e a [ADR-033 — Estratégia de Recuperação Textual](../../../../adr/ADR-033-textual-retrieval-strategy.md). Quando ausente, a projeção de mensagens permanecerá sem SYSTEM e sem fontes.
 
-**Estado atual:** a porta e seus modelos existem no Core, mas o AI Engine ainda não os consome e não há Retriever concreto. No diagrama, as relações marcadas como pendentes ainda não existem no código.
+**Estado atual:** a porta e seus modelos existem no Core, e há um Retriever concreto na infraestrutura, mas o AI Engine ainda não os consome. No diagrama, as relações marcadas como pendentes ainda não existem no código.
 
 ## Dependências proibidas
 

@@ -32,7 +32,7 @@ O AI Engine representa a capacidade de processamento de linguagem natural da arq
 | Aspecto | Situação |
 |---|---|
 | Arquitetura aprovada | O AI Engine poderá receber `IKnowledgeRetriever \| None`. Quando habilitado, fará a recuperação antes da geração, de forma sequencial. O comportamento está definido pela [ADR-029](../../adr/ADR-029-knowledge-integration-in-ai-engine.md). |
-| Implementação atual | O AI Engine depende somente de `IAIProvider` e não consome Knowledge. Os contratos existem em `core/knowledge/`, mas não há Retriever concreto. A integração será implementada em etapa posterior da Sprint 6. |
+| Implementação atual | O AI Engine depende somente de `IAIProvider` e não consome Knowledge. Os contratos existem em `core/knowledge/`, e o Retriever concreto, em `infrastructure/knowledge/`, mas não há ligação entre eles e o AI Engine. A integração será implementada em etapa posterior da Sprint 6. |
 
 Neste documento, as descrições de comportamento com Knowledge referem-se à arquitetura aprovada. O comportamento "sem Knowledge" corresponde ao da implementação atual.
 

@@ -59,7 +59,9 @@ class KnowledgeRetrievalResult:
     """Evidências recuperadas, na ordem definida pelo Retriever (ADR-028).
 
     Cada `chunk_id` aparece no máximo uma vez.
-    Uma tupla vazia representa ausência de correspondência, não uma falha.
+    Uma tupla vazia não é uma falha: significa que nenhuma evidência pôde ser
+    selecionada dentro dos limites da requisição, porque não houve correspondência
+    ou porque nenhuma evidência correspondente coube no orçamento.
     """
 
     evidences: tuple[KnowledgeEvidence, ...]
@@ -102,7 +104,8 @@ class IKnowledgeRetriever(ABC):
     ) -> KnowledgeRetrievalResult:
         """Retorna as evidências da consulta, dentro dos limites do `request`.
 
-        Uma consulta sem correspondência resulta em `evidences` vazio.
+        `evidences` fica vazio quando não há correspondência ou quando nenhuma
+        evidência correspondente cabe em `max_content_length`.
         """
         ...
 

@@ -2,7 +2,7 @@
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
-A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-31, com a Sprint 5 concluída e as Partes 1 e 2 da Sprint 6 implementadas; componentes planejados não aparecem como se já estivessem implementados.
+A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-31, com a Sprint 5 concluída e as Partes 1 a 3 da Sprint 6 implementadas; componentes planejados não aparecem como se já estivessem implementados.
 
 ## Estrutura Atual
 
@@ -30,7 +30,10 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │   │   │   ├── chunking.py
     │   │   │   ├── document_loader.py
     │   │   │   ├── exceptions.py
-    │   │   │   └── ingestion.py
+    │   │   │   ├── in_memory_retriever.py
+    │   │   │   ├── ingestion.py
+    │   │   │   ├── knowledge_index.py
+    │   │   │   └── text_terms.py
     │   │   └── memory/
     │   │       ├── __init__.py
     │   │       ├── in_memory_provider.py
@@ -98,7 +101,10 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         │   ├── knowledge/
         │   │   ├── test_chunking.py
         │   │   ├── test_document_loader.py
-        │   │   └── test_ingestion.py
+        │   │   ├── test_in_memory_retriever.py
+        │   │   ├── test_ingestion.py
+        │   │   ├── test_knowledge_index.py
+        │   │   └── test_text_terms.py
         │   └── memory/
         │       ├── test_in_memory_provider.py
         │       ├── test_memory_providers.py
@@ -106,6 +112,7 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         ├── integration/
         │   ├── test_ai_flow.py
         │   ├── test_conversation_flow.py
+        │   ├── test_knowledge_flow.py
         │   ├── test_memory_flow.py
         │   └── test_tool_flow.py
         └── core/
@@ -179,7 +186,7 @@ Contém a porta `IAIProvider`, com sua requisição, resposta, enums e exceçõe
 
 ### `system/src/core/knowledge/`
 
-Contém a porta assíncrona e somente de leitura `IKnowledgeRetriever`, seus modelos imutáveis `KnowledgeEvidence`, `KnowledgeRetrievalRequest` e `KnowledgeRetrievalResult`, e `KnowledgeRetrievalError`, conforme a [ADR-028](../adr/ADR-028-knowledge-retrieval-contracts.md). O pacote não importa nenhuma outra camada do Core. Ainda não há Retriever concreto nem componente que consuma essa porta.
+Contém a porta assíncrona e somente de leitura `IKnowledgeRetriever`, seus modelos imutáveis `KnowledgeEvidence`, `KnowledgeRetrievalRequest` e `KnowledgeRetrievalResult`, e `KnowledgeRetrievalError`, conforme a [ADR-028](../adr/ADR-028-knowledge-retrieval-contracts.md). O pacote não importa nenhuma outra camada do Core. O Retriever concreto está em `infrastructure/knowledge/`; ainda não há componente que consuma essa porta.
 
 ### `system/src/core/memory/`
 
@@ -191,12 +198,15 @@ Contém `OpenAIProvider`, o Adapter que implementa `IAIProvider` com o SDK assí
 
 ### `system/src/infrastructure/knowledge/`
 
-Contém a ingestão de documentos locais TXT e Markdown, conforme a [ADR-030](../adr/ADR-030-knowledge-index-lifecycle.md). Depende apenas da biblioteca padrão e de `core/knowledge/`; ainda não há componente que consuma seus resultados:
+Contém a ingestão de documentos locais TXT e Markdown, o índice em memória e o Retriever textual, conforme a [ADR-030](../adr/ADR-030-knowledge-index-lifecycle.md) e a [ADR-033](../adr/ADR-033-textual-retrieval-strategy.md). Depende apenas da biblioteca padrão e de `core/knowledge/`; ainda não está ligado ao Composition Root nem ao AI Engine:
 
 * `document_loader.py` lê e normaliza todos os documentos abaixo da raiz configurada, sem seguir links simbólicos. É compatível somente com Linux e recusa a execução em outros sistemas.
 * `chunking.py` divide o texto de forma determinística, com tamanho e sobreposição limitados.
 * `ingestion.py` define `KnowledgeIngestionConfig` e `ingest_documents`, que retorna itens `KnowledgeEvidence`.
 * `exceptions.py` define `KnowledgeIngestionError`.
+* `text_terms.py` normaliza textos e extrai os termos comparados pela busca, sem as palavras comuns.
+* `knowledge_index.py` define `KnowledgeIndex`, índice invertido e imutável que encontra e ordena as evidências.
+* `in_memory_retriever.py` define `InMemoryKnowledgeRetriever`, que implementa `IKnowledgeRetriever` e aplica os limites da requisição.
 
 ### `system/src/infrastructure/memory/`
 
@@ -220,7 +230,7 @@ O Orchestrator coordena esses componentes, conforme registrado na [ADR-022](../a
 
 ### `system/tests/`
 
-Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um transporte HTTP simulado, a ingestão e a divisão de documentos em trechos, os Memory Providers sob uma suíte compartilhada de comportamento, o fluxo integrado de IA com um seletor de Executor substituto, o fluxo integrado de recuperação e gravação de memória, o fluxo completo de conversa com `AIEngine` sobre um AI Provider simulado e o fluxo integrado de Tools com o Decision Engine real. Um teste opcional chama a API real da OpenAI.
+Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um transporte HTTP simulado, a ingestão e a divisão de documentos em trechos, o índice e o Retriever textual, o fluxo integrado da ingestão à recuperação, os Memory Providers sob uma suíte compartilhada de comportamento, o fluxo integrado de IA com um seletor de Executor substituto, o fluxo integrado de recuperação e gravação de memória, o fluxo completo de conversa com `AIEngine` sobre um AI Provider simulado e o fluxo integrado de Tools com o Decision Engine real. Um teste opcional chama a API real da OpenAI.
 
 ### `system/pyproject.toml` e `system/src/main.py`
 
@@ -230,7 +240,7 @@ Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um tra
 
 A árvore `docs/` contém especificações arquiteturais, ADRs, o estado do projeto e os registros das Sprints. Esses documentos descrevem tanto a arquitetura aprovada e as capacidades planejadas quanto a implementação atual. Sua existência não significa que todos os componentes descritos já possuam código-fonte em `system/src/`.
 
-Em particular, os documentos de arquitetura abrangem componentes e contratos ainda não implementados, incluindo Rule Engine, Tools concretas, adaptadores de canal, Business Modules e o ciclo de vida da interação. No caso de RAG, somente os contratos de Knowledge, o papel SYSTEM do provider e a ingestão documental estão implementados; o índice, a busca e a integração com `AIEngine` foram aprovados nas ADRs 029 a 033, mas ainda não foram implementados.
+Em particular, os documentos de arquitetura abrangem componentes e contratos ainda não implementados, incluindo Rule Engine, Tools concretas, adaptadores de canal, Business Modules e o ciclo de vida da interação. No caso de RAG, somente os contratos de Knowledge, o papel SYSTEM do provider, a ingestão documental, o índice e o Retriever estão implementados; a integração com `AIEngine` foi aprovada nas ADRs 029, 031 e 032, mas ainda não foi implementada.
 
 ## Fluxos Atuais
 
@@ -250,6 +260,6 @@ Quando o Executor selecionado é `AIEngine`, ele aguarda `IAIProvider`, implemen
 
 ## Trabalho Planejado
 
-O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 5 estão registradas como concluídas; a Sprint 6 está em andamento, com as Partes 1 e 2 concluídas, as decisões arquiteturais da Parte 3 registradas e sua implementação ainda não iniciada. As Sprints 7 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
+O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 5 estão registradas como concluídas; a Sprint 6 está em andamento, com as Partes 1 e 2 concluídas, a Parte 3 implementada, aguardando revisão, e a Parte 4 não iniciada. As Sprints 7 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
 
 Este documento deve ser atualizado quando a estrutura do repositório mudar, mantendo a distinção entre a implementação atual, as especificações arquiteturais e os planos futuros.

@@ -205,7 +205,7 @@ As definições deste documento formalizam contratos arquiteturais aprovados; n�
 | Context | Implementado como objeto imutável, com `capability_intent`, `conversation_id` e `memory_entries` opcionais, preenchidos pelo ContextBuilder e pelo MemoryRetrievalStep. |
 | `IMemoryProvider` e `MemoryProviderError` | Contratos implementados em `core/memory/`, com os adapters `InMemoryMemoryProvider` e `SQLiteMemoryProvider` em `infrastructure/memory/`. O `MemoryRetrievalStep` consome a leitura e o `ConversationMemoryRecorder`, a gravação. |
 | `IMemoryRecorder` | Contrato assíncrono `record(conversation_id, request, result)`, implementado por `ConversationMemoryRecorder` em `core/memory/` e chamado pelo Orchestrator depois do ResponseBuilder. |
-| `IKnowledgeRetriever`, modelos Knowledge e `KnowledgeRetrievalError` | Contratos implementados em `core/knowledge/`. O Retriever concreto e a integração com o AI Engine, aprovada pela ADR-029, estão pendentes. |
+| `IKnowledgeRetriever`, modelos Knowledge e `KnowledgeRetrievalError` | Contratos implementados em `core/knowledge/`. O Retriever concreto está em `infrastructure/knowledge/`; a integração com o AI Engine, aprovada pela ADR-029, está pendente. |
 | ContextBuilder | Implementado; cria o Context inicial com o `ConversationId` opcional recebido. |
 | `Result[T]` e suas variantes | Implementação mínima: `content` nas quatro variantes e `code` em `ControlledFailureResult`. `data` e o parâmetro genérico `T` não foram implementados, pois a definição de `data` está pendente. |
 | Response | Implementada; valida que `content` não seja vazio. |
