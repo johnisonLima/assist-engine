@@ -1,0 +1,73 @@
+# Sprint 6 — RAG
+
+- **Fase:** 4 — Conhecimento
+- **Estado:** Planejada
+- **Pergunta orientadora:** O Assist Engine consegue responder utilizando conhecimento externo?
+- **Objetivo:** Introduzir recuperação determinística de documentos externos e disponibilizar evidências rastreáveis ao AI Engine para fundamentar respostas, sem misturar Knowledge à memória conversacional nem acoplar o Core à infraestrutura documental.
+
+## Escopo
+
+### Incluído
+- Contratos Knowledge no Core e fronteiras de dependência.
+- Ingestão local TXT/MD com UTF-8 estrito.
+- Chunking e índice textual determinístico em memória.
+- Índice construído no bootstrap, imutável durante atendimento.
+- Retriever assíncrono somente leitura.
+- Integração sequencial retrieval → generation no AIEngine.
+- SYSTEM no contrato AI Provider, sem alterar MessageRole/MemoryEntry.
+- Política explícita de ausência de evidências em dois modos.
+- Fontes rastreáveis na resposta.
+- Validação, segurança, logging e configuração explícita.
+- Testes de contrato, infraestrutura, integração, isolamento e regressão.
+
+### Fora do escopo
+Embeddings, vetores, busca semântica, PDF/OCR, imagens, ingestão em runtime, administração remota, ACL, query rewriting com LLM, sumarização/corte de histórico, tool calling e alteração de Result/Response para dados estruturados de fontes.
+
+## Missões
+
+1. Consolidar contratos e fronteira Knowledge: IKnowledgeRetriever, KnowledgeRetrievalRequest, KnowledgeEvidence e KnowledgeRetrievalResult.
+2. Evoluir AI Provider Contracts com SYSTEM e corrigir mapeamento explícito nos adapters.
+3. Implementar ingestão documental, validação de caminhos, chunking, identidade determinística e construção fail-fast do índice.
+4. Implementar busca textual determinística e limites de recuperação.
+5. Integrar Knowledge ao AIEngine sem regressão quando o Retriever for None.
+6. Implementar os modos STRICT_GROUNDED e CONVERSATIONAL_WITH_NOTICE e o tratamento de KnowledgeRetrievalError.
+7. Implementar escaping, fontes consultadas e logging seguro.
+8. Validar isolamento, concorrência do índice, integração com memória e compatibilidade Python 3.10.
+9. Realizar revisão independente da implementação, corrigir achados e executar checklist de encerramento.
+
+## Entrega esperada
+
+Primeira resposta funcional que utiliza evidências recuperadas de documentos TXT/MD, preservando a origem consultada e o comportamento explícito para ausência de evidências.
+
+## Critérios de aceitação
+
+- [ ] Knowledge permanece independente de Memory e da infraestrutura.
+- [ ] Core depende somente de contratos; infraestrutura implementa o Retriever.
+- [ ] Ingestão TXT/MD UTF-8 estrita, segura e fail-fast.
+- [ ] Base vazia, arquivo vazio, duplicidade, path traversal e symlink externo têm comportamento definido e testado.
+- [ ] Índice e evidências são imutáveis no caminho de leitura.
+- [ ] Busca, limites e tie-breaker são determinísticos.
+- [ ] Conteúdo não textual é rejeitado antes da consulta.
+- [ ] Ausência de evidências segue exatamente o modo configurado.
+- [ ] Falha operacional conhecida gera knowledge.retrieval_failed; inesperadas propagam.
+- [ ] SYSTEM obedece cardinalidade e posição; adapters mapeiam explicitamente.
+- [ ] Evidências, título e origem são tratados como dados não confiáveis.
+- [ ] Fontes aparecem somente para resultados funcionais com evidências.
+- [ ] Nenhum conteúdo documental ou consulta é registrado nos logs.
+- [ ] knowledge_retriever=None mantém projeção atual sem SYSTEM nem fontes.
+- [ ] test_whole_history_is_sent permanece válido, sem corte de memory_entries.
+- [ ] Testes passam em Python 3.10.
+- [ ] Revisão independente e checklist final concluídos.
+
+## Decisões arquiteturais
+
+- [ADR-021](../adr/ADR-021-ai-provider-contract-ownership.md) — atualizar com SYSTEM.
+- [ADR-028](../adr/ADR-028-knowledge-retrieval-contracts.md) — contrato e fronteira Knowledge.
+- [ADR-029](../adr/ADR-029-knowledge-integration-in-ai-engine.md) — integração no AIEngine.
+- [ADR-030](../adr/ADR-030-knowledge-index-lifecycle.md) — ingestão e ciclo de vida.
+- [ADR-031](../adr/ADR-031-rag-evidence-policy.md) — política de evidências.
+- [ADR-032](../adr/ADR-032-rag-security-and-traceability.md) — segurança e rastreabilidade.
+
+## Registro de execução
+
+As etapas, resultados reais, testes, revisões, pendências e checklist de encerramento serão registrados aqui durante a implementação. O estado Planejada não significa que RAG esteja implementado.
