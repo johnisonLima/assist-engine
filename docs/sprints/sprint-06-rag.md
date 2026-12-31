@@ -74,8 +74,11 @@ As etapas, resultados reais, testes, revisões, pendências e checklist de encer
 
 | Parte | Missões | Estado | Registro |
 |---|---|---|---|
-| 1 — Contratos Knowledge e papel SYSTEM | 1 e 2 | Implementada e ajustada após a primeira revisão independente; aguarda aprovação arquitetural final | [Relatório da Parte 1](../reports/sprint-6/part-1-implementation-report.md) |
+| 1 — Contratos Knowledge e papel SYSTEM | 1 e 2 | Aprovada | [Relatório da Parte 1](../reports/sprint-6/part-1-implementation-report.md) |
+| 2 — Ingestão documental e chunking | 3, exceto a construção do índice | Implementada; aguarda revisão | [Relatório da Parte 2](../reports/sprint-6/part-2-implementation-report.md) |
 
-As missões 3 a 9 não foram iniciadas. Os critérios de aceitação permanecem desmarcados até a aprovação.
+A construção do índice, da missão 3, e as missões 4 a 9 não foram iniciadas. Os critérios de aceitação permanecem desmarcados até a aprovação.
 
 A revisão da Parte 1 tornou `chunk_id` único em cada `KnowledgeRetrievalResult` (ADR-028) e adiou para a Parte 4, de integração ao AIEngine, a decisão sobre como tratar uma consulta sem representação em UTF-8.
+
+A preparação da Parte 2 consolidou onze decisões de ingestão e chunking, registradas na ADR-030 antes do código. Entre elas, a ingestão é suportada somente em Linux e rejeita qualquer link simbólico visível abaixo da raiz, não apenas os externos.

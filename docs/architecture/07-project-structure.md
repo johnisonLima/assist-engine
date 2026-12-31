@@ -2,7 +2,7 @@
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
-A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-31, com a Sprint 5 concluída e a Parte 1 da Sprint 6 implementada; componentes planejados não aparecem como se já estivessem implementados.
+A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-31, com a Sprint 5 concluída e as Partes 1 e 2 da Sprint 6 implementadas; componentes planejados não aparecem como se já estivessem implementados.
 
 ## Current Structure
 
@@ -25,6 +25,12 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │   │   ├── ai/
     │   │   │   ├── __init__.py
     │   │   │   └── openai_provider.py
+    │   │   ├── knowledge/
+    │   │   │   ├── __init__.py
+    │   │   │   ├── chunking.py
+    │   │   │   ├── document_loader.py
+    │   │   │   ├── exceptions.py
+    │   │   │   └── ingestion.py
     │   │   └── memory/
     │   │       ├── __init__.py
     │   │       ├── in_memory_provider.py
@@ -89,6 +95,10 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         ├── infrastructure/
         │   ├── ai/
         │   │   └── test_openai_provider.py
+        │   ├── knowledge/
+        │   │   ├── test_chunking.py
+        │   │   ├── test_document_loader.py
+        │   │   └── test_ingestion.py
         │   └── memory/
         │       ├── test_in_memory_provider.py
         │       ├── test_memory_providers.py
@@ -179,6 +189,15 @@ Contains the asynchronous `IMemoryProvider` and `IMemoryRecorder` ports, `Memory
 
 Contains `OpenAIProvider`, the Adapter that implements `IAIProvider` with the official asynchronous OpenAI SDK, and its configuration. The Core does not import this package.
 
+### `system/src/infrastructure/knowledge/`
+
+Contains the ingestion of local TXT and Markdown documents, according to [ADR-030](../adr/ADR-030-knowledge-index-lifecycle.md). It depends only on the standard library and on `core/knowledge/`, and nothing consumes it yet:
+
+* `document_loader.py` reads and normalizes every document below the configured root without following symbolic links. It is supported only on Linux and refuses other systems.
+* `chunking.py` splits text deterministically, with limited size and overlap.
+* `ingestion.py` defines `KnowledgeIngestionConfig` and `ingest_documents`, which returns `KnowledgeEvidence` items.
+* `exceptions.py` defines `KnowledgeIngestionError`.
+
 ### `system/src/infrastructure/memory/`
 
 Contains `InMemoryMemoryProvider` and `SQLiteMemoryProvider`, the Adapters that implement `IMemoryProvider`, and their shared argument validation. The SQLite Adapter uses `aiosqlite` and opens one connection per operation. Its known limitations, including write contention and unencrypted storage, are listed in the [Sprint 5 record](../sprints/sprint-05-memory-provider.md#pendências-técnicas-e-limitações-identificadas).
@@ -201,7 +220,7 @@ The Orchestrator coordinates these components, as recorded in [ADR-022](../adr/A
 
 ### `system/tests/`
 
-Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the Memory Providers under a shared behavior suite, the integrated AI flow with a stand-in Executor selector, the integrated memory retrieval and recording flow, the complete conversation flow with `AIEngine` over a simulated AI Provider, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
+Contains pytest tests for the Core components, the OpenAI Adapter over a simulated HTTP transport, the document ingestion and chunking, the Memory Providers under a shared behavior suite, the integrated AI flow with a stand-in Executor selector, the integrated memory retrieval and recording flow, the complete conversation flow with `AIEngine` over a simulated AI Provider, and the integrated Tools flow with the real Decision Engine. One optional test calls the real OpenAI API.
 
 ### `system/pyproject.toml` and `system/src/main.py`
 
@@ -211,7 +230,7 @@ Contains pytest tests for the Core components, the OpenAI Adapter over a simulat
 
 The `docs/` tree contains architectural specifications, ADRs, project status, and Sprint records. These documents describe approved architecture and planned capabilities as well as the current implementation. Their presence does not indicate that every described component has source code in `system/src/`.
 
-In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, Business Modules, and the Interaction Lifecycle. For RAG, only the Knowledge contracts and the provider SYSTEM role are implemented; ingestion, index, search and the `AIEngine` integration are approved in ADRs 029 to 032 but not implemented.
+In particular, the architecture documents cover components and contracts not yet implemented, including Rule Engine, concrete Tools, channel adapters, Business Modules, and the Interaction Lifecycle. For RAG, only the Knowledge contracts, the provider SYSTEM role and the document ingestion are implemented; index, search and the `AIEngine` integration are approved in ADRs 029 to 032 but not implemented.
 
 ## Current Flows
 
