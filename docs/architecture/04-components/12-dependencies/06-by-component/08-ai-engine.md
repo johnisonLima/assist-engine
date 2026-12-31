@@ -12,6 +12,9 @@ flowchart TD
     AIEngine -->|await retrieve| KnowledgePort[IKnowledgeRetriever async]
 KnowledgePort -. implementado por .-> KnowledgeAdapter[Knowledge Adapter]
 KnowledgeAdapter --> KnowledgeIndex[Índice documental imutável]
+AIEngine -->|await retrieve| KnowledgePort[IKnowledgeRetriever async]
+KnowledgePort -. implementado por .-> KnowledgeAdapter[Knowledge Adapter]
+KnowledgeAdapter --> KnowledgeIndex[Índice documental imutável]
 AIEngine -->|constrói| Request[AIProviderRequest]
     Request -->|await generate| Port[IAIProvider async]
     Port -. implementado por .-> Adapter[AI Provider Adapter async]
@@ -25,9 +28,10 @@ AIEngine -->|constrói| Request[AIProviderRequest]
     Root[Composition Root] -. seleciona e instancia .-> Adapter
     Root -. injeta IAIProvider .-> AIEngine
 Root -. injeta IKnowledgeRetriever opcional .-> AIEngine
+Root -. injeta IKnowledgeRetriever opcional .-> AIEngine
 ```
 
-Quando configurado, o AIEngine consulta IKnowledgeRetriever antes da geração, de forma sequencial. Knowledge Adapter e índice são infraestrutura; o Core conhece somente o contrato. O fluxo externo do provider é assíncrono. O Adapter implementa `IAIProvider`, retorna `AIProviderResponse` e não depende de `Result`. O AI Engine interpreta a resposta normalizada e produz `Result`. O Orchestrator aguarda o Executor e depois chama o ResponseBuilder síncrono. O Decision Engine seleciona a estratégia; o Orchestrator não seleciona o provider. O Composition Root escolhe e injeta a implementação de `IAIProvider`. A sequência é serial; async não indica concorrência ou paralelismo.
+Quando configurado, o AIEngine consulta IKnowledgeRetriever antes da geração, de forma sequencial. Knowledge Adapter e índice são infraestrutura; o Core conhece somente o contrato. Quando configurado, o AIEngine consulta IKnowledgeRetriever antes da geração, de forma sequencial. Knowledge Adapter e índice são infraestrutura; o Core conhece somente o contrato. O fluxo externo do provider é assíncrono. O Adapter implementa `IAIProvider`, retorna `AIProviderResponse` e não depende de `Result`. O AI Engine interpreta a resposta normalizada e produz `Result`. O Orchestrator aguarda o Executor e depois chama o ResponseBuilder síncrono. O Decision Engine seleciona a estratégia; o Orchestrator não seleciona o provider. O Composition Root escolhe e injeta a implementação de `IAIProvider`. A sequência é serial; async não indica concorrência ou paralelismo.
 
 ## Dependências permitidas
 
@@ -65,6 +69,11 @@ Somente texto, uma geração por execução e resposta completa. Sem streaming, 
 - [ADR-021](../../../../adr/ADR-021-ai-provider-contract-ownership.md)
 - [ADR-024](../../../../adr/ADR-024-async-core-execution.md)
 - [ADR-025](../../../../adr/ADR-025-ai-engine-response-interpretation-and-provider-failures.md)
+
+
+## Knowledge
+
+A dependência de Knowledge é opcional. Quando ausente, a projeção de mensagens permanece sem SYSTEM e sem fontes. Quando presente, o AIEngine consulta a porta com a mensagem atual e coordena a geração de acordo com as ADRs 028–032. Memory permanece independente.
 
 
 ## Knowledge
