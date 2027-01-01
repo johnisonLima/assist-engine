@@ -1,7 +1,7 @@
 # Sprint 7 — Data Provider
 
 - **Fase:** 5 — Providers
-- **Estado:** Em andamento; Partes 1 a 5 concluídas; Parte 6 implementada, aguardando aprovação; Parte 7 não iniciada
+- **Estado:** Em andamento; Partes 1 a 6 concluídas e aprovadas; Parte 7 não iniciada
 - **Pergunta orientadora:** O domínio consegue acessar dados sem depender da tecnologia?
 - **Decisão:** [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md), que define escopo, papéis, localização e itens fora do escopo.
 
@@ -16,7 +16,7 @@ O objetivo e as missões estão no [planejamento](README.md#sprint-7--data-provi
 | 3 | Contrato: modelo, Repository e exceção da fronteira | Concluída e aprovada | `system/src/modules/orders/`; commit `d84074e` |
 | 4 | Extração da conexão SQLite, sem mudança de comportamento da memória | Concluída e aprovada | [Relatório da Parte 4](../reports/sprint-7/part-4-implementation-report.md) |
 | 5 | Providers SQLite e InMemory | Concluída e aprovada | [Relatório da Parte 5](../reports/sprint-7/part-5-implementation-report.md) |
-| 6 | Tool concreta, composição e fluxo integrado | Implementada; aguardando aprovação | [Relatório da Parte 6](../reports/sprint-7/part-6-implementation-report.md) |
+| 6 | Tool concreta, composição e fluxo integrado | Concluída e aprovada | [Relatório da Parte 6](../reports/sprint-7/part-6-implementation-report.md); [encerramento](#encerramento-da-parte-6) |
 | 7 | Validação final e documentação | Não iniciada | — |
 
 A Parte 3 criou `Order`, `IOrderRepository` e `OrderRepositoryError`, sem implementação da porta. O caso de pedidos é somente uma referência para validar a arquitetura.
@@ -64,4 +64,52 @@ S5-06, S5-13 e S7-01 a S7-05 se referem à `SQLiteConnection`; S7-08 a S7-10, à
 | ID | Limitação | Resolução |
 |---|---|---|
 | S7-06 | `InMemoryOrderRepository` aceitava pedido com texto sem representação em UTF-8, que o SQLite não poderia fornecer. | Resolvida na Parte 5: os dois Providers aplicam a mesma validação, no mesmo momento, durante a consulta ([detalhes](../reports/sprint-7/part-5-implementation-report.md#5-correção-da-divergência-s7-06)). |
-| S7-07 | Pela `ToolInvocationPort`, um `order_id` vazio ou só com espaços chegava ao Repository e levantava `ValueError`, em vez de retornar `invocation.invalid_parameters`, contrariando a ADR-013. Registrada como limitação na primeira versão da Parte 6, no commit `e3dd254`. | Corrigida na Parte 6, em duas etapas. A [primeira](../reports/sprint-7/part-6-s7-07-correction-report.md), no commit `7529afc`, recusava o valor dentro de `execute`; a revisão apontou que a ADR-013 não permite executar a Tool. Na [correção arquitetural](../reports/sprint-7/part-6-s7-07-architectural-correction-report.md), a Tool declara a restrição, e o ToolRunner a verifica antes da execução, nos dois caminhos. Aguarda revisão. |
+| S7-07 | Pela `ToolInvocationPort`, um `order_id` vazio ou só com espaços chegava ao Repository e levantava `ValueError`, em vez de retornar `invocation.invalid_parameters`, contrariando a ADR-013. Registrada como limitação na primeira versão da Parte 6, no commit `e3dd254`. | Corrigida na Parte 6, em duas etapas. A [primeira](../reports/sprint-7/part-6-s7-07-correction-report.md), no commit `7529afc`, recusava o valor dentro de `execute`; a revisão apontou que a ADR-013 não permite executar a Tool. Na [correção arquitetural](../reports/sprint-7/part-6-s7-07-architectural-correction-report.md), a Tool declara a restrição, e o ToolRunner a verifica antes da execução, nos dois caminhos. Essa é a solução definitiva, publicada no commit `bf041d9` e aprovada em 2027-01-01. |
+
+## Encerramento da Parte 6
+
+Aprovada pelo responsável pelo projeto em 2027-01-01, após revisão arquitetural independente.
+
+- **Objetivo:** validar o acesso a dados de ponta a ponta, com uma Tool concreta, sua composição e o fluxo integrado.
+- **Tool concreta:** `OrderLookupTool`, com `OrderLookupParameterAdapter` e `OrderLookupResultConverter`, em `infrastructure/tools/`.
+- **Integração com o Repository:** a Tool recebe `IOrderRepository` por injeção e não conhece o Provider.
+- **Composição:** `compose_order_lookup`, no Composition Root, aceita qualquer implementação da porta.
+- **Fluxo integrado:** verificado pelo Tool Engine e pela `ToolInvocationPort`, com os Providers InMemory e SQLite.
+- **Correção arquitetural do S7-07:** a primeira correção (`7529afc`) foi substituída pela definitiva, publicada no commit `bf041d91a32a6ad8c95ca4ca2560ca9a7018b196`. O histórico está em [Resolvidas](#resolvidas).
+- **Resultado da revisão independente:** confirmou a aderência à ADR-013, a validação compartilhada pelos dois caminhos, a não execução da Tool com parâmetros inválidos, a ausência de validação duplicada e de dependências indevidas entre Core e domínio, e a preservação dos contratos existentes.
+
+### Checklist
+
+**Arquitetura**
+
+- [x] ADR-034 respeitada.
+- [x] ADR-013 respeitada.
+- [x] Tool depende da interface Repository.
+- [x] Provider concreto isolado na infraestrutura.
+- [x] Composition Root responsável pela composição.
+- [x] Core independente do domínio de pedidos.
+- [x] Validação anterior à execução da Tool.
+- [x] Tool Engine e `ToolInvocationPort` compartilham o ToolRunner.
+- [x] S7-07 resolvido.
+
+**Implementação**
+
+- [x] Tool concreta implementada.
+- [x] Adapter e conversor implementados.
+- [x] Composition Root integrado.
+- [x] Fluxo integrado validado.
+- [x] Providers InMemory e SQLite utilizados nos testes.
+
+**Testes** — execução local pelo agente, não em CI
+
+- [x] Python 3.10.12: 1705 aprovados, 0 reprovados, 1 ignorado.
+- [x] Python 3.12.3: 1705 aprovados, 0 reprovados, 1 ignorado.
+- [x] 31 defeitos injetados, todos detectados na rodada final.
+- [x] `git diff --check` aprovado.
+
+**Git** — branch `feature/data-provider`
+
+- [x] Commit da correção arquitetural identificado: `bf041d91a32a6ad8c95ca4ca2560ca9a7018b196`.
+- [x] Correção arquitetural publicada.
+- [x] Registro formal de aprovação commitado, no commit que introduz este checklist.
+- [x] Registro formal de aprovação publicado, com o push desse mesmo commit.

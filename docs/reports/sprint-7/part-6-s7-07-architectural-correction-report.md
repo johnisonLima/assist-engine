@@ -2,6 +2,8 @@
 
 **Data:** 2026-12-31
 **Commit-base:** `7529afca82148a58343caaa7f27b405b10de0aff`, em `feature/data-provider`
+**Commit da correção:** `bf041d91a32a6ad8c95ca4ca2560ca9a7018b196`
+**Estado:** Publicada; aprovada com a Parte 6 em 2027-01-01
 
 ## 1. Contexto
 
@@ -124,7 +126,7 @@ Essas mudanças decorrem do novo ponto de recusa. Nenhum teste do subsistema de 
 
 ## 10. Resultados por versão do Python
 
-A partir de `system/`, com o interpretador de cada ambiente:
+Execução local pelo agente, não em CI. A partir de `system/`, com o interpretador de cada ambiente:
 
 ```bash
 PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 python -m pytest -q -rs -p no:cacheprovider tests
@@ -184,8 +186,13 @@ Nenhuma ADR foi alterada, e não foi encontrada contradição que o exija.
 
 ## 14. Estado do Git
 
-Branch `feature/data-provider`, com HEAD local e remoto em `7529afc`. O working tree estava limpo no início. Nenhum commit, push, merge ou rebase foi feito.
+**Na entrega para revisão, em 2026-12-31:** branch `feature/data-provider`, com HEAD local e remoto em `7529afc`. O working tree estava limpo no início. Nenhum commit, push, merge ou rebase foi feito pelo agente.
+
+**Após a publicação, em 2027-01-01:** a correção foi commitada e publicada pelo responsável pelo projeto no commit `bf041d91a32a6ad8c95ca4ca2560ca9a7018b196`, filho direto do commit-base. HEAD local e remoto coincidiam nesse commit, com o working tree limpo, antes do registro da aprovação.
 
 ## 15. Conclusão
 
-**A — Pronta para nova revisão.** A validação declarada pela Tool é executada pelo ToolRunner antes de `execute`, igualmente nos dois caminhos. A Parte 6 continua aguardando aprovação, e a Parte 7 não foi iniciada.
+A validação declarada pela Tool é executada pelo ToolRunner antes de `execute`, igualmente nos dois caminhos.
+
+- **Na entrega:** classificação A, pronta para nova revisão, com a Parte 6 aguardando aprovação.
+- **Estado final:** a revisão independente confirmou a solução, e a Parte 6 foi [aprovada em 2027-01-01](../../sprints/sprint-07-data-provider.md#encerramento-da-parte-6). A Parte 7 não foi iniciada.

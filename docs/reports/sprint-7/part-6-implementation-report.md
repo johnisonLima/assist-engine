@@ -1,8 +1,8 @@
 # Relatório de Implementação — Sprint 7, Parte 6
 
 **Data:** 2026-12-31
-**Branch:** `feature/data-provider`; primeira versão no commit `e3dd254`
-**Estado:** Implementada, com a correção arquitetural do S7-07; aguardando aprovação do responsável pelo projeto
+**Branch:** `feature/data-provider`; primeira versão no commit `e3dd254`; versão aprovada no commit `bf041d9`
+**Estado:** Concluída, com a correção arquitetural do S7-07; aprovada pelo responsável pelo projeto em 2027-01-01 ([encerramento](../../sprints/sprint-07-data-provider.md#encerramento-da-parte-6))
 **Decisão:** [ADR-034](../../adr/ADR-034-data-access-boundary-and-provider-architecture.md)
 
 ## 1. Escopo
@@ -88,8 +88,8 @@ A revisão independente do commit `e3dd254` apontou como inconsistência contrat
 - **Problema:** pela `ToolInvocationPort`, um `order_id` vazio ou só com espaços levantava `ValueError`. A ADR-013 exige uma falha `invocation.invalid_parameters`.
 - **Causa:** `ParameterSpec` não permitia declarar restrições de valor. Somente o `ParameterAdapter` recusava o texto vazio, e a porta não passa por ele.
 - **Primeira correção, no commit `7529afc`:** a Tool passou a validar o identificador dentro de `execute`. O Repository deixou de ser chamado, mas a Tool ainda era executada, o que a ADR-013 não permite ([relatório](part-6-s7-07-correction-report.md)).
-- **Correção arquitetural:** `ParameterSpec` passou a aceitar restrições declaradas pela Tool, verificadas pelo ToolRunner antes de `execute`. As validações da Tool e do adapter foram removidas ([relatório](part-6-s7-07-architectural-correction-report.md)).
-- **Situação:** corrigida; aguardando revisão.
+- **Correção arquitetural, no commit `bf041d91a32a6ad8c95ca4ca2560ca9a7018b196`:** `ParameterSpec` passou a aceitar restrições declaradas pela Tool, verificadas pelo ToolRunner antes de `execute`. As validações da Tool e do adapter foram removidas ([relatório](part-6-s7-07-architectural-correction-report.md)).
+- **Situação:** resolvida. A correção arquitetural é a solução definitiva, confirmada pela revisão independente.
 
 Nos dois caminhos, o ToolRunner recusa o identificador inválido com `invocation.invalid_parameters`, sem executar a Tool nem repetir a tentativa. Pelo Tool Engine, o conversor produz um `ControlledFailureResult` com o mesmo código.
 
@@ -97,7 +97,7 @@ Nos dois caminhos, o ToolRunner recusa o identificador inválido com `invocation
 
 Ambientes e comando do [relatório da Parte 4](part-4-implementation-report.md#7-validação).
 
-Resultados após a correção arquitetural do S7-07. A suíte completa tinha 1637 aprovados na primeira versão da Parte 6 e 1668 após a primeira correção, sempre com 1 ignorado.
+Resultados após a correção arquitetural do S7-07, em execução local pelo agente, não em CI. A suíte completa tinha 1637 aprovados na primeira versão da Parte 6 e 1668 após a primeira correção, sempre com 1 ignorado.
 
 | Grupo | Caminhos | Python 3.10.12 | Python 3.12.3 |
 |---|---|---|---|
@@ -112,6 +112,8 @@ Resultados após a correção arquitetural do S7-07. A suíte completa tinha 163
 | **Suíte completa** | `tests` | **1705 e 1 ignorado (14,14 s)** | **1705 e 1 ignorado (13,63 s)** |
 
 Nenhum teste foi reprovado. O ignorado é a chamada real à OpenAI. São 152 testes novos na Parte 6; nenhum anterior a ela foi alterado.
+
+Em 2027-01-01, antes do registro da aprovação, a suíte completa foi reexecutada localmente sobre o commit publicado `bf041d9`, com os mesmos totais nas duas versões.
 
 - **Isolamento:** a Tool só importa os contratos de Tools e o domínio; somente a Composition Root conhece a Tool; nenhum módulo de `src/` importa os Providers de dados; não há ciclo de importação em `src/`.
 - **Defeitos injetados:** 31 na correção arquitetural e, antes dela, 41 na versão do commit `7529afc`, em cópias externas, todos detectados.

@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 6 estão concluídas. A Sprint 7 — Data Provider está em andamento, com as Partes 1 a 5 concluídas, a Parte 6 implementada e aguardando aprovação e a Parte 7 não iniciada. As Sprints 8 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 6 estão concluídas. A Sprint 7 — Data Provider está em andamento, com as Partes 1 a 6 concluídas e aprovadas e a Parte 7 não iniciada. As Sprints 8 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -89,7 +89,7 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 7 — Data Provider
 
-- **Estado:** Em andamento; Partes 1 a 5 concluídas; Partes 6 e 7 não iniciadas
+- **Estado:** Em andamento; Partes 1 a 6 concluídas e aprovadas; Parte 7 não iniciada
 - **Pergunta:** O domínio consegue acessar dados sem depender da tecnologia?
 - **Missões:** Repository específico do domínio; Providers SQLite e InMemory; mapeamento entre registro e modelo; Tool concreta consumidora; testes.
 - **Entrega esperada:** Camada de dados desacoplada do Core.
@@ -106,7 +106,7 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 | 3 | Contrato: modelo, Repository e exceção da fronteira | Concluída |
 | 4 | Extração da conexão SQLite, sem mudança de comportamento | Concluída |
 | 5 | Providers SQLite e InMemory | Concluída |
-| 6 | Tool concreta, composição e fluxo integrado | Implementada; aguardando aprovação |
+| 6 | Tool concreta, composição e fluxo integrado | Concluída e aprovada |
 | 7 | Validação final e documentação | Não iniciada |
 
 ## Fase 6 — Comunicação
