@@ -2,7 +2,7 @@
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
-A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-31, com a Sprint 5 concluída e as Partes 1 a 3 da Sprint 6 implementadas; componentes planejados não aparecem como se já estivessem implementados.
+A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2027-01-01, com as Sprints 1 a 7 concluídas; componentes planejados não aparecem como se já estivessem implementados.
 
 ## Estrutura Atual
 
@@ -22,9 +22,15 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │   ├── main.py
     │   ├── infrastructure/
     │   │   ├── __init__.py
+    │   │   ├── sqlite_connection.py
     │   │   ├── ai/
     │   │   │   ├── __init__.py
     │   │   │   └── openai_provider.py
+    │   │   ├── data/
+    │   │   │   ├── __init__.py
+    │   │   │   ├── in_memory_order_repository.py
+    │   │   │   ├── sqlite_order_repository.py
+    │   │   │   └── validation.py
     │   │   ├── knowledge/
     │   │   │   ├── __init__.py
     │   │   │   ├── chunking.py
@@ -34,11 +40,22 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │   │   │   ├── ingestion.py
     │   │   │   ├── knowledge_index.py
     │   │   │   └── text_terms.py
-    │   │   └── memory/
+    │   │   ├── memory/
+    │   │   │   ├── __init__.py
+    │   │   │   ├── in_memory_provider.py
+    │   │   │   ├── sqlite_provider.py
+    │   │   │   └── validation.py
+    │   │   └── tools/
     │   │       ├── __init__.py
-    │   │       ├── in_memory_provider.py
-    │   │       ├── sqlite_provider.py
-    │   │       └── validation.py
+    │   │       ├── order_lookup_capability.py
+    │   │       └── order_lookup_tool.py
+    │   ├── modules/
+    │   │   ├── __init__.py
+    │   │   └── orders/
+    │   │       ├── __init__.py
+    │   │       ├── exceptions.py
+    │   │       ├── order.py
+    │   │       └── order_repository.py
     │   └── core/
     │       ├── __init__.py
     │       ├── ai/
@@ -98,8 +115,15 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │           └── tool_engine.py
     └── tests/
         ├── infrastructure/
+        │   ├── test_sqlite_connection.py
         │   ├── ai/
         │   │   └── test_openai_provider.py
+        │   ├── data/
+        │   │   ├── test_data_isolation.py
+        │   │   ├── test_in_memory_order_repository.py
+        │   │   ├── test_order_repositories.py
+        │   │   ├── test_sqlite_order_repository.py
+        │   │   └── test_validation.py
         │   ├── knowledge/
         │   │   ├── test_chunking.py
         │   │   ├── test_document_loader.py
@@ -107,21 +131,35 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         │   │   ├── test_ingestion.py
         │   │   ├── test_knowledge_index.py
         │   │   └── test_text_terms.py
-        │   └── memory/
-        │       ├── test_in_memory_provider.py
-        │       ├── test_memory_providers.py
-        │       └── test_sqlite_provider.py
+        │   ├── memory/
+        │   │   ├── test_in_memory_provider.py
+        │   │   ├── test_memory_providers.py
+        │   │   └── test_sqlite_provider.py
+        │   └── tools/
+        │       ├── test_order_lookup_capability.py
+        │       ├── test_order_lookup_tool.py
+        │       └── test_tools_isolation.py
+        ├── modules/
+        │   ├── test_modules_isolation.py
+        │   └── orders/
+        │       ├── test_order.py
+        │       └── test_order_repository.py
         ├── integration/
         │   ├── test_ai_flow.py
         │   ├── test_conversation_flow.py
         │   ├── test_knowledge_flow.py
         │   ├── test_memory_flow.py
+        │   ├── test_order_lookup_flow.py
+        │   ├── test_order_lookup_invocation.py
+        │   ├── test_rag_flow.py
         │   └── test_tool_flow.py
         └── core/
             ├── test_core_isolation.py
             ├── ai/
             │   ├── test_ai_engine.py
-            │   └── test_ai_provider.py
+            │   ├── test_ai_engine_knowledge.py
+            │   ├── test_ai_provider.py
+            │   └── test_knowledge_policy.py
             ├── application/
             │   ├── test_decision_engine.py
             │   └── test_orchestrator.py
@@ -162,7 +200,7 @@ O código-fonte e os testes estão contidos em `system/`.
 
 ### `system/src/core/domain/`
 
-Contém os modelos de domínio implementados: `Message`, `Request`, `Context`, `Response`, `Result`, `ConversationId` e `MemoryEntry`. `Context` é um contexto de execução imutável, com `CapabilityIntent` opcional, definido junto a `CapabilityKey` em `capability.py), além de identidade de conversa e entradas de memória opcionais, preenchidas por `ContextBuilder` e `MemoryRetrievalStep`. `Result` é abstrato e possui quatro variantes; não declara `data`, cuja definição continua pendente.
+Contém os modelos de domínio implementados: `Message`, `Request`, `Context`, `Response`, `Result`, `ConversationId` e `MemoryEntry`. `Context` é um contexto de execução imutável, com `CapabilityIntent` opcional, definido junto a `CapabilityKey` em `capability.py`, além de identidade de conversa e entradas de memória opcionais, preenchidas por `ContextBuilder` e `MemoryRetrievalStep`. `Result` é abstrato e possui quatro variantes; não declara `data`, cuja definição continua pendente.
 
 ### `system/src/core/application/`
 
@@ -172,7 +210,7 @@ Contém os contratos `Executor`, `CapabilityRecognizer` e `IDecisionEngine`, al�
 
 Contém o subsistema Tools:
 
-* `contracts.py` define `Tool`, `ToolResult`, `ParameterSpec`, `RetryPolicy` e `ToolInvocationPort`.
+* `contracts.py` define `Tool`, `ToolResult`, `ParameterSpec`, `ParameterConstraint`, `RetryPolicy` e `ToolInvocationPort`.
 * `metadata.py` valida os metadados declarados por uma Tool e define `ToolContractError`. É compartilhado pelo Registry e pelo Runner sem criar ciclo de importação.
 * `registry.py` e `runner.py` localizam Tools e fornecem o mecanismo único de validação, execução e nova tentativa.
 * `invocation.py` implementa `ToolInvocationPort` delegando a execução ao Runner.
@@ -180,7 +218,7 @@ Contém o subsistema Tools:
 * `capabilities.py` define alvos de execução, `ParameterAdapter`, `ToolResultConverter`, `CapabilityBinding` e seu catálogo.
 * `tool_engine.py` implementa `ToolEngine`, o Executor assíncrono que executa a capacidade identificada pela intenção.
 
-Não há Tools concretas em `system/src/`; a suíte de testes fornece suas próprias implementações.
+O pacote não contém Tools concretas; a única existente está em `infrastructure/tools/`.
 
 ### `system/src/core/ai/`
 
@@ -201,6 +239,10 @@ Contém as portas assíncronas `IMemoryProvider` e `IMemoryRecorder`, `MemoryPro
 
 Contém `OpenAIProvider`, o Adapter que implementa `IAIProvider` com o SDK assíncrono oficial da OpenAI, e sua configuração. O Core não importa esse pacote.
 
+### `system/src/infrastructure/data/`
+
+Contém `SQLiteOrderRepository` e `InMemoryOrderRepository`, os Providers que implementam `IOrderRepository`, e a validação comum do identificador e dos registros, aplicada durante `find_by_id`, conforme a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md). O Provider SQLite lê um banco preexistente em modo somente leitura e não cria estrutura; o esquema esperado está no [relatório da Parte 5 da Sprint 7](../reports/sprint-7/part-5-implementation-report.md#2-esquema-esperado). `OrderLookupTool` os consome pela porta.
+
 ### `system/src/infrastructure/knowledge/`
 
 Contém a ingestão de documentos locais TXT e Markdown, o índice em memória e o Retriever textual, conforme a [ADR-030](../adr/ADR-030-knowledge-index-lifecycle.md) e a [ADR-033](../adr/ADR-033-textual-retrieval-strategy.md). Depende apenas da biblioteca padrão e de `core/knowledge/`. É montado pelo Composition Root:
@@ -215,11 +257,26 @@ Contém a ingestão de documentos locais TXT e Markdown, o índice em memória e
 
 ### `system/src/infrastructure/memory/`
 
-Contém `InMemoryMemoryProvider` e `SQLiteMemoryProvider`, os Adapters que implementam `IMemoryProvider`, além da validação compartilhada de argumentos. O Adapter SQLite usa `aiosqlite` e abre uma conexão por operação. Suas limitações conhecidas, incluindo contenção de escrita e armazenamento sem criptografia, estão listadas no [registro da Sprint 5](../sprints/sprint-05-memory-provider.md#pendências-técnicas-e-limitações-identificadas).
+Contém `InMemoryMemoryProvider` e `SQLiteMemoryProvider`, os Adapters que implementam `IMemoryProvider`, além da validação compartilhada de argumentos. O Adapter SQLite usa a conexão compartilhada `SQLiteConnection` e abre uma por operação. Suas limitações conhecidas, incluindo contenção de escrita e armazenamento sem criptografia, estão listadas no [registro da Sprint 5](../sprints/sprint-05-memory-provider.md#pendências-técnicas-e-limitações-identificadas).
+
+### `system/src/infrastructure/tools/`
+
+Contém a Tool do caso de referência da [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md). O pacote não conhece os Providers nem a tecnologia de persistência:
+
+* `order_lookup_tool.py` define `OrderLookupTool`, que consulta `IOrderRepository`, e `OrderLookupData`, que distingue o pedido inexistente.
+* `order_lookup_capability.py` define a chave, o payload, o `ParameterAdapter` e o `ToolResultConverter` da capacidade.
+
+### `system/src/infrastructure/sqlite_connection.py`
+
+Contém `SQLiteConnection` e `SQLParameters`, detalhe interno compartilhado pelos adapters SQLite, conforme a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md); não é uma porta. Cuida da abertura, do encerramento, do cancelamento e da proteção do modo somente leitura, sem SQL, esquema nem modelo de nenhum adapter. O funcionamento está no [relatório da Parte 4 da Sprint 7](../reports/sprint-7/part-4-implementation-report.md), e as limitações, no [registro da Sprint](../sprints/sprint-07-data-provider.md#limitações-e-riscos).
+
+### `system/src/modules/orders/`
+
+Contém o caso de referência da ADR-034: o modelo imutável `Order`, a porta assíncrona `IOrderRepository` e `OrderRepositoryError`. Os Providers estão em `infrastructure/data/`. O pacote contém somente modelo e contratos; não é um Business Module.
 
 ### `system/src/composition_root.py`
 
-Lê a configuração do provider e injeta o Adapter no `AIEngine`. `compose_knowledge` lê a configuração de Knowledge, ingere os documentos, constrói o índice e retorna o Retriever e a `KnowledgePolicy`, que `compose_ai_engine` repassa ao `AIEngine`; sem eles, Knowledge fica desabilitado. `compose_tools` compõe o subsistema Tools sobre um único `ToolRunner` e rejeita Tools ou capacidades duplicadas, bem como alvos que façam referência a Tools não registradas. `compose_application` conecta esse subsistema, os reconhecedores e um Executor alternativo ao Decision Engine e ao `Orchestrator`. `compose_sqlite_memory` lê o caminho do banco de dados e o limite do histórico; quando a memória é fornecida, o Pipeline inclui `MemoryRetrievalStep` e o `Orchestrator` recebe `ConversationMemoryRecorder`, ambos usando o mesmo provider. Caso contrário, o Pipeline não possui etapas e nada é registrado.
+Lê a configuração do provider e injeta o Adapter no `AIEngine`. `compose_knowledge` lê a configuração de Knowledge, ingere os documentos, constrói o índice e retorna o Retriever e a `KnowledgePolicy`, que `compose_ai_engine` repassa ao `AIEngine`; sem eles, Knowledge fica desabilitado. `compose_tools` compõe o subsistema Tools sobre um único `ToolRunner` e rejeita Tools ou capacidades duplicadas, bem como alvos que façam referência a Tools não registradas. `compose_order_lookup` recebe um `IOrderRepository` e fornece a Tool de consulta de pedido e seu Binding. `compose_application` conecta esse subsistema, os reconhecedores e um Executor alternativo ao Decision Engine e ao `Orchestrator`. `compose_sqlite_memory` lê o caminho do banco de dados e o limite do histórico; quando a memória é fornecida, o Pipeline inclui `MemoryRetrievalStep` e o `Orchestrator` recebe `ConversationMemoryRecorder`, ambos usando o mesmo provider. Caso contrário, o Pipeline não possui etapas e nada é registrado.
 
 ### `system/src/core/pipeline/`
 
@@ -235,7 +292,7 @@ O Orchestrator coordena esses componentes, conforme registrado na [ADR-022](../a
 
 ### `system/tests/`
 
-Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um transporte HTTP simulado, a ingestão e a divisão de documentos em trechos, o índice e o Retriever textual, o fluxo integrado da ingestão à recuperação, o AI Engine com Knowledge e a conversa completa sobre documentos reais com AI Provider simulado, os Memory Providers sob uma suíte compartilhada de comportamento, o fluxo integrado de IA com um seletor de Executor substituto, o fluxo integrado de recuperação e gravação de memória, o fluxo completo de conversa com `AIEngine` sobre um AI Provider simulado e o fluxo integrado de Tools com o Decision Engine real. Um teste opcional chama a API real da OpenAI.
+Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um transporte HTTP simulado, a ingestão e a divisão de documentos em trechos, o índice e o Retriever textual, o fluxo integrado da ingestão à recuperação, o AI Engine com Knowledge e a conversa completa sobre documentos reais com AI Provider simulado, os Memory Providers sob uma suíte compartilhada de comportamento, o fluxo integrado de IA com um seletor de Executor substituto, o fluxo integrado de recuperação e gravação de memória, o fluxo completo de conversa com `AIEngine` sobre um AI Provider simulado e o fluxo integrado de Tools com o Decision Engine real, a conexão SQLite compartilhada, os Providers de pedidos sob uma suíte comum, a Tool de consulta de pedido e seu fluxo integrado com os dois Providers, e o contrato e o isolamento de `modules/`. Um teste opcional chama a API real da OpenAI.
 
 ### `system/pyproject.toml` e `system/src/main.py`
 
@@ -245,7 +302,7 @@ Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um tra
 
 A árvore `docs/` contém especificações arquiteturais, ADRs, o estado do projeto e os registros das Sprints. Esses documentos descrevem tanto a arquitetura aprovada e as capacidades planejadas quanto a implementação atual. Sua existência não significa que todos os componentes descritos já possuam código-fonte em `system/src/`.
 
-Em particular, os documentos de arquitetura abrangem componentes e contratos ainda não implementados, incluindo Rule Engine, Tools concretas, adaptadores de canal, Business Modules e o ciclo de vida da interação. No caso de RAG, os contratos de Knowledge, o papel SYSTEM do provider, a ingestão documental, o índice, o Retriever e a integração com o `AIEngine` estão implementados.
+Em particular, os documentos de arquitetura abrangem componentes e contratos ainda não implementados, incluindo Rule Engine, adaptadores de canal, Business Modules e o ciclo de vida da interação. No caso de RAG, os contratos de Knowledge, o papel SYSTEM do provider, a ingestão documental, o índice, o Retriever e a integração com o `AIEngine` estão implementados.
 
 ## Fluxos Atuais
 
@@ -265,6 +322,8 @@ Quando o Executor selecionado é `AIEngine`, ele aguarda `IAIProvider`, implemen
 
 ## Trabalho Planejado
 
-O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 6 estão registradas como concluídas. As Sprints 7 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
+O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 7 estão registradas como concluídas, e as Sprints 8 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
+
+Para a Sprint 7, a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md) aprovou os locais em `system/src/`, e todos já existem: o contrato em `modules/orders/`, a conexão compartilhada, os Providers em `infrastructure/data/` e a Tool em `infrastructure/tools/`. A validação final está no [relatório da Parte 7](../reports/sprint-7/part-7-final-validation-report.md).
 
 Este documento deve ser atualizado quando a estrutura do repositório mudar, mantendo a distinção entre a implementação atual, as especificações arquiteturais e os planos futuros.

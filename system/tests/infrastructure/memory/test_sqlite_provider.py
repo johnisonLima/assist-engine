@@ -13,6 +13,7 @@ from core.domain.conversation import ConversationId
 from core.domain.memory_entry import MemoryEntry
 from core.domain.message import MessageRole
 from core.memory.exceptions import MemoryProviderError
+from infrastructure import sqlite_connection
 from infrastructure.memory import sqlite_provider
 from infrastructure.memory.sqlite_provider import SQLiteMemoryProvider
 
@@ -184,7 +185,7 @@ def test_corrupted_file_is_a_provider_failure(path, operation):
 @pytest.mark.parametrize("operation", [append, read])
 def test_busy_database_is_a_provider_failure(path, operation, monkeypatch):
     append(path)
-    monkeypatch.setattr(sqlite_provider, "_BUSY_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(sqlite_connection, "_BUSY_TIMEOUT_SECONDS", 0.05)
 
     with write_lock(path):
         with pytest.raises(MemoryProviderError) as error:
@@ -357,7 +358,9 @@ def test_cancellation_after_a_failure_while_opening_is_not_lost(tmp_path, monkey
         stopping.set()
         release.wait(TIMEOUT)
 
-    monkeypatch.setattr(sqlite_provider._Connection, "_close_opened", slow_close)
+    monkeypatch.setattr(
+        sqlite_connection.SQLiteConnection, "_close_opened", slow_close
+    )
 
     async def run() -> None:
         operation = asyncio.create_task(

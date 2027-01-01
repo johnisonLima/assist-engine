@@ -119,9 +119,25 @@ Exemplos:
 * enviar notificações;
 * acessar sistemas externos.
 
+## Contrato de entrada
+
+Cada Tool declara seus parâmetros em `parameters_spec`: nome, tipo, obrigatoriedade e, quando necessário, restrições de valor (`ParameterConstraint`). O ToolRunner verifica tudo antes de `execute`, tanto para o Tool Engine quanto para a `ToolInvocationPort`; parâmetros inválidos não executam a Tool ([ADR-013](../../adr/ADR-013-tool-invocation-port.md)).
+
+Uma restrição é um predicado síncrono e sem I/O sobre um único parâmetro. A regra pertence à Tool, e o Core conhece somente o mecanismo. O `ParameterAdapter` não a repete.
+
+## Responsabilidade
+
 Cada Tool deve possuir responsabilidade única.
 
 Ela existe para executar uma ação específica, não para coordenar processos completos.
+
+## Tools que consultam dados
+
+Uma Tool que consulta dados de aplicação consome o Repository do domínio, recebido por injeção, conforme a [ADR-034](../../adr/ADR-034-data-access-boundary-and-provider-architecture.md). Ela não contém SQL nem conhece o Provider concreto ou a tecnologia de persistência, e não aplica regra de negócio. Quando a operação exigir regra de negócio, a responsabilidade pertence a um Business Module.
+
+O Tool Engine não participa dessa relação: continua conhecendo somente o contrato da Tool.
+
+O caso de referência é `OrderLookupTool`, em `infrastructure/tools/`, descrito no [relatório da Parte 6 da Sprint 7](../../reports/sprint-7/part-6-implementation-report.md).
 
 ---
 
@@ -315,5 +331,6 @@ O Tool Engine continua implementando o contrato geral `async execute(request, co
 
 - [ADR-010 — Tools como capacidades](../../adr/ADR-010-tools-as-capabilities.md)
 - [ADR-013 — Porta de invocação técnica de Tools](../../adr/ADR-013-tool-invocation-port.md)
+- [ADR-034 — Data Access Boundary and Provider Architecture](../../adr/ADR-034-data-access-boundary-and-provider-architecture.md)
 - [Core Execution Contracts](../09-core-execution-contracts.md)
 - [Tool Result Contract](../10-tool-result-contract.md)

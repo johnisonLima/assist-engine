@@ -125,6 +125,8 @@ Essa estrutura pertence exclusivamente ao domínio da aplicação.
 
 O Core permanece completamente independente dessa organização.
 
+Quando o domínio precisar de dados, a [ADR-034](../../adr/ADR-034-data-access-boundary-and-provider-architecture.md) define a fronteira: os modelos e o Repository, porta específica de acesso aos dados, residem em `modules/<domínio>/`, e os Providers concretos, em `infrastructure/data/`. Um pacote em `modules/<domínio>/` que contenha somente modelos e contratos não constitui um Business Module; o módulo passa a existir quando implementa `Executor`.
+
 ---
 
 # 9. Independência do Core
@@ -152,7 +154,7 @@ Os Business Modules podem conhecer:
 * o contrato geral `Executor`, que implementam para participar como estratégia de execução;
 * contratos do Core necessários às capacidades que utilizam, incluindo `ToolInvocationPort` quando aplicável;
 * serviços pertencentes ao domínio;
-* infraestrutura específica da aplicação.
+* contratos ou abstrações para a infraestrutura específica da aplicação, incluindo o Repository do próprio domínio, sem dependência das implementações concretas.
 
 Essas dependências permanecem restritas ao domínio representado pelo módulo.
 
@@ -257,4 +259,5 @@ Esse princípio estabelece uma clara separação entre o motor de conversação 
 - [ADR-010 — Tools como capacidades](../../adr/ADR-010-tools-as-capabilities.md)
 - [ADR-013 — Porta de invocação técnica de Tools](../../adr/ADR-013-tool-invocation-port.md)
 - [ADR-015 — Business Modules como estratégias de execução](../../adr/ADR-015-business-modules-as-executors.md)
+- [ADR-034 — Data Access Boundary and Provider Architecture](../../adr/ADR-034-data-access-boundary-and-provider-architecture.md)
 - [Core Execution Contracts](../09-core-execution-contracts.md)

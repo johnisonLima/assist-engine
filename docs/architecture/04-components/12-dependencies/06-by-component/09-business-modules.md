@@ -25,7 +25,7 @@ Os Business Modules concentram regras e decisões de domínio das aplicações c
 | Componentes pertencentes ao próprio domínio | Direta | Implementar a lógica de negócio. |
 | Contratos ou abstrações para recursos de infraestrutura da aplicação | Contrato | Permitir ao módulo utilizar recursos necessários ao domínio sem depender de implementações concretas. |
 
-As implementações concretas de infraestrutura pertencem a adaptadores ou à camada externa apropriada da aplicação; os Business Modules dependem somente das abstrações necessárias. O uso de `ToolInvocationPort` não estabelece dependência com `Tool Engine`, Registry ou implementações concretas de Tools. A porta permite invocar Tools individuais; não permite invocar ToolFlows. O módulo interpreta o `ToolResult` conforme suas regras de domínio. A participação no fluxo geral ocorre pelo contrato `Executor`; a porta continua sendo apenas uma capacidade interna do módulo.
+As implementações concretas de infraestrutura pertencem a adaptadores ou à camada externa apropriada da aplicação; os Business Modules dependem somente das abstrações necessárias. Para acesso a dados, a abstração é o Repository do próprio domínio, conforme a [ADR-034](../../../../adr/ADR-034-data-access-boundary-and-provider-architecture.md). O uso de `ToolInvocationPort` não estabelece dependência com `Tool Engine`, Registry ou implementações concretas de Tools. A porta permite invocar Tools individuais; não permite invocar ToolFlows. O módulo interpreta o `ToolResult` conforme suas regras de domínio. A participação no fluxo geral ocorre pelo contrato `Executor`; a porta continua sendo apenas uma capacidade interna do módulo.
 
 ---
 
@@ -88,3 +88,4 @@ O módulo aplica regras e processos de domínio e produz seu próprio `Result`. 
 * [Core Execution Contracts](../../../09-core-execution-contracts.md)
 * [ADR-015 — Business Modules como estratégias de execução](../../../../adr/ADR-015-business-modules-as-executors.md)
 * [ADR-013 — Tool Invocation Port](../../../../adr/ADR-013-tool-invocation-port.md)
+* [ADR-034 — Data Access Boundary and Provider Architecture](../../../../adr/ADR-034-data-access-boundary-and-provider-architecture.md)

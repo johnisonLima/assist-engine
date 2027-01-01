@@ -94,7 +94,7 @@ As marcadas com † são anteriores à Sprint 5 e foram apenas identificadas ou 
 | [S5-10](#s5-10) † | Nenhum canal fornece o `ConversationId` | Sprint 4; reafirmada nas Etapas 4 a 6 | Implementação | Média | A memória só é exercitada em testes. | Implementar um canal, conforme o [planejamento](README.md), e definir a origem da identidade. | Aberta |
 | [S5-11](#s5-11) | Valor de `MEMORY_HISTORY_LIMIT` não definido por ambiente | Etapa 4 | Operação | Média | Um valor alto aproxima o problema S5-01; um baixo reduz o contexto útil. | Escolher um valor par, conforme o modelo e o tamanho esperado das mensagens. | Aberta |
 | [S5-12](#s5-12) | Compatibilidade com Python 3.10 sem verificação contínua | Etapas 1 a 6 | Compatibilidade | Média | Uma regressão na versão mínima passaria despercebida. | Criar uma verificação automatizada nas versões suportadas. | Aberta |
-| [S5-13](#s5-13) | `aiosqlite` limitado a `<0.23` por depender de atributo interno | Etapa 3 | Infraestrutura | Baixa | Atualizações da biblioteca, inclusive de segurança, exigem revisão manual. | Revalidar `_Connection` a cada versão ou remover o contorno se a biblioteca corrigir a falha. | Aberta |
+| [S5-13](#s5-13) | `aiosqlite` limitado a `<0.23` por depender de atributo interno | Etapa 3 | Infraestrutura | Baixa | Atualizações da biblioteca, inclusive de segurança, exigem revisão manual. | Revalidar `SQLiteConnection` a cada versão ou remover o contorno se a biblioteca corrigir a falha. | Aberta |
 | [S5-14](#s5-14) | Verificação de logs do SDK da OpenAI não automatizada | Etapa 6 | Segurança | Baixa | Uma versão futura do SDK poderia registrar conteúdo em DEBUG sem que um teste falhasse. | Incluir o Adapter OpenAI, com transporte simulado, no teste de logs. | Aberta |
 | [S5-15](#s5-15) | Regressões de bloqueio podem travar a suíte | Etapas 1 e 3 | Testes | Baixa | A execução fica parada em vez de indicar a falha. | Avaliar um limite de tempo global por teste. | Aberta |
 | [S5-16](#s5-16) | Dois comportamentos do Recorder sem teste específico | Etapa 5 | Testes | Baixa | Uma alteração indevida nesses pontos não seria detectada. | Acrescentar os dois casos. | Aberta |
@@ -155,7 +155,7 @@ As marcadas com † são anteriores à Sprint 5 e foram apenas identificadas ou 
 
 #### S5-13
 
-**`aiosqlite` limitado a `<0.23` por depender de atributo interno.** O aiosqlite 0.22.1 pode deixar conexão e thread abertas quando a abertura falha ou é cancelada. `_Connection` corrige isso com o atributo privado `_tx`.
+**`aiosqlite` limitado a `<0.23` por depender de atributo interno.** O aiosqlite 0.22.1 pode deixar conexão e thread abertas quando a abertura falha ou é cancelada. `_Connection` corrige isso com o atributo privado `_tx`. Desde a [Parte 4 da Sprint 7](../reports/sprint-7/part-4-implementation-report.md), esse código está em `SQLiteConnection`, compartilhada pelos adapters SQLite.
 
 #### S5-14
 

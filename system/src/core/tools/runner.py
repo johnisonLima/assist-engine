@@ -131,8 +131,21 @@ def _find_parameter_problem(
                 return f"Missing required parameter: {spec.name}."
             continue
 
-        if not _matches_type(arguments[spec.name], spec.expected_type):
+        value = arguments[spec.name]
+
+        if not _matches_type(value, spec.expected_type):
             return f"Parameter {spec.name} must be {spec.expected_type.__name__}."
+
+        for constraint in spec.constraints:
+            satisfied = constraint.is_satisfied_by(value)
+
+            if not isinstance(satisfied, bool):
+                raise ToolContractError(
+                    f"Constraint of parameter {spec.name} must return a boolean."
+                )
+
+            if not satisfied:
+                return f"Parameter {spec.name} {constraint.description}."
 
     return None
 

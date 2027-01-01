@@ -4,6 +4,7 @@ from collections import Counter
 import pytest
 
 from core.tools.contracts import (
+    ParameterConstraint,
     ParameterSpec,
     RetryPolicy,
     ToolFailureResult,
@@ -254,6 +255,99 @@ def test_runner_isolates_parameters_between_attempts_and_from_the_caller():
     assert run(tool, parameters) is SUCCESS
     assert tool.calls == [{"text": "olá"}, {"text": "olá"}]
     assert parameters == {"text": "olá"}
+
+
+# Restrições de valor
+
+
+POSITIVE = ParameterConstraint("must be positive", lambda value: value > 0)
+EVEN = ParameterConstraint("must be even", lambda value: value % 2 == 0)
+LIMIT = ParameterSpec("limit", int, required=False, constraints=(POSITIVE, EVEN))
+
+
+@pytest.mark.parametrize("override", [None, retries(3)], ids=["tool", "override"])
+@pytest.mark.parametrize(
+    "value, message",
+    [
+        (-1, "Parameter limit must be positive."),
+        (3, "Parameter limit must be even."),
+    ],
+)
+def test_runner_refuses_a_constraint_violation_without_executing_or_retrying(
+    value, message, override
+):
+    tool = StubTool(RETRYABLE, spec=(LIMIT,), policy=retries(3))
+    sleep = SleepRecorder()
+
+    result = run(tool, {"limit": value}, override=override, sleep=sleep)
+
+    assert_not_executed(result, tool, "invocation.invalid_parameters")
+    assert result.message == message
+    assert sleep.delays == []
+
+
+def test_runner_passes_a_constrained_value_unchanged():
+    value = [2, 1]
+    ordered = ParameterConstraint("must not be empty", lambda items: len(items) > 0)
+    tool = StubTool(spec=(ParameterSpec("items", list, constraints=(ordered,)),))
+
+    assert run(tool, {"items": value}) is SUCCESS
+    assert tool.calls == [{"items": [2, 1]}]
+    assert tool.calls[0]["items"] is value
+
+
+@pytest.mark.parametrize("parameters", [{}, {"limit": "2"}, {"limit": True}])
+def test_runner_checks_constraints_only_on_present_values_of_the_type(parameters):
+    checked = []
+    spy = ParameterConstraint("must be seen", lambda value: not checked.append(value))
+    spec = ParameterSpec("limit", int, required=False, constraints=(spy,))
+
+    run(StubTool(spec=(spec,)), parameters)
+
+    assert checked == []
+
+
+def test_runner_checks_the_constraints_once_per_invocation():
+    checked = []
+    spy = ParameterConstraint("must be seen", lambda value: not checked.append(value))
+    tool = StubTool(
+        RETRYABLE,
+        spec=(ParameterSpec("limit", int, constraints=(spy,)),),
+        policy=retries(3),
+    )
+
+    run(tool, {"limit": 2})
+
+    assert len(tool.calls) == 3
+    assert checked == [2]
+
+
+@pytest.mark.parametrize("answer", [None, 1, 0, "", "ok"])
+def test_runner_rejects_a_constraint_that_does_not_return_a_boolean(answer):
+    vague = ParameterConstraint("must be clear", lambda value: answer)
+    tool = StubTool(spec=(ParameterSpec("text", str, constraints=(vague,)),))
+
+    with pytest.raises(ToolContractError) as error:
+        run(tool, {"text": "segredo"})
+
+    assert "segredo" not in str(error.value)
+    assert tool.calls == []
+
+
+def test_runner_propagates_an_unexpected_exception_of_a_constraint():
+    failure = RuntimeError("falha")
+
+    def broken(value):
+        raise failure
+
+    constraint = ParameterConstraint("must work", broken)
+    tool = StubTool(spec=(ParameterSpec("text", str, constraints=(constraint,)),))
+
+    with pytest.raises(RuntimeError) as caught:
+        run(tool, {"text": "a"})
+
+    assert caught.value is failure
+    assert tool.calls == []
 
 
 # Retry
