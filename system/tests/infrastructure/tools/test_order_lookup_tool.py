@@ -12,7 +12,11 @@ from core.tools.contracts import (
 from core.tools.metadata import read_tool_metadata
 from core.tools.registry import InMemoryToolRegistry
 from core.tools.runner import ToolRunner
-from infrastructure.tools.order_lookup_tool import OrderLookupData, OrderLookupTool
+from infrastructure.tools.order_lookup_tool import (
+    NON_BLANK_TEXT,
+    OrderLookupData,
+    OrderLookupTool,
+)
 from modules.orders.exceptions import OrderRepositoryError
 from modules.orders.order import Order
 from modules.orders.order_repository import IOrderRepository
@@ -20,11 +24,6 @@ from modules.orders.order_repository import IOrderRepository
 
 ORDER = Order(order_id="pedido-sigiloso", status="status-sigiloso")
 RETRY = RetryPolicy(enabled=True, max_attempts=3)
-INVALID_PARAMETERS = ToolFailureResult(
-    code="invocation.invalid_parameters",
-    message="Order identifier must be non-empty text.",
-    retryable=False,
-)
 
 
 class FakeRepository(IOrderRepository):
@@ -71,26 +70,13 @@ def test_identifier_reaches_the_repository_unchanged(order_id):
     assert repository.received == [order_id]
 
 
-@pytest.mark.parametrize("order_id", ["", "   ", "\n\t"], ids=repr)
-def test_blank_identifier_is_refused_before_the_repository(order_id):
-    repository = FakeRepository(ORDER)
+def test_tool_does_not_repeat_the_validation_of_the_runner():
+    # `execute` pressupõe parâmetros validados: a regra existe só no contrato.
+    repository = FakeRepository(None)
 
-    assert execute(repository, order_id) == INVALID_PARAMETERS
-    assert repository.received == []
+    execute(repository, "")
 
-
-@pytest.mark.parametrize(
-    "parameters",
-    [{}, {"order_id": None}, {"order_id": 7}, {"order_id": b"sigiloso"}],
-    ids=repr,
-)
-def test_tool_refuses_non_text_even_without_the_runner(parameters):
-    repository = FakeRepository(ORDER)
-
-    result = asyncio.run(OrderLookupTool(repository).execute(parameters))
-
-    assert result == INVALID_PARAMETERS
-    assert repository.received == []
+    assert repository.received == [""]
 
 
 def test_known_failure_is_controlled_and_carries_no_details():
@@ -125,7 +111,9 @@ def test_declared_metadata():
     metadata = read_tool_metadata(OrderLookupTool(FakeRepository(None)))
 
     assert metadata.tool_id == "orders.lookup"
-    assert metadata.parameters_spec == (ParameterSpec("order_id", str, required=True),)
+    assert metadata.parameters_spec == (
+        ParameterSpec("order_id", str, required=True, constraints=(NON_BLANK_TEXT,)),
+    )
     assert metadata.is_retry_safe is True
     assert metadata.retry_policy == RetryPolicy()
     assert metadata.retry_policy.enabled is False
@@ -143,17 +131,44 @@ def test_known_failure_is_never_repeated(policy):
 
 @pytest.mark.parametrize(
     "parameters",
-    [{}, {"order_id": 7}, {"order_id": None}, {"order_id": "7", "status": "x"}],
-    ids=["missing", "integer", "none", "unknown"],
+    [
+        {},
+        {"order_id": 7},
+        {"order_id": None},
+        {"order_id": b"sigiloso"},
+        {"order_id": "7", "status": "x"},
+        {"order_id": ""},
+        {"order_id": "   "},
+        {"order_id": "\n\t"},
+    ],
+    ids=repr,
 )
-def test_runner_refuses_invalid_parameters_before_the_repository(parameters):
+def test_invalid_parameters_are_refused_before_the_tool(monkeypatch, parameters):
     repository = FakeRepository(ORDER)
+    executions = []
+
+    async def unreachable(self, received):
+        executions.append(received)
+
+    monkeypatch.setattr(OrderLookupTool, "execute", unreachable)
 
     result = run(repository, parameters, RETRY)
 
     assert result.code == "invocation.invalid_parameters"
     assert result.retryable is False
+    assert "sigiloso" not in result.message
+    assert executions == []
     assert repository.received == []
+
+
+@pytest.mark.parametrize("order_id", ["7", " 7 ", "Ação-É"])
+def test_valid_identifier_passes_the_contract_unchanged(order_id):
+    repository = FakeRepository(ORDER)
+
+    result = run(repository, {"order_id": order_id})
+
+    assert result == ToolSuccessResult(OrderLookupData(ORDER))
+    assert repository.received == [order_id]
 
 
 def test_data_is_immutable_and_requires_an_explicit_absence():

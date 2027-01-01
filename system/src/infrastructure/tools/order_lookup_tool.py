@@ -1,7 +1,9 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import cast
 
 from core.tools.contracts import (
+    ParameterConstraint,
     ParameterSpec,
     RetryPolicy,
     ToolFailureResult,
@@ -11,6 +13,12 @@ from core.tools.contracts import (
 from modules.orders.exceptions import OrderRepositoryError
 from modules.orders.order import Order
 from modules.orders.order_repository import IOrderRepository
+
+
+NON_BLANK_TEXT = ParameterConstraint(
+    description="must be non-empty text",
+    is_satisfied_by=lambda value: bool(value.strip()),
+)
 
 
 @dataclass(frozen=True)
@@ -28,7 +36,7 @@ class OrderLookupTool:
     """Consulta um pedido pelo identificador, por meio da porta (ADR-034)."""
 
     tool_id = "orders.lookup"
-    parameters_spec = (ParameterSpec("order_id", str),)
+    parameters_spec = (ParameterSpec("order_id", str, constraints=(NON_BLANK_TEXT,)),)
     # Somente leitura: repetir é seguro, mas o retry permanece desabilitado.
     is_retry_safe = True
     retry_policy = RetryPolicy()
@@ -39,16 +47,8 @@ class OrderLookupTool:
     async def execute(
         self, parameters: Mapping[str, object]
     ) -> ToolResult[OrderLookupData]:
-        order_id = parameters.get("order_id")
-
-        # O ToolRunner valida somente o tipo, e a ToolInvocationPort não passa pelo
-        # `ParameterAdapter`: a Tool recusa o texto vazio nos dois caminhos.
-        if not isinstance(order_id, str) or not order_id.strip():
-            return ToolFailureResult(
-                code="invocation.invalid_parameters",
-                message="Order identifier must be non-empty text.",
-                retryable=False,
-            )
+        # Já validado pelo ToolRunner, conforme `parameters_spec`.
+        order_id = cast(str, parameters["order_id"])
 
         try:
             order = await self._repository.find_by_id(order_id)

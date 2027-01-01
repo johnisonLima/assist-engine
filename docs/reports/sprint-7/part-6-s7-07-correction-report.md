@@ -3,6 +3,8 @@
 **Data:** 2026-12-31
 **Classificação:** Pronta para nova revisão. A Parte 6 permanece aguardando aprovação.
 
+> **Substituída.** Publicada no commit `7529afc`. A revisão apontou que `execute` ainda era chamado com parâmetros inválidos, e a solução foi trocada pela da [correção arquitetural](part-6-s7-07-architectural-correction-report.md). O texto abaixo é o registro histórico.
+
 ## 1. Identificação
 
 S7-07: um `order_id` vazio ou só com espaços, recebido pela `ToolInvocationPort`, não produzia falha controlada. A [ADR-013](../../adr/ADR-013-tool-invocation-port.md) determina que parâmetros inválidos retornem `ToolFailureResult` com o código `invocation.invalid_parameters`.

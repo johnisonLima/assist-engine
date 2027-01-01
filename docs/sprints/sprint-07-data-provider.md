@@ -25,7 +25,7 @@ A Parte 4 extraiu do `SQLiteMemoryProvider` a conexão compartilhada `SQLiteConn
 
 A Parte 5 implementou a porta em `infrastructure/data/`, com `SQLiteOrderRepository` e `InMemoryOrderRepository`, verificados pela mesma suíte de contrato, inclusive com dados inválidos. Ambos validam o registro durante `find_by_id`, e um registro inválido ou repetido não afeta a consulta aos demais.
 
-A Parte 6 criou `OrderLookupTool`, seus adapters e `compose_order_lookup`. A consulta de pedido percorre o fluxo real, da mensagem à resposta, com os mesmos resultados nos dois Providers e sem alteração no Core.
+A Parte 6 criou `OrderLookupTool`, seus adapters e `compose_order_lookup`. A consulta de pedido percorre o fluxo real, da mensagem à resposta, com os mesmos resultados nos dois Providers e sem alteração no fluxo do Core. A correção do S7-07 acrescentou a `ParameterSpec` restrições de valor, declaradas pela Tool e verificadas pelo ToolRunner.
 
 ## Testes
 
@@ -37,7 +37,8 @@ A Parte 6 criou `OrderLookupTool`, seus adapters e `compose_order_lookup`. A con
 | Parte 5, primeira versão | 1492 | 0 | 1 |
 | Parte 5, após os ajustes de equivalência | 1553 | 0 | 1 |
 | Parte 6, primeira versão | 1637 | 0 | 1 |
-| Parte 6, após a correção S7-07 | 1668 | 0 | 1 |
+| Parte 6, após a primeira correção do S7-07 | 1668 | 0 | 1 |
+| Parte 6, após a correção arquitetural do S7-07 | 1705 | 0 | 1 |
 
 Os resultados são iguais em Python 3.10.12 e em 3.12.3. O teste ignorado é a chamada real à OpenAI ([S5-03](sprint-05-memory-provider.md#s5-03)).
 
@@ -63,4 +64,4 @@ S5-06, S5-13 e S7-01 a S7-05 se referem à `SQLiteConnection`; S7-08 a S7-10, à
 | ID | Limitação | Resolução |
 |---|---|---|
 | S7-06 | `InMemoryOrderRepository` aceitava pedido com texto sem representação em UTF-8, que o SQLite não poderia fornecer. | Resolvida na Parte 5: os dois Providers aplicam a mesma validação, no mesmo momento, durante a consulta ([detalhes](../reports/sprint-7/part-5-implementation-report.md#5-correção-da-divergência-s7-06)). |
-| S7-07 | Pela `ToolInvocationPort`, um `order_id` vazio ou só com espaços chegava ao Repository e levantava `ValueError`, em vez de retornar `invocation.invalid_parameters`, contrariando a ADR-013. Registrada como limitação na primeira versão da Parte 6, no commit `e3dd254`. | Resolvida na Parte 6, após revisão independente: `OrderLookupTool` recusa o identificador antes de consultar o Repository ([relatório da correção](../reports/sprint-7/part-6-s7-07-correction-report.md)). |
+| S7-07 | Pela `ToolInvocationPort`, um `order_id` vazio ou só com espaços chegava ao Repository e levantava `ValueError`, em vez de retornar `invocation.invalid_parameters`, contrariando a ADR-013. Registrada como limitação na primeira versão da Parte 6, no commit `e3dd254`. | Corrigida na Parte 6, em duas etapas. A [primeira](../reports/sprint-7/part-6-s7-07-correction-report.md), no commit `7529afc`, recusava o valor dentro de `execute`; a revisão apontou que a ADR-013 não permite executar a Tool. Na [correção arquitetural](../reports/sprint-7/part-6-s7-07-architectural-correction-report.md), a Tool declara a restrição, e o ToolRunner a verifica antes da execução, nos dois caminhos. Aguarda revisão. |

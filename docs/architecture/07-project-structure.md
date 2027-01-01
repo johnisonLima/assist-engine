@@ -207,7 +207,7 @@ Contém os contratos `Executor`, `CapabilityRecognizer` e `IDecisionEngine`, al�
 
 Contém o subsistema Tools:
 
-* `contracts.py` define `Tool`, `ToolResult`, `ParameterSpec`, `RetryPolicy` e `ToolInvocationPort`.
+* `contracts.py` define `Tool`, `ToolResult`, `ParameterSpec`, `ParameterConstraint`, `RetryPolicy` e `ToolInvocationPort`.
 * `metadata.py` valida os metadados declarados por uma Tool e define `ToolContractError`. É compartilhado pelo Registry e pelo Runner sem criar ciclo de importação.
 * `registry.py` e `runner.py` localizam Tools e fornecem o mecanismo único de validação, execução e nova tentativa.
 * `invocation.py` implementa `ToolInvocationPort` delegando a execução ao Runner.

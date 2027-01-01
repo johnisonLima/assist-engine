@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-31
 **Branch:** `feature/data-provider`; primeira versão no commit `e3dd254`
-**Estado:** Implementada, com a correção S7-07; aguardando aprovação do responsável pelo projeto
+**Estado:** Implementada, com a correção arquitetural do S7-07; aguardando aprovação do responsável pelo projeto
 **Decisão:** [ADR-034](../../adr/ADR-034-data-access-boundary-and-provider-architecture.md)
 
 ## 1. Escopo
@@ -12,17 +12,18 @@
 | `infrastructure/tools/order_lookup_tool.py` | `OrderLookupTool` e `OrderLookupData` |
 | `infrastructure/tools/order_lookup_capability.py` | Chave `ORDER_LOOKUP`, `OrderLookupPayload`, `OrderLookupParameterAdapter` e `OrderLookupResultConverter` |
 | `composition_root.py` | `OrderLookup` e `compose_order_lookup` |
+| `core/tools/contracts.py` e `core/tools/runner.py` | Restrições de valor em `ParameterSpec`, acrescentadas pela correção do S7-07 (seção 7) |
 
-O Core, `modules/orders/`, os Providers, a conexão SQLite e as funções de composição já existentes não foram alterados. Não há dependência nova nem ADR alterada.
+O restante do Core, `modules/orders/`, os Providers, a conexão SQLite e as funções de composição já existentes não foram alterados. Não há dependência nova nem ADR alterada.
 
 ## 2. Tool
 
-`OrderLookupTool` recebe `IOrderRepository` por injeção. O ToolRunner valida nomes e tipos; a Tool recusa o identificador vazio ou só com espaços e encaminha os demais sem alterá-los.
+`OrderLookupTool` recebe `IOrderRepository` por injeção. O ToolRunner valida os parâmetros conforme `parameters_spec`, antes de executar a Tool, que encaminha o identificador sem alterá-lo.
 
 | Metadado | Valor |
 |---|---|
 | `tool_id` | `orders.lookup` |
-| `parameters_spec` | `order_id`: `str`, obrigatório |
+| `parameters_spec` | `order_id`: `str`, obrigatório, com a restrição `NON_BLANK_TEXT` |
 | `is_retry_safe` | `True`: a operação é somente de leitura |
 | `retry_policy` | Padrão, desabilitada |
 
@@ -43,7 +44,7 @@ O Core, `modules/orders/`, os Providers, a conexão SQLite e as funções de com
 
 ## 4. Adapters
 
-- **`OrderLookupParameterAdapter`** aceita somente `OrderLookupPayload` com identificador textual não vazio e o encaminha sem normalização. O texto vazio é recusado aqui e também na Tool, com a mesma regra do Repository: o adapter protege o fluxo do Tool Engine, e a Tool, toda execução, inclusive pela `ToolInvocationPort`.
+- **`OrderLookupParameterAdapter`** aceita somente `OrderLookupPayload` e encaminha o identificador sem normalização. A validação do identificador pertence ao contrato da Tool e é feita pelo ToolRunner.
 - **`OrderLookupResultConverter`** recusa com `TypeError` qualquer sucesso sem `OrderLookupData`, pois seria erro de composição.
 
 ## 5. Composição
@@ -85,39 +86,35 @@ application = compose_application(
 A revisão independente do commit `e3dd254` apontou como inconsistência contratual o que a primeira versão havia registrado como limitação.
 
 - **Problema:** pela `ToolInvocationPort`, um `order_id` vazio ou só com espaços levantava `ValueError`. A ADR-013 exige uma falha `invocation.invalid_parameters`.
-- **Causa:** somente o `ParameterAdapter` recusava o valor, e a porta não passa por ele. O ToolRunner valida apenas o tipo.
-- **Correção:** `OrderLookupTool` valida o identificador antes de consultar o Repository. O Core não foi alterado.
-- **Situação:** resolvida.
+- **Causa:** `ParameterSpec` não permitia declarar restrições de valor. Somente o `ParameterAdapter` recusava o texto vazio, e a porta não passa por ele.
+- **Primeira correção, no commit `7529afc`:** a Tool passou a validar o identificador dentro de `execute`. O Repository deixou de ser chamado, mas a Tool ainda era executada, o que a ADR-013 não permite ([relatório](part-6-s7-07-correction-report.md)).
+- **Correção arquitetural:** `ParameterSpec` passou a aceitar restrições declaradas pela Tool, verificadas pelo ToolRunner antes de `execute`. As validações da Tool e do adapter foram removidas ([relatório](part-6-s7-07-architectural-correction-report.md)).
+- **Situação:** corrigida; aguardando revisão.
 
-| Identificador inválido | Quem recusa | Resultado |
-|---|---|---|
-| Pelo Tool Engine | `ParameterAdapter`; a Tool não é executada | `ControlledFailureResult`, código `invocation.invalid_parameters` |
-| Pela `ToolInvocationPort` | ToolRunner, se não for texto; a Tool, se for vazio | `ToolFailureResult`, código `invocation.invalid_parameters` |
-
-Foram acrescentados 31 testes: 7 da Tool e 24 da porta real, com os dois Providers. O diagnóstico e as evidências estão no [relatório da correção](part-6-s7-07-correction-report.md).
+Nos dois caminhos, o ToolRunner recusa o identificador inválido com `invocation.invalid_parameters`, sem executar a Tool nem repetir a tentativa. Pelo Tool Engine, o conversor produz um `ControlledFailureResult` com o mesmo código.
 
 ## 8. Validação
 
 Ambientes e comando do [relatório da Parte 4](part-4-implementation-report.md#7-validação).
 
-Resultados após a correção S7-07. Antes dela, a suíte completa tinha 1637 aprovados e 1 ignorado.
+Resultados após a correção arquitetural do S7-07. A suíte completa tinha 1637 aprovados na primeira versão da Parte 6 e 1668 após a primeira correção, sempre com 1 ignorado.
 
 | Grupo | Caminhos | Python 3.10.12 | Python 3.12.3 |
 |---|---|---|---|
-| Tool | `tests/infrastructure/tools/test_order_lookup_tool.py` | 26 | 26 |
+| Tool | `tests/infrastructure/tools/test_order_lookup_tool.py` | 27 | 27 |
 | ParameterAdapter e ToolResultConverter | `tests/infrastructure/tools/test_order_lookup_capability.py` | 23 | 23 |
-| Integração pelo Tool Engine | `tests/integration/test_order_lookup_flow.py` | 35 | 35 |
+| Integração pelo Tool Engine | `tests/integration/test_order_lookup_flow.py` | 41 | 41 |
 | — somente composição | mesmo arquivo, `-k "composition or binding"` | 7 | 7 |
 | Integração pela `ToolInvocationPort` | `tests/integration/test_order_lookup_invocation.py` | 24 | 24 |
 | Providers | `tests/infrastructure/data` | 161 | 161 |
 | Isolamento | `test_core_isolation.py`, `test_modules_isolation.py`, `test_data_isolation.py`, `test_tools_isolation.py` | 19 | 19 |
-| Subsistema de Tools existente | `tests/core/tools`, `tests/integration/test_tool_flow.py` | 351 | 351 |
-| **Suíte completa** | `tests` | **1668 e 1 ignorado (11,82 s)** | **1668 e 1 ignorado (11,30 s)** |
+| Subsistema de Tools | `tests/core/tools`, `tests/integration/test_tool_flow.py` | 381 | 381 |
+| **Suíte completa** | `tests` | **1705 e 1 ignorado (14,14 s)** | **1705 e 1 ignorado (13,63 s)** |
 
-Nenhum teste foi reprovado. O ignorado é a chamada real à OpenAI. São 115 testes novos na Parte 6; nenhum existente foi alterado.
+Nenhum teste foi reprovado. O ignorado é a chamada real à OpenAI. São 152 testes novos na Parte 6; nenhum anterior a ela foi alterado.
 
 - **Isolamento:** a Tool só importa os contratos de Tools e o domínio; somente a Composition Root conhece a Tool; nenhum módulo de `src/` importa os Providers de dados; não há ciclo de importação em `src/`.
-- **Defeitos injetados:** 41, dez deles na validação da Tool, em cópias externas, todos detectados.
+- **Defeitos injetados:** 31 na correção arquitetural e, antes dela, 41 na versão do commit `7529afc`, em cópias externas, todos detectados.
 - **Estabilidade:** 24 execuções dos 84 testes da primeira versão, em processos paralelos, sem falha.
 
 ## 9. Limitações

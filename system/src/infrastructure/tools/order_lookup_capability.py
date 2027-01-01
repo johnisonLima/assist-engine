@@ -19,7 +19,7 @@ ORDER_LOOKUP = CapabilityKey("orders.lookup")
 
 @dataclass(frozen=True)
 class OrderLookupPayload:
-    """Payload da intenção; é validado pelo `OrderLookupParameterAdapter`."""
+    """Payload da intenção; `order_id` é validado pelo contrato da Tool."""
 
     order_id: str
 
@@ -27,11 +27,11 @@ class OrderLookupPayload:
 class OrderLookupParameterAdapter:
     def adapt(self, payload: object) -> Mapping[str, object] | ToolFailureResult:
         if not isinstance(payload, OrderLookupPayload):
-            return _invalid_parameters("Payload must be an OrderLookupPayload.")
-
-        # A Tool repete esta validação: a ToolInvocationPort não passa por aqui.
-        if not isinstance(payload.order_id, str) or not payload.order_id.strip():
-            return _invalid_parameters("Order identifier must be non-empty text.")
+            return ToolFailureResult(
+                code="invocation.invalid_parameters",
+                message="Payload must be an OrderLookupPayload.",
+                retryable=False,
+            )
 
         return {"order_id": payload.order_id}
 
@@ -55,9 +55,3 @@ class OrderLookupResultConverter:
             return NegativeResult(content="Pedido não encontrado.")
 
         return SuccessResult(content=f"Pedido {order.order_id}: {order.status}")
-
-
-def _invalid_parameters(message: str) -> ToolFailureResult:
-    return ToolFailureResult(
-        code="invocation.invalid_parameters", message=message, retryable=False
-    )

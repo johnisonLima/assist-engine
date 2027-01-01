@@ -186,6 +186,32 @@ def test_invalid_identifier_never_reaches_the_repository(
     assert [result.code for result in results] == ["invocation.invalid_parameters"]
 
 
+@pytest.mark.parametrize("order_id", ["", "   ", "\n\t"], ids=repr)
+def test_tool_engine_refuses_the_identifier_without_executing_the_tool(
+    repository, results, monkeypatch, order_id
+):
+    """O adapter converte o payload; quem recusa é o ToolRunner."""
+    adapted, executions = [], []
+    adapt = OrderLookupParameterAdapter.adapt
+
+    def spy(self, payload):
+        adapted.append(adapt(self, payload))
+        return adapted[-1]
+
+    async def unreachable(self, parameters):
+        executions.append(parameters)
+
+    monkeypatch.setattr(OrderLookupParameterAdapter, "adapt", spy)
+    monkeypatch.setattr(OrderLookupTool, "execute", unreachable)
+
+    assert asyncio.run(ask(compose(repository), f"pedido:{order_id}")) == FAILURE
+    assert adapted == [{"order_id": order_id}]
+    assert executions == []
+    assert results == [
+        ControlledFailureResult(FAILURE, code="invocation.invalid_parameters")
+    ]
+
+
 def test_other_messages_use_the_fallback(repository):
     assert asyncio.run(ask(compose(repository), "bom dia")) == "Resposta do fallback"
 

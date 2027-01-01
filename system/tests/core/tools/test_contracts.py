@@ -8,6 +8,7 @@ import pytest
 
 from core.domain.result import Result
 from core.tools.contracts import (
+    ParameterConstraint,
     ParameterSpec,
     RetryPolicy,
     Tool,
@@ -140,6 +141,48 @@ def test_parameter_spec_requires_strict_boolean(required):
 def test_parameter_spec_is_immutable():
     with pytest.raises(FrozenInstanceError):
         ParameterSpec("cep", str).name = "outro"
+
+
+# ParameterConstraint
+
+
+POSITIVE = ParameterConstraint("must be positive", lambda value: value > 0)
+
+
+def test_parameter_spec_has_no_constraints_by_default():
+    assert ParameterSpec("limit", int).constraints == ()
+
+
+def test_parameter_spec_keeps_the_declared_constraints():
+    assert ParameterSpec("limit", int, constraints=(POSITIVE,)).constraints == (
+        POSITIVE,
+    )
+
+
+@pytest.mark.parametrize("constraints", [None, POSITIVE, [POSITIVE], (len,), ("x",)])
+def test_parameter_spec_rejects_invalid_constraints(constraints):
+    with pytest.raises(TypeError):
+        ParameterSpec("limit", int, constraints=constraints)
+
+
+@pytest.mark.parametrize(
+    "description, error",
+    [("", ValueError), ("   ", ValueError), (None, TypeError), (1, TypeError)],
+)
+def test_parameter_constraint_rejects_invalid_description(description, error):
+    with pytest.raises(error):
+        ParameterConstraint(description, bool)
+
+
+@pytest.mark.parametrize("predicate", [None, True, "bool"])
+def test_parameter_constraint_requires_a_callable(predicate):
+    with pytest.raises(TypeError):
+        ParameterConstraint("must be positive", predicate)
+
+
+def test_parameter_constraint_is_immutable():
+    with pytest.raises(FrozenInstanceError):
+        POSITIVE.description = "outra"
 
 
 # RetryPolicy

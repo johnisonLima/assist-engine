@@ -78,42 +78,46 @@ def invoke(repository, order_id):
     return asyncio.run(port.invoke("orders.lookup", {"order_id": order_id}))
 
 
-@BLANK
-def test_blank_identifier_is_an_invocation_failure(repository, calls, order_id):
-    assert invoke(repository, order_id) == ToolFailureResult(
-        code="invocation.invalid_parameters",
-        message="Order identifier must be non-empty text.",
-        retryable=False,
-    )
-    assert calls == []
-
-
-@BLANK
-def test_blank_identifier_is_not_repeated_with_retry_enabled(
-    repository, calls, monkeypatch, order_id
-):
-    attempts = []
+@pytest.fixture
+def executions(monkeypatch):
+    """Parâmetros recebidos por `execute` da Tool real, que continua em uso."""
+    received = []
     execute = OrderLookupTool.execute
 
     async def spy(self, parameters):
-        attempts.append(parameters)
+        received.append(parameters)
         return await execute(self, parameters)
 
     monkeypatch.setattr(OrderLookupTool, "execute", spy)
-    monkeypatch.setattr(
-        OrderLookupTool, "retry_policy", RetryPolicy(enabled=True, max_attempts=3)
-    )
+    return received
 
-    assert invoke(repository, order_id).code == "invocation.invalid_parameters"
-    assert len(attempts) == 1
+
+@BLANK
+@pytest.mark.parametrize(
+    "policy", [RetryPolicy(), RetryPolicy(enabled=True, max_attempts=3)]
+)
+def test_blank_identifier_is_refused_without_executing_the_tool(
+    repository, calls, executions, monkeypatch, policy, order_id
+):
+    monkeypatch.setattr(OrderLookupTool, "retry_policy", policy)
+
+    assert invoke(repository, order_id) == ToolFailureResult(
+        code="invocation.invalid_parameters",
+        message="Parameter order_id must be non-empty text.",
+        retryable=False,
+    )
+    assert executions == []
     assert calls == []
 
 
 @pytest.mark.parametrize("order", ORDERS, ids=lambda order: repr(order.order_id))
-def test_valid_identifier_is_looked_up_unchanged(repository, calls, order):
+def test_valid_identifier_is_looked_up_unchanged(
+    repository, calls, executions, order
+):
     result = invoke(repository, order.order_id)
 
     assert result == ToolSuccessResult(OrderLookupData(order))
+    assert executions == [{"order_id": order.order_id}]
     assert calls == [order.order_id]
 
 

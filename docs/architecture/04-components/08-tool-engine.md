@@ -119,6 +119,14 @@ Exemplos:
 * enviar notificações;
 * acessar sistemas externos.
 
+## Contrato de entrada
+
+Cada Tool declara seus parâmetros em `parameters_spec`: nome, tipo, obrigatoriedade e, quando necessário, restrições de valor (`ParameterConstraint`). O ToolRunner verifica tudo antes de `execute`, tanto para o Tool Engine quanto para a `ToolInvocationPort`; parâmetros inválidos não executam a Tool ([ADR-013](../../adr/ADR-013-tool-invocation-port.md)).
+
+Uma restrição é um predicado síncrono e sem I/O sobre um único parâmetro. A regra pertence à Tool, e o Core conhece somente o mecanismo. O `ParameterAdapter` não a repete.
+
+## Responsabilidade
+
 Cada Tool deve possuir responsabilidade única.
 
 Ela existe para executar uma ação específica, não para coordenar processos completos.
@@ -180,7 +188,7 @@ Depois de construir o ToolRegistry e os bindings, a Composition Root valida que 
 | `capability.intent_missing` | Tool Engine | `ControlledFailureResult` |
 | `capability.invalid_intent` | Tool Engine | `ControlledFailureResult` |
 | `capability.binding_not_found` | Tool Engine | `ControlledFailureResult` |
-| `invocation.invalid_parameters` | ParameterAdapter, ToolRunner ou a própria Tool, antes de qualquer I/O | `ToolFailureResult`, não retryable |
+| `invocation.invalid_parameters` | ParameterAdapter ou ToolRunner | `ToolFailureResult`, não retryable |
 | `invocation.tool_not_found` | ToolRunner | `ToolFailureResult`, não retryable |
 | `tool_flow.parameter_resolution_failed` | ToolFlowRunner | `ToolFailureResult`, não retryable |
 | `decision.ambiguous_intent` | AmbiguousIntentExecutor | `ControlledFailureResult` |

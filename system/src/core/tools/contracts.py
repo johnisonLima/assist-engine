@@ -1,7 +1,7 @@
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Generic, Protocol, TypeAlias, TypeVar, Union
+from typing import Any, Generic, Protocol, TypeAlias, TypeVar, Union
 
 
 T = TypeVar("T")
@@ -38,21 +38,50 @@ ToolResult: TypeAlias = Union[ToolSuccessResult[T], ToolFailureResult]
 
 
 @dataclass(frozen=True)
+class ParameterConstraint:
+    """Restrição de valor declarada pela Tool para um parâmetro (ADR-013).
+
+    `is_satisfied_by` recebe o valor já validado quanto ao tipo e retorna um
+    booleano. É síncrono, determinístico e sem I/O. `description` completa a
+    mensagem da falha, como em "must be positive", e não contém valores recebidos.
+    """
+
+    description: str
+    is_satisfied_by: Callable[[Any], bool]
+
+    def __post_init__(self) -> None:
+        _require_text(self.description, "ParameterConstraint description")
+
+        if not callable(self.is_satisfied_by):
+            raise TypeError("ParameterConstraint is_satisfied_by must be callable.")
+
+
+@dataclass(frozen=True)
 class ParameterSpec:
     """Parâmetro aceito por uma Tool.
 
     `expected_type` é uma classe utilizável em `isinstance`. Tipos
-    parametrizados, como `list[str]`, não são aceitos.
+    parametrizados, como `list[str]`, não são aceitos. `constraints` são
+    verificadas em ordem pelo ToolRunner, antes de executar a Tool.
     """
 
     name: str
     expected_type: type
     required: bool = True
+    constraints: tuple[ParameterConstraint, ...] = ()
 
     def __post_init__(self) -> None:
         _require_text(self.name, "ParameterSpec name")
         _require_runtime_class(self.expected_type, "ParameterSpec expected_type")
         _require_bool(self.required, "ParameterSpec required")
+
+        if not isinstance(self.constraints, tuple) or not all(
+            isinstance(constraint, ParameterConstraint)
+            for constraint in self.constraints
+        ):
+            raise TypeError(
+                "ParameterSpec constraints must be a tuple of ParameterConstraint."
+            )
 
 
 @dataclass(frozen=True)

@@ -39,11 +39,6 @@ def test_payload_becomes_the_parameters_declared_by_the_tool(order_id):
         "sigiloso",
         {"order_id": "sigiloso"},
         Order("sigiloso", "sigiloso"),
-        OrderLookupPayload(None),
-        OrderLookupPayload(7),
-        OrderLookupPayload(b"sigiloso"),
-        OrderLookupPayload(""),
-        OrderLookupPayload(" \t\n"),
     ],
     ids=repr,
 )
@@ -54,6 +49,12 @@ def test_invalid_payload_is_an_invocation_failure(payload):
     assert result.code == "invocation.invalid_parameters"
     assert result.retryable is False
     assert "sigiloso" not in result.message
+
+
+@pytest.mark.parametrize("order_id", [None, 7, b"x", "", " \t\n"], ids=repr)
+def test_adapter_leaves_the_identifier_to_the_contract_of_the_tool(order_id):
+    # A regra existe em um único lugar: a recusa é do ToolRunner.
+    assert adapt(OrderLookupPayload(order_id)) == {"order_id": order_id}
 
 
 def test_adapter_is_synchronous_deterministic_and_has_no_dependencies():
