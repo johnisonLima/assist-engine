@@ -2,7 +2,7 @@
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
-A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2026-12-31, com as Sprints 1 a 6 concluídas e as Partes 1 a 6 da Sprint 7 implementadas; componentes planejados não aparecem como se já estivessem implementados.
+A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2027-01-01, com as Sprints 1 a 6 concluídas e a Sprint 7 implementada, aguardando aprovação; componentes planejados não aparecem como se já estivessem implementados.
 
 ## Estrutura Atual
 
@@ -151,12 +151,15 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         │   ├── test_memory_flow.py
         │   ├── test_order_lookup_flow.py
         │   ├── test_order_lookup_invocation.py
+        │   ├── test_rag_flow.py
         │   └── test_tool_flow.py
         └── core/
             ├── test_core_isolation.py
             ├── ai/
             │   ├── test_ai_engine.py
-            │   └── test_ai_provider.py
+            │   ├── test_ai_engine_knowledge.py
+            │   ├── test_ai_provider.py
+            │   └── test_knowledge_policy.py
             ├── application/
             │   ├── test_decision_engine.py
             │   └── test_orchestrator.py
@@ -197,7 +200,7 @@ O código-fonte e os testes estão contidos em `system/`.
 
 ### `system/src/core/domain/`
 
-Contém os modelos de domínio implementados: `Message`, `Request`, `Context`, `Response`, `Result`, `ConversationId` e `MemoryEntry`. `Context` é um contexto de execução imutável, com `CapabilityIntent` opcional, definido junto a `CapabilityKey` em `capability.py), além de identidade de conversa e entradas de memória opcionais, preenchidas por `ContextBuilder` e `MemoryRetrievalStep`. `Result` é abstrato e possui quatro variantes; não declara `data`, cuja definição continua pendente.
+Contém os modelos de domínio implementados: `Message`, `Request`, `Context`, `Response`, `Result`, `ConversationId` e `MemoryEntry`. `Context` é um contexto de execução imutável, com `CapabilityIntent` opcional, definido junto a `CapabilityKey` em `capability.py`, além de identidade de conversa e entradas de memória opcionais, preenchidas por `ContextBuilder` e `MemoryRetrievalStep`. `Result` é abstrato e possui quatro variantes; não declara `data`, cuja definição continua pendente.
 
 ### `system/src/core/application/`
 
@@ -321,6 +324,6 @@ Quando o Executor selecionado é `AIEngine`, ele aguarda `IAIProvider`, implemen
 
 O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 6 estão registradas como concluídas. A Sprint 7 está em andamento, e as Sprints 8 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
 
-Para a Sprint 7, a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md) aprovou os locais em `system/src/`, e todos já existem: o contrato em `modules/orders/`, a conexão compartilhada, os Providers em `infrastructure/data/` e a Tool em `infrastructure/tools/`. Falta a validação final da Sprint.
+Para a Sprint 7, a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md) aprovou os locais em `system/src/`, e todos já existem: o contrato em `modules/orders/`, a conexão compartilhada, os Providers em `infrastructure/data/` e a Tool em `infrastructure/tools/`. A validação final está no [relatório da Parte 7](../reports/sprint-7/part-7-final-validation-report.md); falta a aprovação da Sprint.
 
 Este documento deve ser atualizado quando a estrutura do repositório mudar, mantendo a distinção entre a implementação atual, as especificações arquiteturais e os planos futuros.
