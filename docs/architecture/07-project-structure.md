@@ -2,7 +2,7 @@
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
-A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2027-01-01, com as Sprints 1 a 6 concluídas e a Sprint 7 implementada, aguardando aprovação; componentes planejados não aparecem como se já estivessem implementados.
+A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2027-01-01, com as Sprints 1 a 7 concluídas; componentes planejados não aparecem como se já estivessem implementados.
 
 ## Estrutura Atual
 
@@ -322,8 +322,8 @@ Quando o Executor selecionado é `AIEngine`, ele aguarda `IAIProvider`, implemen
 
 ## Trabalho Planejado
 
-O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 6 estão registradas como concluídas. A Sprint 7 está em andamento, e as Sprints 8 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
+O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 7 estão registradas como concluídas, e as Sprints 8 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
 
-Para a Sprint 7, a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md) aprovou os locais em `system/src/`, e todos já existem: o contrato em `modules/orders/`, a conexão compartilhada, os Providers em `infrastructure/data/` e a Tool em `infrastructure/tools/`. A validação final está no [relatório da Parte 7](../reports/sprint-7/part-7-final-validation-report.md); falta a aprovação da Sprint.
+Para a Sprint 7, a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md) aprovou os locais em `system/src/`, e todos já existem: o contrato em `modules/orders/`, a conexão compartilhada, os Providers em `infrastructure/data/` e a Tool em `infrastructure/tools/`. A validação final está no [relatório da Parte 7](../reports/sprint-7/part-7-final-validation-report.md).
 
 Este documento deve ser atualizado quando a estrutura do repositório mudar, mantendo a distinção entre a implementação atual, as especificações arquiteturais e os planos futuros.

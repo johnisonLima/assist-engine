@@ -1,7 +1,8 @@
 # Sprint 7 — Data Provider
 
 - **Fase:** 5 — Providers
-- **Estado:** Em andamento; Partes 1 a 6 concluídas e aprovadas; Parte 7 validada, aguardando aprovação
+- **Estado:** Concluída; Partes 1 a 7 concluídas e aprovadas
+- **Conclusão registrada em:** 2027-01-01
 - **Pergunta orientadora:** O domínio consegue acessar dados sem depender da tecnologia?
 - **Decisão:** [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md), que define escopo, papéis, localização e itens fora do escopo.
 
@@ -17,7 +18,7 @@ O objetivo e as missões estão no [planejamento](README.md#sprint-7--data-provi
 | 4 | Extração da conexão SQLite, sem mudança de comportamento da memória | Concluída e aprovada | [Relatório da Parte 4](../reports/sprint-7/part-4-implementation-report.md) |
 | 5 | Providers SQLite e InMemory | Concluída e aprovada | [Relatório da Parte 5](../reports/sprint-7/part-5-implementation-report.md) |
 | 6 | Tool concreta, composição e fluxo integrado | Concluída e aprovada | [Relatório da Parte 6](../reports/sprint-7/part-6-implementation-report.md); [encerramento](#encerramento-da-parte-6) |
-| 7 | Validação final e documentação | Validação concluída; aguardando aprovação | [Relatório da Parte 7](../reports/sprint-7/part-7-final-validation-report.md) |
+| 7 | Validação final e documentação | Concluída e aprovada | [Relatório da Parte 7](../reports/sprint-7/part-7-final-validation-report.md) |
 
 A Parte 3 criou `Order`, `IOrderRepository` e `OrderRepositoryError`, sem implementação da porta. O caso de pedidos é somente uma referência para validar a arquitetura.
 
@@ -27,7 +28,7 @@ A Parte 5 implementou a porta em `infrastructure/data/`, com `SQLiteOrderReposit
 
 A Parte 6 criou `OrderLookupTool`, seus adapters e `compose_order_lookup`. A consulta de pedido percorre o fluxo real, da mensagem à resposta, com os mesmos resultados nos dois Providers e sem alteração no fluxo do Core. A correção do S7-07 acrescentou a `ParameterSpec` restrições de valor, declaradas pela Tool e verificadas pelo ToolRunner.
 
-A Parte 7 auditou a Sprint inteira, sem encontrar defeito de código. A pergunta orientadora foi respondida positivamente para o caso de referência. A classificação é B, pronta com ressalvas: a limitação S7-11, identificada na auditoria, precisa de aceitação explícita.
+A Parte 7 auditou a Sprint inteira, sem encontrar defeito de código. A pergunta orientadora foi respondida positivamente para o caso de referência. A classificação é B, pronta com ressalvas: a limitação S7-11, identificada na auditoria, foi aceita na [aprovação](#encerramento-da-sprint).
 
 ## Testes
 
@@ -61,7 +62,7 @@ S5-06, S5-13 e S7-01 a S7-05 se referem à `SQLiteConnection`; S7-08 a S7-11, à
 | S7-08 | A causa de `orders.lookup_failed` não é registrada em log, e o código não aparece na resposta. | Limitação conhecida | O subsistema de Tools não registra falhas controladas. Avaliar junto com a observabilidade. |
 | S7-09 | A falha da consulta nunca é repetida, mesmo a transitória, porque `OrderRepositoryError` não distingue as causas. | Decisão de implementação | Permitir retry exigiria essa distinção no contrato da porta. |
 | S7-10 | Os dados da Tool são um objeto tipado, e não um `Mapping`; por isso, uma etapa seguinte de ToolFlow não pode lê-los por `FromStep`. | Limitação conhecida | Nenhum ToolFlow usa a Tool. |
-| S7-11 | Nenhum código de `src/` constrói um Provider de dados nem lê sua configuração, responsabilidade que a ADR-034 atribui à Composition Root. `compose_order_lookup` recebe o Provider pronto. | Limitação conhecida | Não há processo executável que leia a configuração. Definir quando houver canal de entrada. |
+| S7-11 | Nenhum código de `src/` constrói um Provider de dados nem lê sua configuração, responsabilidade que a ADR-034 atribui à Composition Root. `compose_order_lookup` recebe o Provider pronto. | Limitação conhecida | Não há processo executável que leia a configuração. Definir quando houver canal de entrada. Aceita pelo responsável pelo projeto em 2027-01-01; permanece aberta. |
 
 ### Resolvidas
 
@@ -117,3 +118,12 @@ Aprovada pelo responsável pelo projeto em 2027-01-01, após revisão arquitetur
 - [x] Correção arquitetural publicada.
 - [x] Registro formal de aprovação commitado, no commit que introduz este checklist.
 - [x] Registro formal de aprovação publicado, com o push desse mesmo commit.
+
+## Encerramento da Sprint
+
+A Parte 7 e a Sprint 7 foram aprovadas pelo responsável pelo projeto em 2027-01-01, com aceitação explícita da S7-11. A validação foi publicada no commit `92f4878eff0f6d91d9bcf0d66d4b4a4c507ae540`.
+
+- **Resposta à pergunta orientadora:** sim. O domínio acessa dados sem depender da tecnologia, no caso de referência: consulta por identificador, somente de leitura.
+- **Entrega:** camada de dados desacoplada do Core, com porta do domínio, dois Providers equivalentes, Tool consumidora e composição.
+- **Evidências e checklist:** [relatório da Parte 7](../reports/sprint-7/part-7-final-validation-report.md#16-checklist-de-encerramento).
+- **Limitações:** as registradas em [Limitações e riscos](#limitações-e-riscos) permanecem abertas, exceto as resolvidas.

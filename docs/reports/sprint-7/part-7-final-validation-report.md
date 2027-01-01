@@ -3,7 +3,8 @@
 **Data:** 2027-01-01
 **Branch:** `feature/data-provider`
 **Commit auditado:** `5b11f97353f9adcf44f4392b2fefc696b34cb1fd`
-**Classificação:** B — Pronta com ressalvas; aguardando aprovação do responsável pelo projeto
+**Classificação:** B — Pronta com ressalvas
+**Estado:** Aprovada pelo responsável pelo projeto em 2027-01-01, com a S7-11 aceita
 
 ## 1. Objetivo
 
@@ -200,7 +201,7 @@ Foram verificados 757 links internos no commit auditado, sem quebras, e todos os
 
 ## 14. Pendências
 
-- **Para aceitação na aprovação:** S7-11, nova, e as demais limitações abertas do [registro da Sprint](../../sprints/sprint-07-data-provider.md#limitações-e-riscos).
+- **Abertas após a aprovação:** S7-11, aceita, e as demais limitações abertas do [registro da Sprint](../../sprints/sprint-07-data-provider.md#limitações-e-riscos).
 - **Antes do uso com dados reais:** a ADR-034 exige decisão sobre autorização de acesso e proteção em repouso.
 - **Observação sobre testes:** os de isolamento não detectam importação dinâmica (seção 9).
 - **Observação sobre o `README.md`:** o roadmap inicial mantém todos os itens desmarcados, inclusive os já entregues. É anterior à Sprint e não foi alterado.
@@ -213,7 +214,7 @@ A resposta vale para o caso de referência: uma consulta por identificador, some
 
 **Classificação: B — Pronta com ressalvas.** Não há defeito bloqueador. A classificação não é A porque uma responsabilidade prevista na ADR-034, a configuração e a construção do Provider pela Composition Root, ainda não foi exercida (S7-11) e precisa ser aceita explicitamente.
 
-A aprovação da Parte 7 e da Sprint cabe ao responsável pelo projeto.
+A classificação é a da entrega. Em 2027-01-01, o responsável pelo projeto aceitou a S7-11 e aprovou a Parte 7 e a [Sprint 7](../../sprints/sprint-07-data-provider.md#encerramento-da-sprint).
 
 ## 16. Checklist de encerramento
 
@@ -275,4 +276,4 @@ A aprovação da Parte 7 e da Sprint cabe ao responsável pelo projeto.
 
 **Aprovação**
 
-- [ ] Parte 7 e Sprint 7 aprovadas pelo responsável pelo projeto.
+- [x] Parte 7 e Sprint 7 aprovadas pelo responsável pelo projeto.
