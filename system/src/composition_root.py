@@ -1,10 +1,13 @@
 """Composition Root: único ponto que conhece as implementações concretas."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import AsyncIterator, Iterable, Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from application.chat_service import ChatService, IChatService
 from core.ai.ai_engine import AIEngine
+from core.ai.ai_provider import IAIProvider
 from core.ai.knowledge_policy import KnowledgeMode, KnowledgePolicy
 from core.application.ambiguous_intent_executor import AmbiguousIntentExecutor
 from core.application.capability_recognizer import CapabilityRecognizer
@@ -32,7 +35,11 @@ from core.tools.invocation import ToolInvocationPortAdapter
 from core.tools.registry import InMemoryToolRegistry, ToolRegistry
 from core.tools.runner import ToolRunner
 from core.tools.tool_engine import ToolEngine
-from infrastructure.ai.openai_provider import OpenAIProvider, OpenAIProviderConfig
+from infrastructure.ai.openai_provider import (
+    OFFICIAL_BASE_URL,
+    OpenAIProvider,
+    OpenAIProviderConfig,
+)
 from infrastructure.knowledge.in_memory_retriever import InMemoryKnowledgeRetriever
 from infrastructure.knowledge.ingestion import (
     KnowledgeIngestionConfig,
@@ -47,6 +54,18 @@ from infrastructure.tools.order_lookup_capability import (
 )
 from infrastructure.tools.order_lookup_tool import OrderLookupTool
 from modules.orders.order_repository import IOrderRepository
+
+
+_MEMORY_VARIABLES = ("MEMORY_DATABASE_PATH", "MEMORY_HISTORY_LIMIT")
+_KNOWLEDGE_VARIABLES = (
+    "KNOWLEDGE_ROOT",
+    "KNOWLEDGE_CHUNK_SIZE",
+    "KNOWLEDGE_CHUNK_OVERLAP",
+    "KNOWLEDGE_MODE",
+    "KNOWLEDGE_RETRIEVAL_LIMIT",
+    "KNOWLEDGE_MAX_CONTENT_LENGTH",
+    "KNOWLEDGE_MAX_SOURCES_LENGTH",
+)
 
 
 @dataclass(frozen=True)
@@ -90,9 +109,18 @@ class Application:
 
 
 def load_openai_config(environ: Mapping[str, str]) -> OpenAIProviderConfig:
+    """Lê a configuração da OpenAI, recusando um destino inseguro.
+
+    Sem `OPENAI_BASE_URL`, ou com ela em branco, o destino é o endpoint oficial.
+    """
+    base_url = environ.get("OPENAI_BASE_URL", "")
+
     return OpenAIProviderConfig(
         api_key=_require(environ, "OPENAI_API_KEY"),
         model=_require(environ, "OPENAI_MODEL"),
+        # Sem remover espaços: uma URL com espaços é recusada, e não corrigida.
+        base_url=base_url if base_url.strip() else OFFICIAL_BASE_URL,
+        allow_insecure_base_url=environ.get("OPENAI_ALLOW_INSECURE_BASE_URL") == "1",
     )
 
 
@@ -103,8 +131,12 @@ def compose_ai_engine(
 
     Sem `knowledge`, a recuperação documental fica desabilitada.
     """
-    provider = OpenAIProvider(config)
+    return _build_ai_engine(OpenAIProvider(config), knowledge)
 
+
+def _build_ai_engine(
+    provider: IAIProvider, knowledge: KnowledgeSubsystem | None
+) -> AIEngine:
     if knowledge is None:
         return AIEngine(provider=provider)
 
@@ -269,6 +301,41 @@ def compose_application(
         orchestrator=compose_orchestrator(decision_engine, memory),
         tool_invocation_port=subsystem.invocation_port,
     )
+
+
+@asynccontextmanager
+async def open_chat_service(environ: Mapping[str, str]) -> AsyncIterator[IChatService]:
+    """Compõe o serviço de chat de produção e encerra seus recursos (ADR-035).
+
+    A OpenAI é obrigatória. Memória e Knowledge ficam desabilitados quando nenhuma
+    de suas variáveis está preenchida; uma configuração parcial é recusada.
+    """
+    # O que pode falhar sem recurso aberto vem antes da criação do provider.
+    openai_config = load_openai_config(environ)
+    memory = (
+        compose_sqlite_memory(environ)
+        if _is_configured(environ, _MEMORY_VARIABLES)
+        else None
+    )
+    knowledge = (
+        compose_knowledge(environ)
+        if _is_configured(environ, _KNOWLEDGE_VARIABLES)
+        else None
+    )
+
+    provider = OpenAIProvider(openai_config)
+
+    try:
+        application = compose_application(
+            fallback_executor=_build_ai_engine(provider, knowledge), memory=memory
+        )
+        yield ChatService(application.orchestrator)
+    finally:
+        await provider.aclose()
+
+
+def _is_configured(environ: Mapping[str, str], names: Iterable[str]) -> bool:
+    return any(environ.get(name, "").strip() for name in names)
 
 
 def _require_registered_tools(

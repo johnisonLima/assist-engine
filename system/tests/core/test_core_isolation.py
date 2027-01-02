@@ -13,6 +13,12 @@ FORBIDDEN = {
     "infrastructure",
     "composition_root",
     "modules",
+    "application",
+    "fastapi",
+    "starlette",
+    "pydantic",
+    "pydantic_core",
+    "uvicorn",
 }
 
 

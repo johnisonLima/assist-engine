@@ -20,6 +20,10 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │   ├── __init__.py
     │   ├── composition_root.py
     │   ├── main.py
+    │   ├── application/
+    │   │   ├── __init__.py
+    │   │   ├── chat_service.py
+    │   │   └── failures.py
     │   ├── infrastructure/
     │   │   ├── __init__.py
     │   │   ├── sqlite_connection.py
@@ -31,6 +35,14 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │   │   │   ├── in_memory_order_repository.py
     │   │   │   ├── sqlite_order_repository.py
     │   │   │   └── validation.py
+    │   │   ├── http/
+    │   │   │   ├── __init__.py
+    │   │   │   ├── app.py
+    │   │   │   ├── errors.py
+    │   │   │   ├── request_body.py
+    │   │   │   ├── routes.py
+    │   │   │   ├── schemas.py
+    │   │   │   └── time_limit.py
     │   │   ├── knowledge/
     │   │   │   ├── __init__.py
     │   │   │   ├── chunking.py
@@ -114,9 +126,16 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │           ├── runner.py
     │           └── tool_engine.py
     └── tests/
+        ├── test_main.py
+        ├── test_packaging.py
+        ├── application/
+        │   ├── test_application_isolation.py
+        │   ├── test_chat_service.py
+        │   └── test_failures.py
         ├── infrastructure/
         │   ├── test_sqlite_connection.py
         │   ├── ai/
+        │   │   ├── test_openai_endpoint.py
         │   │   └── test_openai_provider.py
         │   ├── data/
         │   │   ├── test_data_isolation.py
@@ -124,6 +143,14 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         │   │   ├── test_order_repositories.py
         │   │   ├── test_sqlite_order_repository.py
         │   │   └── test_validation.py
+        │   ├── http/
+        │   │   ├── test_app.py
+        │   │   ├── test_chat_route.py
+        │   │   ├── test_errors.py
+        │   │   ├── test_http_isolation.py
+        │   │   ├── test_request_body.py
+        │   │   ├── test_schemas.py
+        │   │   └── test_time_limit.py
         │   ├── knowledge/
         │   │   ├── test_chunking.py
         │   │   ├── test_document_loader.py
@@ -145,10 +172,14 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         │       ├── test_order.py
         │       └── test_order_repository.py
         ├── integration/
+        │   ├── test_chat_api.py
+        │   ├── test_chat_service_lifecycle.py
+        │   ├── test_server.py
         │   ├── test_ai_flow.py
         │   ├── test_conversation_flow.py
         │   ├── test_knowledge_flow.py
         │   ├── test_memory_flow.py
+        │   ├── test_openai_redirect.py
         │   ├── test_order_lookup_flow.py
         │   ├── test_order_lookup_invocation.py
         │   ├── test_rag_flow.py
@@ -235,6 +266,10 @@ Contém a porta assíncrona e somente de leitura `IKnowledgeRetriever`, seus mod
 
 Contém as portas assíncronas `IMemoryProvider` e `IMemoryRecorder`, `MemoryProviderError`, `MemoryRetrievalStep` — o PipelineStep que adiciona o histórico recente a `Context` — e `ConversationMemoryRecorder`, que armazena cada interação por meio do provider, conforme a [ADR-027](../adr/ADR-027-conversational-memory.md).
 
+### `system/src/application/`
+
+Contém a fronteira da Application Layer, externa ao Core: `IChatService`, contrato usado pelos Adapters, e `ChatService`, que prepara o `Request` e aciona o Orchestrator, conforme a [ADR-035](../adr/ADR-035-http-api-boundary-and-contracts.md). `has_primary_record`, em `failures.py`, informa à fronteira externa se o Pipeline já registrou uma falha. Depende somente do Core. Interaction Lifecycle e `ApplicationOutput` não estão implementados.
+
 ### `system/src/infrastructure/ai/`
 
 Contém `OpenAIProvider`, o Adapter que implementa `IAIProvider` com o SDK assíncrono oficial da OpenAI, e sua configuração. O Core não importa esse pacote.
@@ -242,6 +277,17 @@ Contém `OpenAIProvider`, o Adapter que implementa `IAIProvider` com o SDK assí
 ### `system/src/infrastructure/data/`
 
 Contém `SQLiteOrderRepository` e `InMemoryOrderRepository`, os Providers que implementam `IOrderRepository`, e a validação comum do identificador e dos registros, aplicada durante `find_by_id`, conforme a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md). O Provider SQLite lê um banco preexistente em modo somente leitura e não cria estrutura; o esquema esperado está no [relatório da Parte 5 da Sprint 7](../reports/sprint-7/part-5-implementation-report.md#2-esquema-esperado). `OrderLookupTool` os consome pela porta.
+
+### `system/src/infrastructure/http/`
+
+Contém o adapter HTTP. É o único pacote que importa FastAPI e Pydantic, disponíveis pela dependência opcional `[api]`:
+
+* `app.py` define `create_app`, a fábrica da aplicação, que abre o serviço de chat na inicialização e o encerra com a aplicação. Conhece somente o contrato `IChatService`.
+* `schemas.py` define os contratos JSON `ChatRequest`, `ChatResponse` e `ErrorResponse`, com os limites dos campos e os códigos de erro. Do Core, conhece somente `Response`.
+* `routes.py` define `POST /v1/chat`, que traduz a solicitação e aciona o contrato `IChatService`.
+* `time_limit.py` cancela o processamento que excede o tempo máximo e aguarda seu término.
+* `request_body.py` limita o tamanho do corpo e recusa o que não é UTF-8, antes da leitura do JSON.
+* `errors.py` converte erros em `ErrorResponse` e é a fronteira das exceções inesperadas, registradas uma única vez e sem suas mensagens.
 
 ### `system/src/infrastructure/knowledge/`
 
@@ -276,7 +322,7 @@ Contém o caso de referência da ADR-034: o modelo imutável `Order`, a porta as
 
 ### `system/src/composition_root.py`
 
-Lê a configuração do provider e injeta o Adapter no `AIEngine`. `compose_knowledge` lê a configuração de Knowledge, ingere os documentos, constrói o índice e retorna o Retriever e a `KnowledgePolicy`, que `compose_ai_engine` repassa ao `AIEngine`; sem eles, Knowledge fica desabilitado. `compose_tools` compõe o subsistema Tools sobre um único `ToolRunner` e rejeita Tools ou capacidades duplicadas, bem como alvos que façam referência a Tools não registradas. `compose_order_lookup` recebe um `IOrderRepository` e fornece a Tool de consulta de pedido e seu Binding. `compose_application` conecta esse subsistema, os reconhecedores e um Executor alternativo ao Decision Engine e ao `Orchestrator`. `compose_sqlite_memory` lê o caminho do banco de dados e o limite do histórico; quando a memória é fornecida, o Pipeline inclui `MemoryRetrievalStep` e o `Orchestrator` recebe `ConversationMemoryRecorder`, ambos usando o mesmo provider. Caso contrário, o Pipeline não possui etapas e nada é registrado.
+Lê a configuração do provider e injeta o Adapter no `AIEngine`. `compose_knowledge` lê a configuração de Knowledge, ingere os documentos, constrói o índice e retorna o Retriever e a `KnowledgePolicy`, que `compose_ai_engine` repassa ao `AIEngine`; sem eles, Knowledge fica desabilitado. `compose_tools` compõe o subsistema Tools sobre um único `ToolRunner` e rejeita Tools ou capacidades duplicadas, bem como alvos que façam referência a Tools não registradas. `compose_order_lookup` recebe um `IOrderRepository` e fornece a Tool de consulta de pedido e seu Binding. `compose_application` conecta esse subsistema, os reconhecedores e um Executor alternativo ao Decision Engine e ao `Orchestrator`. `compose_sqlite_memory` lê o caminho do banco de dados e o limite do histórico; quando a memória é fornecida, o Pipeline inclui `MemoryRetrievalStep` e o `Orchestrator` recebe `ConversationMemoryRecorder`, ambos usando o mesmo provider. Caso contrário, o Pipeline não possui etapas e nada é registrado. `open_chat_service` compõe o serviço de chat de produção e encerra o cliente da OpenAI ao final; a aplicação HTTP controla sua duração.
 
 ### `system/src/core/pipeline/`
 
@@ -296,7 +342,7 @@ Contém testes pytest para os componentes do Core, o Adapter OpenAI sobre um tra
 
 ### `system/pyproject.toml` e `system/src/main.py`
 
-`pyproject.toml` configura o pacote Python, as dependências do SDK OpenAI e de `aiosqlite`, além das dependências opcionais de desenvolvimento usadas pelos testes. Atualmente, `main.py` encerra a execução exibindo uma mensagem, pois nenhum canal de entrada foi implementado.
+`pyproject.toml` configura o pacote Python, as dependências do SDK OpenAI e de `aiosqlite`, além das dependências opcionais da API HTTP, em `[api]`, e de desenvolvimento, em `[dev]`, que inclui `[api]`. `main.py` é a inicialização oficial da API: inicia o Uvicorn com `create_app` e `open_chat_service`, sem compor nada por conta própria.
 
 ## Documentação da Arquitetura
 
@@ -318,7 +364,7 @@ Request → Orchestrator → Response
               └── await IMemoryRecorder.record(ConversationId, Request, Result), quando há memória e identidade
 ```
 
-Quando o Executor selecionado é `AIEngine`, ele aguarda `IAIProvider`, implementado por `OpenAIProvider`. Quando é `ToolEngine`, executa uma Tool ou um ToolFlow por meio do `ToolRunner` compartilhado. Como não existe canal de entrada, esses fluxos atualmente são executados somente nos testes.
+Quando o Executor selecionado é `AIEngine`, ele aguarda `IAIProvider`, implementado por `OpenAIProvider`. Quando é `ToolEngine`, executa uma Tool ou um ToolFlow por meio do `ToolRunner` compartilhado. A API HTTP aciona esse fluxo pelo `ChatService` e, na composição de produção, sempre seleciona o `AIEngine`; o `ToolEngine` é executado somente nos testes.
 
 ## Trabalho Planejado
 

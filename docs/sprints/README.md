@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 7 estão concluídas. As Sprints 8 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 8 estão concluídas. As Sprints 9 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -113,10 +113,13 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 8 — API
 
-- **Estado:** Planejada
+- **Estado:** Concluída
 - **Pergunta:** O Assist Engine consegue ser acessado externamente?
 - **Missões:** Adapter HTTP; endpoint Chat; serialização; tratamento de erros.
 - **Entrega esperada:** Primeira API funcional.
+- **Decisão:** [ADR-035](../adr/ADR-035-http-api-boundary-and-contracts.md).
+- **Registro:** [Sprint 8 — API](../reports/sprint-8/audit-findings-tracking.md), com os grupos, a auditoria, a validação e as pendências.
+- **Exposição pública:** não autorizada; a API não tem autenticação.
 
 ### Sprint 9 — CLI
 

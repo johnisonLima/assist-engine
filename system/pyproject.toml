@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=62.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -13,10 +13,19 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+api = [
+    "fastapi>=0.162.5,<1",
+    "pydantic>=2.9,<3",
+    "uvicorn>=0.54,<1",
+]
 dev = [
+    "assist-engine[api]",
     "httpx2",
     "pytest",
 ]
+
+[tool.setuptools]
+py-modules = ["composition_root", "main"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
