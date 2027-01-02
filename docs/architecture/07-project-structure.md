@@ -2,7 +2,7 @@
 
 Este documento apresenta a estrutura existente do repositório e diferencia os componentes implementados da documentação arquitetural e do planejamento futuro.
 
-A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2027-01-01, com as Sprints 1 a 7 concluídas; componentes planejados não aparecem como se já estivessem implementados.
+A estrutura física é evolutiva. A árvore abaixo é uma representação resumida da estrutura principal do repositório, não uma listagem completa de todos os arquivos e diretórios. Ela reflete o código e os testes presentes em 2027-01-01, com as Sprints 1 a 9 concluídas; componentes planejados não aparecem como se já estivessem implementados.
 
 ## Estrutura Atual
 
@@ -30,6 +30,13 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
     │   │   ├── ai/
     │   │   │   ├── __init__.py
     │   │   │   └── openai_provider.py
+    │   │   ├── cli/
+    │   │   │   ├── __init__.py
+    │   │   │   ├── __main__.py
+    │   │   │   ├── input_validation.py
+    │   │   │   ├── logs.py
+    │   │   │   ├── session.py
+    │   │   │   └── terminal.py
     │   │   ├── data/
     │   │   │   ├── __init__.py
     │   │   │   ├── in_memory_order_repository.py
@@ -137,6 +144,13 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         │   ├── ai/
         │   │   ├── test_openai_endpoint.py
         │   │   └── test_openai_provider.py
+        │   ├── cli/
+        │   │   ├── test_cli_input_validation.py
+        │   │   ├── test_cli_isolation.py
+        │   │   ├── test_cli_logs.py
+        │   │   ├── test_cli_main.py
+        │   │   ├── test_cli_session.py
+        │   │   └── test_cli_terminal.py
         │   ├── data/
         │   │   ├── test_data_isolation.py
         │   │   ├── test_in_memory_order_repository.py
@@ -174,6 +188,7 @@ A estrutura física é evolutiva. A árvore abaixo é uma representação resumi
         ├── integration/
         │   ├── test_chat_api.py
         │   ├── test_chat_service_lifecycle.py
+        │   ├── test_cli.py
         │   ├── test_server.py
         │   ├── test_ai_flow.py
         │   ├── test_conversation_flow.py
@@ -274,6 +289,16 @@ Contém a fronteira da Application Layer, externa ao Core: `IChatService`, contr
 
 Contém `OpenAIProvider`, o Adapter que implementa `IAIProvider` com o SDK assíncrono oficial da OpenAI, e sua configuração. O Core não importa esse pacote.
 
+### `system/src/infrastructure/cli/`
+
+Contém o adapter do terminal, conforme a [ADR-036](../adr/ADR-036-cli-boundary-and-contracts.md). Usa somente a biblioteca padrão e não depende de `infrastructure/http/`:
+
+* `__main__.py` é o ponto de entrada, executado por `python -m infrastructure.cli`. É o único módulo que conhece `open_chat_service`; também identifica se a memória está configurada e apresenta as falhas de inicialização.
+* `session.py` conduz a conversa pelo contrato `IChatService`, com uma única identidade, e trata as exceções inesperadas.
+* `terminal.py` lê as mensagens e neutraliza os caracteres de controle na apresentação.
+* `input_validation.py` recusa as entradas inválidas antes da criação de `Message`.
+* `logs.py` direciona os registros a um arquivo privado, com rotação e sem as mensagens das exceções.
+
 ### `system/src/infrastructure/data/`
 
 Contém `SQLiteOrderRepository` e `InMemoryOrderRepository`, os Providers que implementam `IOrderRepository`, e a validação comum do identificador e dos registros, aplicada durante `find_by_id`, conforme a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md). O Provider SQLite lê um banco preexistente em modo somente leitura e não cria estrutura; o esquema esperado está no [relatório da Parte 5 da Sprint 7](../reports/sprint-7/part-5-implementation-report.md#2-esquema-esperado). `OrderLookupTool` os consome pela porta.
@@ -368,7 +393,7 @@ Quando o Executor selecionado é `AIEngine`, ele aguarda `IAIProvider`, implemen
 
 ## Trabalho Planejado
 
-O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 7 estão registradas como concluídas, e as Sprints 8 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
+O trabalho futuro é acompanhado no [planejamento das Sprints](../sprints/README.md). As Sprints 1 a 9 estão registradas como concluídas, e as Sprints 10 a 15 estão planejadas. Componentes e capacidades planejados não são incluídos na árvore de código-fonte atual até que sejam implementados.
 
 Para a Sprint 7, a [ADR-034](../adr/ADR-034-data-access-boundary-and-provider-architecture.md) aprovou os locais em `system/src/`, e todos já existem: o contrato em `modules/orders/`, a conexão compartilhada, os Providers em `infrastructure/data/` e a Tool em `infrastructure/tools/`. A validação final está no [relatório da Parte 7](../reports/sprint-7/part-7-final-validation-report.md).
 

@@ -210,6 +210,24 @@ Cada requisição é processada por até 60 segundos; depois disso, é cancelada
 
 **A API não tem autenticação e não está pronta para exposição pública:** quem conhecer o identificador de uma conversa pode continuá-la. Por isso, ela só atende a própria máquina.
 
+### CLI
+
+A CLI conversa com o Assist Engine pelo terminal, sem servidor e sem as dependências de `[api]`. Com o projeto instalado por `pip install -e .`, a partir de `system/`, e `OPENAI_API_KEY` e `OPENAI_MODEL` definidas no ambiente:
+
+```bash
+python -m infrastructure.cli
+```
+
+Ctrl+C ou Ctrl+D encerra a conversa. Cada mensagem pode ter até 10.000 caracteres. Não há tempo máximo por mensagem: Ctrl+C também interrompe uma espera longa.
+
+A base documental e a memória usam as variáveis das seções seguintes. Sem a memória, a CLI avisa que cada mensagem é tratada isoladamente. Com ela, o contexto vale durante a sessão: cada execução inicia uma nova conversa, e não é possível continuar uma anterior.
+
+| Variável | Descrição |
+|---|---|
+| `CLI_LOG_PATH` | Opcional. Arquivo dos registros técnicos, em um diretório existente. O padrão é `~/.local/state/assist-engine/cli.log`. |
+
+Os registros não aparecem no terminal nem incluem as mensagens. O arquivo, e um já existente que seja indicado, fica acessível somente ao próprio usuário. As demais decisões e limitações estão na [ADR-036](docs/adr/ADR-036-cli-boundary-and-contracts.md).
+
 ### Memória conversacional
 
 `compose_sqlite_memory`, em `src/composition_root.py`, lê a configuração da memória persistida em SQLite, sem valores padrão:
