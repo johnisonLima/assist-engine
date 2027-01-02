@@ -39,5 +39,6 @@ Este índice lista as decisões arquiteturais registradas. Os ADRs descrevem dec
 | [ADR-033](ADR-033-textual-retrieval-strategy.md) | Estratégia de Recuperação Textual | Aceita | 2026-12-31 |
 | [ADR-034](ADR-034-data-access-boundary-and-provider-architecture.md) | Data Access Boundary and Provider Architecture | Aceita | 2026-12-31 |
 | [ADR-035](ADR-035-http-api-boundary-and-contracts.md) | Fronteira HTTP e Contratos da API | Aceita | 2027-01-01 |
+| [ADR-036](ADR-036-cli-boundary-and-contracts.md) | Fronteira da CLI e Contratos | Aceita | 2027-01-01 |
 
 As datas indicadas como não registradas não foram recuperadas dos documentos existentes e não foram inferidas.

@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 8 estão concluídas. As Sprints 9 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 9 estão concluídas. As Sprints 10 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -123,10 +123,21 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 9 — CLI
 
-- **Estado:** Planejada
+- **Estado:** Concluída
 - **Pergunta:** O Assist Engine consegue ser utilizado pelo terminal?
 - **Missões:** CLI Adapter; entrada; saída; configuração.
 - **Entrega esperada:** Assistente funcionando via terminal.
+- **Decisão:** [ADR-036](../adr/ADR-036-cli-boundary-and-contracts.md).
+- **Registro:** [Sprint 9 — CLI](sprint-09-cli.md), com as implementações, os testes, as limitações e o encerramento.
+
+| Missão | Entrega | Estado |
+|---|---|---|
+| CLI Adapter | Conversa contínua sobre `IChatService` e a composição existente | Concluída |
+| Entrada | Leitura de linhas longas e validação antes de `Message` | Concluída |
+| Saída | Apresentação de `Response` com controles neutralizados; registros fora do terminal | Concluída |
+| Configuração | Variáveis existentes, `CLI_LOG_PATH` e falhas de inicialização seguras | Concluída |
+| Testes | [Suíte completa](sprint-09-cli.md#testes) em Python 3.10.12 e 3.12.3 | Concluída |
+| Critérios de aceitação | [Critérios e evidências](sprint-09-cli.md#critérios-de-aceitação) | Atendidos |
 
 ### Sprint 10 — Web
 
