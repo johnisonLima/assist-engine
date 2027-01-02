@@ -11,6 +11,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -123,6 +124,16 @@ def chat(port: int, text: str, conversation_id: str | None = None) -> tuple[int,
     return int(headers.split()[1]), json.loads(content)
 
 
+def fetch(port: int, path: str) -> tuple[int, str]:
+    connection = HTTPConnection("127.0.0.1", port, timeout=DEADLINE)
+    try:
+        connection.request("GET", path)
+        response = connection.getresponse()
+        return response.status, response.read().decode()
+    finally:
+        connection.close()
+
+
 @contextmanager
 def official_server(
     tmp_path: Path, *arguments: str, **variables: str
@@ -166,6 +177,14 @@ def test_official_command_serves_a_conversation_and_shuts_down(openai_server, tm
         port = int(match[1])
         # Porta 0: o sistema escolhe uma livre, nunca a padrão.
         assert port != 8000
+
+        # A interface vem da mesma origem e não aciona o provider.
+        status, page = fetch(port, "/")
+        assert (status, "<title>Assist Engine</title>" in page) == (200, True)
+        for resource in ("/static/app.js", "/static/styles.css"):
+            assert resource in page
+            assert fetch(port, resource)[0] == 200
+        assert openai_server.received == []
 
         status, answer = chat(port, "Olá 😀", "a")
         assert (status, answer["content"]) == (200, "re: Olá 😀")

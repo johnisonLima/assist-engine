@@ -10,6 +10,8 @@ O objetivo não é desenvolver apenas um chatbot, mas construir um núcleo intel
 
 A arquitetura foi pensada para separar completamente o canal de comunicação da lógica de negócio, permitindo que um único mecanismo de atendimento funcione em aplicações Web, WhatsApp, Instagram, Telegram ou qualquer outro meio.
 
+Hoje, ele pode ser usado pela [API HTTP](#api-http), pela [interface web](#interface-web) e pela [CLI](#cli). Os demais canais ainda não foram implementados.
+
 ---
 
 ## Objetivos
@@ -209,6 +211,16 @@ Não envie chaves, tokens, dados pessoais ou conteúdo de conversas na URL: o lo
 Cada requisição é processada por até 60 segundos; depois disso, é cancelada e recebe o status 504. Se o cancelamento ocorrer durante a gravação da memória, o turno pode ter sido gravado, e repetir a mensagem pode duplicá-lo.
 
 **A API não tem autenticação e não está pronta para exposição pública:** quem conhecer o identificador de uma conversa pode continuá-la. Por isso, ela só atende a própria máquina.
+
+### Interface web
+
+O mesmo comando da API entrega uma interface de conversa. Com o servidor iniciado, abra `http://127.0.0.1:8000/` no navegador.
+
+Enter envia a mensagem, e Shift + Enter quebra a linha. Cada mensagem pode ter até 8.000 caracteres. Cada carregamento da página inicia uma nova conversa: recarregá-la limpa a tela, e não é possível continuar a anterior. O contexto entre as mensagens depende da memória, configurada pelas variáveis abaixo.
+
+Depois de um erro de tempo máximo ou de conexão, a mensagem pode ter sido processada, e reenviá-la pode duplicá-la. As respostas aparecem como texto, sem formatação.
+
+**A interface é somente para uso local**, com as mesmas restrições da API. Atender só a própria máquina não impede que um site malicioso aberto no navegador a alcance por DNS rebinding, porque a aplicação não valida o cabeçalho `Host`. Qualquer exposição em rede exige antes, no mínimo, essa validação e autenticação. Esse risco e as demais decisões estão na [ADR-037](docs/adr/ADR-037-web-interface-delivery.md).
 
 ### CLI
 

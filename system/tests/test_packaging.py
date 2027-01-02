@@ -27,6 +27,14 @@ def source_files() -> set[str]:
     }
 
 
+def static_files() -> set[str]:
+    """Arquivos da interface web esperados no pacote (ADR-037)."""
+    return {
+        path.relative_to(SOURCE).as_posix()
+        for path in (SOURCE / "infrastructure/http/static").iterdir()
+    }
+
+
 def test_every_top_level_module_is_declared():
     with (PROJECT / "pyproject.toml").open("rb") as file:
         declared = tomllib.load(file)["tool"]["setuptools"]["py-modules"]
@@ -67,5 +75,11 @@ def test_wheel_contains_every_source_file(tmp_path):
 
     (wheel,) = tmp_path.glob("*.whl")
     with zipfile.ZipFile(wheel) as archive:
-        packaged = {name for name in archive.namelist() if name.endswith(".py")}
+        names = archive.namelist()
+        contents = {name: archive.read(name) for name in static_files() & set(names)}
+    packaged = {name for name in names if name.endswith(".py")}
     assert packaged == source_files()
+    # Os metadados do wheel são os únicos outros arquivos.
+    others = {name for name in names if ".dist-info/" not in name} - packaged
+    assert others == static_files()
+    assert contents == {name: (SOURCE / name).read_bytes() for name in static_files()}

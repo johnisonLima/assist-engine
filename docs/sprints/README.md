@@ -1,6 +1,6 @@
 # Planejamento das Sprints — Assist Engine
 
-Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 9 estão concluídas. As Sprints 10 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
+Este documento apresenta o planejamento geral do Assist Engine, organizado em sete fases e quinze Sprints. As Sprints 1 a 10 estão concluídas. As Sprints 11 a 15 permanecem planejadas. O planejamento não define datas ou estimativas.
 
 ## Fase 1 — Fundação
 
@@ -141,10 +141,21 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 
 ### Sprint 10 — Web
 
-- **Estado:** Planejada
+- **Estado:** Concluída
 - **Pergunta:** O Assist Engine consegue ser utilizado por uma interface web?
-- **Missões:** Adapter Web; interface mínima; integração.
+- **Missões:** Infraestrutura web; interface mínima; integração e validação.
 - **Entrega esperada:** Primeira interface web.
+- **Decisão:** [ADR-037](../adr/ADR-037-web-interface-delivery.md).
+- **Registro:** [Sprint 10 — Web](sprint-10-web.md), com as entregas, a validação, as limitações e o encerramento com ressalvas.
+- **Evolução do planejamento:** A missão original previa um Adapter Web. A ADR-037 definiu a interface como cliente do Adapter HTTP existente; não há outro adapter de chat.
+- **Exposição pública:** não autorizada. A aplicação não valida o `Host` ([S10-01](sprint-10-web.md#limitações-conhecidas)) nem tem autenticação.
+
+| Missão | Entrega | Estado |
+|---|---|---|
+| Infraestrutura web | Arquivos da interface entregues pela aplicação da API, com cabeçalhos de segurança, e incluídos no pacote | Concluída |
+| Interface mínima | Conversa em HTML, CSS e JavaScript nativos sobre `POST /v1/chat` | Concluída, com ressalvas |
+| Integração e validação | [Suíte completa](sprint-10-web.md#testes) em Python 3.10.12 e 3.12.3, e validação da interface, da API e da CLI | Concluída, com ressalvas |
+| Critérios de aceitação | [Critérios e evidências](sprint-10-web.md#critérios-de-aceitação) | Atendidos |
 
 ### Sprint 11 — WhatsApp
 
@@ -191,5 +202,8 @@ Este documento apresenta o planejamento geral do Assist Engine, organizado em se
 - [Sprint 5 — Memory Provider](sprint-05-memory-provider.md)
 - [Sprint 6 — RAG](sprint-06-rag.md)
 - [Sprint 7 — Data Provider](sprint-07-data-provider.md)
+- [Sprint 8 — API](../reports/sprint-8/audit-findings-tracking.md)
+- [Sprint 9 — CLI](sprint-09-cli.md)
+- [Sprint 10 — Web](sprint-10-web.md)
 
 Os arquivos individuais registram o escopo e o resultado observado das Sprints concluídas. Este planejamento deve ser atualizado quando o estado das Sprints mudar; novas Sprints só devem receber registros individuais quando forem concluídas.

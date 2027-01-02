@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assist Engine</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Assist Engine</h1>
+    <p>A continuidade do contexto da conversa depende da configuração de memória no servidor.</p>
+  </header>
+  <main>
+    <div id="conversation" role="log" aria-label="Conversa" tabindex="0"></div>
+    <p id="progress" role="status"></p>
+    <p id="error" role="alert"></p>
+    <form id="form">
+      <label for="message">Mensagem</label>
+      <textarea id="message" rows="3" autocomplete="off" aria-describedby="hint" autofocus></textarea>
+      <button id="send" type="submit">Enviar</button>
+      <p id="hint">Enter envia. Shift + Enter quebra a linha.</p>
+    </form>
+  </main>
+</body>
+</html>

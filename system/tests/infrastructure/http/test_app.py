@@ -59,7 +59,7 @@ def test_dependencies_are_required():
         create_app()
 
 
-@pytest.mark.parametrize("path", ["/", "/docs", "/redoc", "/openapi.json", "/health"])
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json", "/health"])
 def test_no_other_route_is_exposed(path):
     app = create_app(Opener())
 

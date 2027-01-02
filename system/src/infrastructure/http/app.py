@@ -1,4 +1,4 @@
-"""Fábrica da aplicação HTTP (ADR-035)."""
+"""Fábrica da aplicação HTTP (ADRs 035 e 037)."""
 
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
@@ -19,6 +19,7 @@ from infrastructure.http.errors import (
 from infrastructure.http.request_body import RequestBodyMiddleware
 from infrastructure.http.routes import router
 from infrastructure.http.time_limit import REQUEST_TIMEOUT, ProcessingTimeoutError
+from infrastructure.http.web import router as web_router
 
 
 ChatServiceOpener = Callable[[], AbstractAsyncContextManager[IChatService]]
@@ -34,7 +35,7 @@ class AppState(TypedDict):
 def create_app(
     open_chat_service: ChatServiceOpener, request_timeout: float = REQUEST_TIMEOUT
 ) -> FastAPI:
-    """Cria uma aplicação independente, que expõe somente `POST /v1/chat`.
+    """Cria uma aplicação independente, com `POST /v1/chat` e os arquivos da interface.
 
     `open_chat_service` é chamado a cada inicialização, nunca na criação. O contexto
     retornado entrega o serviço pronto e libera seus recursos no encerramento. Uma
@@ -67,5 +68,6 @@ def create_app(
         },
     )
     app.include_router(router)
+    app.include_router(web_router)
 
     return app
