@@ -176,7 +176,7 @@ def test_body_size_is_limited_before_the_json_is_read(serve):
 # Rotas
 
 
-@pytest.mark.parametrize("path", ["/", f"/{SECRET}", "/probe/", "/docs"])
+@pytest.mark.parametrize("path", ["/static", f"/{SECRET}", "/probe/", "/docs"])
 def test_unknown_route_is_404(serve, path):
     response = serve(accept).post(path, follow_redirects=False)
 

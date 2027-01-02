@@ -1,0 +1,124 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+  background: #fff;
+  color: #1f2328;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.25rem;
+}
+
+h2 {
+  font-size: 0.875rem;
+}
+
+header p,
+#hint {
+  color: #57606a;
+  font-size: 0.875rem;
+}
+
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  margin-top: 1rem;
+}
+
+#conversation {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid #d0d7de;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+}
+
+article {
+  width: fit-content;
+  max-width: 85%;
+  margin-bottom: 0.75rem;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #f0f2f4;
+}
+
+article.user {
+  margin-left: auto;
+  background: #ddf0ff;
+}
+
+/* Preserva as quebras de linha do texto e quebra palavras longas. */
+article p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+#error {
+  color: #b3201f;
+}
+
+form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.5rem;
+}
+
+label,
+#hint {
+  grid-column: 1 / -1;
+}
+
+textarea,
+button {
+  border: 1px solid #6e7781;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+}
+
+textarea {
+  width: 100%;
+  resize: none;
+}
+
+textarea:read-only {
+  background: #f0f2f4;
+}
+
+button {
+  border-color: #0a5cad;
+  background: #0a5cad;
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  border-color: #6e7781;
+  background: #6e7781;
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid #0a5cad;
+  outline-offset: 2px;
+}

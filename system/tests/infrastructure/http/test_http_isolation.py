@@ -77,3 +77,10 @@ def test_schemas_know_only_the_response_model():
     assert {name for name in imported if name.split(".")[0] not in external} == {
         "core.domain.response.Response"
     }
+
+
+def test_web_interface_delivery_knows_only_the_framework():
+    # Nem a Application Layer, nem o domínio, nem a rota do chat (ADR-037).
+    imported = imported_names(SOURCES["infrastructure/http/web.py"])
+
+    assert {name.split(".")[0] for name in imported} == {"fastapi", "pathlib"}
