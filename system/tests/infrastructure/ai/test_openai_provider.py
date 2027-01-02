@@ -276,3 +276,35 @@ def test_config_rejects_empty_values(values):
 
 def test_config_representation_hides_api_key():
     assert "test-key" not in repr(CONFIG)
+
+
+def test_provider_closes_the_client_it_created(monkeypatch):
+    created: list[openai.AsyncOpenAI] = []
+
+    class SpyClient(openai.AsyncOpenAI):
+        def __init__(self, **options: object) -> None:
+            super().__init__(**options)
+            created.append(self)
+
+    monkeypatch.setattr("infrastructure.ai.openai_provider.AsyncOpenAI", SpyClient)
+
+    async def run() -> None:
+        provider = OpenAIProvider(CONFIG)
+        assert not created[0].is_closed()
+        await provider.aclose()
+        # Encerrar de novo não tem efeito.
+        await provider.aclose()
+
+    asyncio.run(run())
+
+    (client,) = created
+    assert client.is_closed()
+
+
+def test_provider_does_not_close_a_received_client():
+    async def run() -> None:
+        async with openai.AsyncOpenAI(api_key=CONFIG.api_key) as client:
+            await OpenAIProvider(CONFIG, client=client).aclose()
+            assert not client.is_closed()
+
+    asyncio.run(run())

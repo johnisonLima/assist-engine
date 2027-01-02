@@ -159,24 +159,56 @@ pip install -e ".[dev]"
 pytest
 ```
 
-A suíte não acessa a rede nem exige credenciais.
+A suíte não exige credenciais nem chama serviços de IA. Somente o teste de empacotamento usa a rede, ou o cache do `pip`, para obter as dependências de build.
 
 ### Provider OpenAI
 
-O Adapter OpenAI é configurado por variáveis de ambiente, sem valores padrão:
+O Adapter OpenAI é configurado por variáveis de ambiente. As duas primeiras são obrigatórias:
 
 | Variável | Descrição |
 |---|---|
 | `OPENAI_API_KEY` | Credencial da API. Nunca a registre no repositório. |
 | `OPENAI_MODEL` | Modelo utilizado, disponível para a conta na API Chat Completions. |
+| `OPENAI_BASE_URL` | Opcional. URL HTTPS de um proxy ou gateway, que receberá a credencial e as conversas. Ausente ou em branco, usa o endpoint oficial. |
+| `OPENAI_ALLOW_INSECURE_BASE_URL` | Opcional. O valor `1` permite HTTP somente para `localhost`, `127.0.0.1` e `::1`, para testes locais. |
 
-O fluxo completo com a OpenAI é executado por um teste opcional, que faz uma chamada real e pode gerar custo. Com as duas variáveis definidas no ambiente:
+`OPENAI_BASE_URL` não pode conter credenciais, consulta (`?`), fragmento (`#`) nem espaços. Redirecionamentos não são seguidos. O SDK também lê `OPENAI_ORG_ID`, `OPENAI_PROJECT_ID` e `OPENAI_CUSTOM_HEADERS` do ambiente, sem validação da aplicação. A política completa está na [ADR-035](docs/adr/ADR-035-http-api-boundary-and-contracts.md#destino-das-chamadas-à-openai).
+
+O fluxo completo com a OpenAI é executado por um teste opcional, que faz uma chamada real e pode gerar custo. Com as variáveis obrigatórias definidas no ambiente:
 
 ```bash
 ASSIST_ENGINE_LIVE_TESTS=1 pytest -s tests/integration/test_ai_flow.py -k live
 ```
 
-O teste usa um seletor de Executor simulado, que sempre escolhe o AI Engine. `src/main.py` ainda não processa mensagens, pois nenhum canal de entrada está implementado.
+O teste usa um seletor de Executor simulado, que sempre escolhe o AI Engine.
+
+### API HTTP
+
+A API é uma dependência opcional, já incluída em `[dev]`. Para instalar somente o necessário à execução:
+
+```bash
+pip install -e ".[api]"
+```
+
+Com `OPENAI_API_KEY` e `OPENAI_MODEL` definidas no ambiente, a partir de `system/`:
+
+```bash
+python src/main.py
+```
+
+O servidor atende em `http://127.0.0.1:8000`; use `--port` para trocar a porta. A memória e a base documental são habilitadas pelas variáveis das seções seguintes. Sem nenhuma delas, a capacidade fica desabilitada; uma configuração incompleta ou inválida impede a inicialização.
+
+```bash
+curl http://127.0.0.1:8000/v1/chat -H "Content-Type: application/json" -d '{"message": "Olá, tudo bem?", "conversation_id": "conversation-123"}'
+```
+
+`conversation_id` é opcional e só tem efeito com a memória habilitada. A resposta contém `id` e `content`. Uma falha conhecida, como a indisponibilidade da OpenAI, também é respondida com status 200 e uma mensagem em `content`. Os demais erros usam um envelope com `code` e `message`; os status estão na [ADR-035](docs/adr/ADR-035-http-api-boundary-and-contracts.md#status-http).
+
+Não envie chaves, tokens, dados pessoais ou conteúdo de conversas na URL: o log de acesso registra a query string completa.
+
+Cada requisição é processada por até 60 segundos; depois disso, é cancelada e recebe o status 504. Se o cancelamento ocorrer durante a gravação da memória, o turno pode ter sido gravado, e repetir a mensagem pode duplicá-lo.
+
+**A API não tem autenticação e não está pronta para exposição pública:** quem conhecer o identificador de uma conversa pode continuá-la. Por isso, ela só atende a própria máquina.
 
 ### Memória conversacional
 

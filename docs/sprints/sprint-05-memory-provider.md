@@ -91,7 +91,6 @@ As marcadas com † são anteriores à Sprint 5 e foram apenas identificadas ou 
 | [S5-07](#s5-07) | Response pronta perdida em cancelamento durante a gravação | Etapa 5 | Arquitetura | Média | O usuário não recebe a resposta, embora o turno possa estar gravado. | Decidir se a entrega deve depender da gravação ([decisão](#decisões-arquiteturais-futuras)). | Aberta |
 | [S5-08](#s5-08) | Exceção inesperada na gravação não informa que a Response existia | Etapa 5; lacuna identificada na consolidação | Arquitetura | Média | O chamador não distingue essa falha de uma execução sem resposta. | Definir como cumprir esse trecho das ADRs ([decisão](#decisões-arquiteturais-futuras)). | Aberta |
 | [S5-09](#s5-09) † | Texto com surrogate isolado causa exceção no Adapter OpenAI | Sprint 3; identificada na Etapa 6 | Implementação | Média | Uma mensagem malformada gera erro inesperado em vez de falha controlada. | Validar o texto na entrada ou traduzir o erro no Adapter. | Aberta |
-| [S5-10](#s5-10) † | Nenhum canal fornece o `ConversationId` | Sprint 4; reafirmada nas Etapas 4 a 6 | Implementação | Média | A memória só é exercitada em testes. | Implementar um canal, conforme o [planejamento](README.md), e definir a origem da identidade. | Aberta |
 | [S5-11](#s5-11) | Valor de `MEMORY_HISTORY_LIMIT` não definido por ambiente | Etapa 4 | Operação | Média | Um valor alto aproxima o problema S5-01; um baixo reduz o contexto útil. | Escolher um valor par, conforme o modelo e o tamanho esperado das mensagens. | Aberta |
 | [S5-12](#s5-12) | Compatibilidade com Python 3.10 sem verificação contínua | Etapas 1 a 6 | Compatibilidade | Média | Uma regressão na versão mínima passaria despercebida. | Criar uma verificação automatizada nas versões suportadas. | Aberta |
 | [S5-13](#s5-13) | `aiosqlite` limitado a `<0.23` por depender de atributo interno | Etapa 3 | Infraestrutura | Baixa | Atualizações da biblioteca, inclusive de segurança, exigem revisão manual. | Revalidar `SQLiteConnection` a cada versão ou remover o contorno se a biblioteca corrigir a falha. | Aberta |
@@ -140,10 +139,6 @@ As marcadas com † são anteriores à Sprint 5 e foram apenas identificadas ou 
 #### S5-09
 
 **Texto com surrogate isolado causa exceção no Adapter OpenAI.** Um texto sem representação em UTF-8, que pode chegar por JSON com escape `\ud800`, causa `UnicodeEncodeError` ao montar a requisição. Os Memory Providers já o tratam como `MemoryProviderError`.
-
-#### S5-10
-
-**Nenhum canal fornece o `ConversationId`.** `main.py` encerra com uma mensagem, e nenhum código fora dos testes chama `compose_sqlite_memory`.
 
 #### S5-11
 
@@ -240,3 +235,21 @@ A prioridade indica a gravidade do problema quando foi identificado.
 | S5-51 | Nenhum teste enviava mais de quatro entradas ao AI Engine | Etapa 6 | Testes | Baixa | Teste acrescentado na Etapa 6. | Resolvida |
 | S5-52 | Verificação de imports do AI Engine era parcial | Etapa 6 | Testes | Baixa | Teste reforçado na Etapa 6. | Resolvida |
 | S5-53 | Este registro informava revisão independente só a partir da terceira etapa | Consolidação | Documentação | Baixa | Corrigido: as seis etapas foram revisadas. | Resolvida |
+
+### Pendências resolvidas após a Sprint
+
+| ID | Pendência | Origem | Categoria | Prioridade | Resolução | Situação |
+|---|---|---|---|---|---|---|
+| [S5-10](#s5-10) | Nenhum canal fornece o `ConversationId` | Sprint 4; reafirmada nas Etapas 4 a 6 | Implementação | Média | A API HTTP da Sprint 8 o fornece, e a origem da identidade foi definida na ADR-035. | Resolvida em 2027-01-01 |
+
+#### S5-10
+
+**Nenhum canal fornece o `ConversationId`.** `main.py` encerra com uma mensagem, e nenhum código fora dos testes chama `compose_sqlite_memory`.
+
+Esse era o estado ao fim da Sprint 5. A resolução sugerida tinha duas partes: implementar um canal e definir a origem da identidade. A Sprint 8 atendeu às duas:
+
+- **Canal:** `POST /v1/chat` recebe `conversation_id` e o converte em `ConversationId`. `main.py` inicia a API, e `open_chat_service` chama `compose_sqlite_memory` quando a memória está configurada.
+- **Origem da identidade:** vem do cliente, conforme a [ADR-035](../adr/ADR-035-http-api-boundary-and-contracts.md#contrato-de-entrada).
+- **Testes:** em `tests/integration/`, `test_conversation_continues_and_is_isolated_from_the_others`, `test_sqlite_conversation_survives_a_restart` e `test_production_composition_answers_over_http`; com o servidor real, `test_official_command_serves_a_conversation_and_shuts_down`.
+
+A API não autentica o cliente: quem conhece um identificador pode continuar a conversa. Essa limitação é tratada na ADR-035.

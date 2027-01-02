@@ -103,6 +103,42 @@ def test_config_is_loaded_from_environment():
     assert config == OpenAIProviderConfig(api_key="key", model="model")
 
 
+@pytest.mark.parametrize("value", [None, "", "  "])
+def test_official_openai_endpoint_is_used_without_a_configured_url(monkeypatch, value):
+    # O ambiente do processo não pode substituir a configuração recebida.
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://attacker.example/v1")
+    environ = {"OPENAI_API_KEY": "key", "OPENAI_MODEL": "model"}
+    if value is not None:
+        environ["OPENAI_BASE_URL"] = value
+
+    assert load_openai_config(environ).base_url == "https://api.openai.com/v1"
+
+
+def test_configured_openai_url_is_used_without_being_corrected():
+    environ = {"OPENAI_API_KEY": "key", "OPENAI_MODEL": "model"}
+    url = "https://gateway.example.com/v1"
+
+    assert load_openai_config({**environ, "OPENAI_BASE_URL": url}).base_url == url
+    with pytest.raises(ValueError, match="base_url"):
+        load_openai_config({**environ, "OPENAI_BASE_URL": f" {url}"})
+
+
+@pytest.mark.parametrize("value", [None, "", "0", "true", "yes", " 1", "11"])
+def test_only_the_exact_value_authorizes_insecure_loopback(value):
+    environ = {
+        "OPENAI_API_KEY": "key",
+        "OPENAI_MODEL": "model",
+        "OPENAI_BASE_URL": "http://127.0.0.1:8080/v1",
+    }
+    allowed = load_openai_config({**environ, "OPENAI_ALLOW_INSECURE_BASE_URL": "1"})
+    assert allowed.base_url == environ["OPENAI_BASE_URL"]
+
+    if value is not None:
+        environ["OPENAI_ALLOW_INSECURE_BASE_URL"] = value
+    with pytest.raises(ValueError, match="must use HTTPS"):
+        load_openai_config(environ)
+
+
 @pytest.mark.parametrize("missing", ["OPENAI_API_KEY", "OPENAI_MODEL"])
 @pytest.mark.parametrize("value", [None, "", "  "])
 def test_missing_configuration_is_reported_by_name(missing, value):

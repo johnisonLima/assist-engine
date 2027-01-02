@@ -1,8 +1,11 @@
+import re
 from dataclasses import dataclass, field
+from ipaddress import IPv6Address
 from json import JSONDecodeError
+from urllib.parse import SplitResult, urlsplit
 
 import openai
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, DefaultAsyncHttpxClient
 from openai.types.chat import (
     ChatCompletion,
     ChatCompletionAssistantMessageParam,
@@ -39,11 +42,26 @@ _FINISH_REASONS = {
 
 _REQUEST_TIMEOUT_STATUS = 408
 
+OFFICIAL_BASE_URL = "https://api.openai.com/v1"
+
+_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+# Somente os caracteres da RFC 3986. Com eles e com a forma estrita do host, a URL
+# tem uma única interpretação, aqui e no cliente HTTP.
+_URL = re.compile(r"(?:[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=-]|%[0-9A-Fa-f]{2})+")
+_LABEL = r"[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?"
+_AUTHORITY = re.compile(
+    rf"(?:{_LABEL}(?:\.{_LABEL})*\.?|\[[0-9A-Fa-f:.]+\])(?::[0-9]+)?"
+)
+
 
 @dataclass(frozen=True)
 class OpenAIProviderConfig:
     api_key: str = field(repr=False)
     model: str
+    # Fora do repr: o caminho de um gateway pode identificar uma conta.
+    base_url: str = field(default=OFFICIAL_BASE_URL, repr=False)
+    allow_insecure_base_url: bool = False
 
     def __post_init__(self) -> None:
         if not self.api_key.strip():
@@ -51,6 +69,8 @@ class OpenAIProviderConfig:
 
         if not self.model.strip():
             raise ValueError("OpenAI model cannot be empty.")
+
+        _validate_base_url(self.base_url, self.allow_insecure_base_url)
 
 
 class OpenAIProvider(IAIProvider):
@@ -62,7 +82,16 @@ class OpenAIProvider(IAIProvider):
         client: AsyncOpenAI | None = None,
     ) -> None:
         self._model = config.model
-        self._client = client or AsyncOpenAI(api_key=config.api_key)
+        self._client = client or _create_client(config)
+        self._owns_client = client is None
+
+    async def aclose(self) -> None:
+        """Encerra o cliente criado pelo provider.
+
+        Um cliente recebido pertence a quem o forneceu e permanece aberto.
+        """
+        if self._owns_client:
+            await self._client.close()
 
     async def generate(self, request: AIProviderRequest) -> AIProviderResponse:
         messages = [_to_openai_message(message) for message in request.messages]
@@ -93,6 +122,77 @@ class OpenAIProvider(IAIProvider):
             raise AIProviderRequestError("OpenAI rejected the request.") from exc
 
         return _to_provider_response(completion)
+
+
+def _validate_base_url(url: str, allow_insecure: bool) -> None:
+    """Recusa destinos inseguros ou ambíguos.
+
+    As mensagens não incluem a URL, que pode conter credenciais.
+    """
+    parts = _split_url(url)
+
+    if parts is None:
+        raise ValueError("OpenAI base_url is malformed.")
+
+    if parts.scheme not in ("https", "http"):
+        raise ValueError("OpenAI base_url must be an HTTPS URL.")
+
+    if "@" in parts.netloc:
+        raise ValueError("OpenAI base_url cannot contain credentials.")
+
+    # O SDK acrescenta o caminho da operação ao fim da URL.
+    if "?" in url or "#" in url:
+        raise ValueError("OpenAI base_url cannot contain a query or a fragment.")
+
+    if not _has_valid_authority(parts):
+        raise ValueError("OpenAI base_url has an invalid host or port.")
+
+    if parts.scheme == "http" and not (
+        allow_insecure and parts.hostname in _LOOPBACK_HOSTS
+    ):
+        raise ValueError(
+            "OpenAI base_url must use HTTPS. HTTP is restricted to loopback hosts "
+            "and requires explicit authorization."
+        )
+
+
+def _split_url(url: str) -> SplitResult | None:
+    if not _URL.fullmatch(url):
+        return None
+
+    try:
+        return urlsplit(url)
+    except ValueError:
+        return None
+
+
+def _has_valid_authority(parts: SplitResult) -> bool:
+    if not _AUTHORITY.fullmatch(parts.netloc):
+        return False
+
+    try:
+        if parts.netloc.startswith("["):
+            IPv6Address(parts.hostname or "")
+
+        return parts.port != 0
+    except ValueError:
+        return False
+
+
+def _create_client(config: OpenAIProviderConfig) -> AsyncOpenAI:
+    return AsyncOpenAI(
+        api_key=config.api_key,
+        # Sempre explícita: sem ela, o SDK leria OPENAI_BASE_URL por conta própria.
+        base_url=config.base_url,
+        # Mantém o tempo máximo e os limites de conexão do SDK, que por padrão segue
+        # redirecionamentos e reenvia o conteúdo da conversa ao novo destino.
+        http_client=DefaultAsyncHttpxClient(
+            follow_redirects=False,
+            # Em HTTP, um proxy do ambiente receberia a credencial em texto claro,
+            # fora do loopback. Em HTTPS, ele só encaminha a conexão cifrada.
+            trust_env=urlsplit(config.base_url).scheme == "https",
+        ),
+    )
 
 
 def _to_openai_message(message: AIProviderMessage) -> ChatCompletionMessageParam:
